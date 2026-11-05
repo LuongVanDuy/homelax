@@ -86,7 +86,7 @@ export function LandlordConsultationForm({ role }: { role: LandlordRole | '' }) 
       <MenuItem value="" disabled>-- Chọn vai trò --</MenuItem>
       {Object.entries(landlordContact.roles).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
     </TextField>
-    <TextField select label="Vấn đề cần hỗ trợ (tùy chọn)" value={values.issue} onChange={event => set('issue')(event.target.value)} disabled={locked} sx={half}>
+    <TextField select label="Vấn đề cần hỗ trợ" value={values.issue} onChange={event => set('issue')(event.target.value)} disabled={locked} sx={half}>
       <MenuItem value="">-- Chọn nhu cầu chính --</MenuItem>
       {landlordServiceGroups.items.map(item => <MenuItem key={item.title} value={item.title}>{item.title}</MenuItem>)}
     </TextField>
@@ -101,7 +101,7 @@ export function LandlordConsultationForm({ role }: { role: LandlordRole | '' }) 
     <TextField select label="Loại hình bất động sản" value={values.propertyType} onChange={event => set('propertyType')(event.target.value)} disabled={locked} sx={half}>
       {landlordContact.propertyTypes.map(type => <MenuItem key={type} value={type}>{type}</MenuItem>)}
     </TextField>
-    <TextField label="Số lượng phòng/căn (tùy chọn)" placeholder="Ví dụ: 12" value={values.rooms} onChange={event => set('rooms')(event.target.value)}
+    <TextField label="Số lượng phòng/căn" placeholder="Ví dụ: 12" value={values.rooms} onChange={event => set('rooms')(event.target.value)}
       error={Boolean(errors.rooms)} helperText={errors.rooms} disabled={locked} slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 5 } }} sx={half} />
     <TextField label="Ghi chú thêm (tùy chọn)" multiline minRows={3} maxRows={8} value={values.note} onChange={event => set('note')(event.target.value)}
       placeholder="Ví dụ: Đang vận hành 30 phòng đã kín khách, cần hỗ trợ CSKH, đối soát công nợ và hồ sơ thuế…"

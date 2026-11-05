@@ -6,7 +6,7 @@ export const publicHeaderLinks = [
 
 export const publicHeaderGroups = [
   { id: 'cooperate', label: 'Hợp tác', links: [
-    { label: 'Chủ nhà', to: '/chu-nha' },
+    { label: 'Chủ nhà & Chủ thầu khai thác', to: '/chu-nha' },
     { label: 'CTV sale phòng', to: '/cong-tac-vien' },
   ] },
   { id: 'news', label: 'Tin tức', links: [

@@ -10,7 +10,7 @@ type BookingNotification = {
 export class EmailService {
   private readonly adminEmail =
     process.env.EMAIL_ADMIN_TO ||
-    'mkt.tinyhouses@gmail.com';
+    'mkt@homelax.vn';
 
   private readonly smtpUser =
     process.env.EMAIL_SMTP_USER ||

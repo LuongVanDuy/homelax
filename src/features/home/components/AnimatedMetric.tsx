@@ -3,14 +3,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Box, Typography } from '@mui/material';
 import { BedDouble, House, UsersRound } from 'lucide-react';
 
-const metricIcons = [House, BedDouble, UsersRound];
+export const metricIcons = [House, BedDouble, UsersRound];
 
-export function AnimatedMetric({ value, label, index }: { value: string; label: string; index: number }) {
+/** Counts up from 0 once the element scrolls into view; shows the final value under reduced motion. */
+export function useMetricCount(value: string, index: number) {
   const target = Number.parseInt(value, 10);
   const ref = useRef<HTMLDivElement>(null);
   const [count, setCount] = useState(target);
   const [entered, setEntered] = useState(false);
-  const Icon = metricIcons[index] || House;
 
   useEffect(() => {
     const element = ref.current;
@@ -47,6 +47,13 @@ export function AnimatedMetric({ value, label, index }: { value: string; label: 
       motion.removeEventListener('change', stopMotion);
     };
   }, [index, target]);
+
+  return { ref, count, entered };
+}
+
+export function AnimatedMetric({ value, label, index }: { value: string; label: string; index: number }) {
+  const { ref, count, entered } = useMetricCount(value, index);
+  const Icon = metricIcons[index] || House;
 
   return <Box ref={ref} sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', py: 1, px: 1,
     borderLeft: index ? '1px solid rgba(255,255,255,.18)' : 'none',

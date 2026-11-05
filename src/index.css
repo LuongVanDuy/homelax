@@ -233,7 +233,7 @@ textarea:not(.MuiInputBase-input):focus {
     padding: 0 16px;
   }
 
-  h1:not(.home-hero-title):not(.about-hero-title) {
+  h1:not(.home-hero-title):not(.about-hero-title):not(.landlord-hero-title) {
     font-size: 1.8rem !important;
   }
 }
