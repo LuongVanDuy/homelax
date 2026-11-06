@@ -138,6 +138,8 @@ export default function PublicRoomDetailPage({ roomId, currentUser }: { roomId: 
               </ButtonBase>)}
             </Box> : <Alert severity="info">Chưa có căn để lựa chọn.</Alert>}
           </DetailSection>
+          <DetailSection title="Tiện ích trong phòng"><Amenities items={roomAmenities} /></DetailSection>
+          <DetailSection title="Tiện ích tòa nhà"><Amenities items={buildingAmenities} /></DetailSection>
           <DetailSection title="Thông tin phòng">
             <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, minmax(0, 1fr))' }, gap: 1.5 }}>
               {facts.map(({ label, value, Icon }) => <Box key={label} sx={{
@@ -158,8 +160,6 @@ export default function PublicRoomDetailPage({ roomId, currentUser }: { roomId: 
               '& p': { my: 1 }, '& ul, & ol': { pl: 3 }, '& a': { color: 'primary.main' }, '& img': { maxWidth: '100%', height: 'auto' } }}
               dangerouslySetInnerHTML={{ __html: roomDescriptionDisplayHtml(room.description) }} />}
           </DetailSection>
-          <DetailSection title="Tiện ích trong phòng"><Amenities items={roomAmenities} /></DetailSection>
-          <DetailSection title="Tiện ích tòa nhà"><Amenities items={buildingAmenities} /></DetailSection>
         </Stack>
         <Paper ref={bookingFormRef} variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 3, minWidth: 0,
           position: { lg: 'sticky' }, top: tokens.layout.headerHeight + 24, scrollMarginTop: tokens.layout.headerHeight + 24 }}>
