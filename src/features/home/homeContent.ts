@@ -21,7 +21,7 @@ export const homeBrandValues = [
 export const homeBrandIntroduction = 'Không như nhà trọ tự phát hay các nền tảng chỉ kết nối, Homelax trực tiếp vận hành từng tòa nhà. Mang đến trải nghiệm thuê nhà minh bạch, an tâm và tiện lợi thông qua dịch vụ vận hành chuyên nghiệp cùng đội ngũ hỗ trợ 24/7.';
 
 export const homeBriefMetrics = [
-  { value: '100+', label: 'tòa nhà' },
-  { value: '2000+', label: 'phòng' },
-  { value: '3000+', label: 'cư dân' },
+  { value: '200+', label: 'tòa nhà' },
+  { value: '3000+', label: 'phòng' },
+  { value: '5000+', label: 'cư dân' },
 ] as const;

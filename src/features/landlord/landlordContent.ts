@@ -2,17 +2,20 @@ import { phrases } from '../../lib/phrases';
 
 /** Landlord & operator landing copy from the 2026-10-29 reference design (AI Studio "Homelax Chủ nhà & Thầu"). */
 export const landlordHero = {
-  eyebrow: phrases('Dành cho chủ nhà | & đơn vị thầu | khai thác nhà cho thuê'),
-  title: phrases('Thảnh thơi sinh lời'),
-  highlight: phrases('cùng Quản gia | Homelax'),
-  description: 'Homelax mang đến giải pháp quản lý & vận hành tối ưu dành cho chủ nhà và đơn vị thuê thầu. Chúng tôi hỗ trợ quản lý cư dân, chăm sóc khách thuê, bảo trì tài sản, kiểm soát thu chi và hồ sơ thuế, giúp hoạt động cho thuê bài bản, giảm áp lực quản lý và hạn chế thất thoát.',
-  benefits: [
-    'Bớt cảnh bị khách gọi xử lý sự cố ngày đêm',
-    'Hạn chế mất khách, mất uy tín vì vận hành kém',
-    'Nắm rõ thu chi, công nợ và hồ sơ thuế',
+  eyebrow: phrases('Dành cho chủ nhà | & đơn vị thầu'),
+  title: phrases('Chọn quản gia'),
+  highlight: phrases('Trọn thảnh thơi'),
+  description: [
+    'Homelax là đơn vị quản gia vận hành phòng trọ/ccmn, thay chủ nhà chăm lo toàn diện hoạt động cho thuê, quản lý tài sản và chăm sóc cư dân.',
+    'Với đội ngũ chuyên trách, quy trình chuẩn hóa và công nghệ quản lý minh bạch, Homelax giúp tối ưu hiệu quả vận hành, hướng tới dòng tiền bền vững và mang lại sự thảnh thơi cho chủ nhà.',
   ],
-  metricsEyebrow: 'Homelax',
-  metricsTitle: 'Con số thực tế',
+  benefits: [
+    'Không còn tất bật xử lý công việc vận hành mỗi ngày',
+    'Tài sản được chăm sóc, cư dân được hỗ trợ tận tâm',
+    'Minh bạch thu chi, kiểm soát hiệu quả khai thác',
+  ],
+  primaryCta: 'Nhận tư vấn miễn phí',
+  secondaryCta: 'Khám phá dịch vụ quản gia',
 } as const;
 
 export const landlordPainPoints = {
@@ -80,13 +83,40 @@ export const landlordModel = {
 export const landlordServiceGroups = {
   eyebrow: phrases('Dành cho | chủ nhà | & đơn vị thầu | khai thác'),
   title: phrases('6 Nhóm | Công Việc | Vận Hành | Thiết Yếu'),
+  description: 'Không chỉ là tìm khách và lấp phòng. Từ quản lý cư dân, kỹ thuật đến đối soát thu chi và hồ sơ thuế, Homelax hỗ trợ những công việc phát sinh hằng ngày để chủ nhà an tâm hơn và đơn vị thầu khai thác vận hành bài bản hơn.',
+  detailsLabel: 'Hạng mục chi tiết:',
+  // Groups 01–02 copy the AI Studio mockup; 03–06 are drafted in the same voice and still need the client's sign-off.
   items: [
-    { icon: 'users', title: phrases('Quản lý | Cư dân | & Hợp đồng') },
-    { icon: 'wrench', title: phrases('Kỹ thuật | & Bảo trì | Tài sản') },
-    { icon: 'shield', title: phrases('An ninh, | An toàn | & PCCC') },
-    { icon: 'scale', title: phrases('Hồ sơ | Vận hành | & Phối hợp | Pháp lý') },
-    { icon: 'landmark', title: phrases('Thu Chi, | Công Nợ | & Hỗ trợ | Thuế') },
-    { icon: 'trending', title: phrases('Khai thác | Phòng | & Giữ chân | Khách thuê') },
+    { icon: 'users', title: phrases('Quản lý | Cư dân | & Hợp đồng'), details: [
+      'Tiếp nhận, bàn giao phòng và quản lý hồ sơ cư dân',
+      'Theo dõi hợp đồng, lịch thanh toán, gia hạn và thanh lý',
+      'Ghi nhận phản hồi, phân công xử lý để cải thiện trải nghiệm khách thuê',
+    ] },
+    { icon: 'wrench', title: phrases('Kỹ thuật | & Bảo trì | Tài sản'), details: [
+      'Lập lịch kiểm tra điện, nước, thiết bị và hạng mục chung',
+      'Tiếp nhận sự cố, điều phối nhân sự và theo dõi tiến độ khắc phục',
+      'Ghi nhận hiện trạng, vật tư và chi phí sửa chữa để dễ đối soát',
+    ] },
+    { icon: 'shield', title: phrases('An ninh, | An toàn | & PCCC'), details: [
+      'Quản lý ra vào, khóa cửa, camera và an ninh khu vực chung',
+      'Kiểm tra định kỳ thiết bị PCCC, lối thoát hiểm và hệ thống điện',
+      'Phổ biến nội quy an toàn, phối hợp xử lý khi có sự cố',
+    ] },
+    { icon: 'scale', title: phrases('Hồ sơ | Vận hành | & Phối hợp | Pháp lý'), details: [
+      'Lưu trữ hợp đồng, biên bản bàn giao và hồ sơ cư dân',
+      'Hỗ trợ thủ tục lưu trú và phối hợp với chính quyền địa phương',
+      'Cập nhật hồ sơ vận hành, PCCC theo yêu cầu quản lý',
+    ] },
+    { icon: 'landmark', title: phrases('Thu Chi, | Công Nợ | & Hỗ trợ | Thuế'), details: [
+      'Thu tiền thuê, điện nước, phí dịch vụ và theo dõi công nợ',
+      'Ghi nhận chi phí vận hành, sửa chữa kèm chứng từ',
+      'Tổng hợp số liệu theo kỳ để đối soát và phối hợp kê khai thuế',
+    ] },
+    { icon: 'trending', title: phrases('Khai thác | Phòng | & Giữ chân | Khách thuê'), details: [
+      'Đăng tin, dẫn khách xem phòng và lấp đầy phòng trống',
+      'Chăm sóc cư dân, tiếp nhận phản hồi để tăng tỷ lệ tái ký',
+      'Theo dõi tỷ lệ lấp đầy, đề xuất giá thuê phù hợp thị trường',
+    ] },
   ],
   banner: {
     title: phrases('Chủ nhà | an tâm | tài sản. | Đơn vị thầu | chủ động | kinh doanh.'),
@@ -98,6 +128,13 @@ export const landlordServiceGroups = {
 export const landlordCases = {
   title: phrases('Đánh giá | thực tế | từ | cư dân | và | chủ nhà/chủ đầu tư'),
   note: '* Dữ liệu vận hành thực tế được ghi nhận trong giai đoạn hoạt động dưới thương hiệu Tiny Houses, nay là Homelax.',
+  swipeHint: 'Vuốt hoặc bấm nút để lướt',
+  /** Label for the owner/operator testimonials, which are illustrative samples rather than signed statements. */
+  sampleLabel: 'Bản mẫu',
+  roles: {
+    'Chủ nhà': { badge: 'Chủ sở hữu', caption: 'Ý kiến đóng góp từ đại diện chủ nhà' },
+    'Chủ thầu': { badge: 'Đơn vị thuê thầu', caption: 'Ý kiến đóng góp từ đại diện chủ thầu' },
+  },
   items: [
     { id: '#01', code: 'PA144767', title: phrases('Xử lý | điều hòa | rò rỉ | nước'), completedOn: '17/10/2026', rating: 5, comment: 'tuyệt' },
     { id: '#02', code: 'PA143567', title: phrases('Xử lý | sự cố | nút | thang máy | tầng 7'), completedOn: '12/10/2026', rating: 5, comment: '' },

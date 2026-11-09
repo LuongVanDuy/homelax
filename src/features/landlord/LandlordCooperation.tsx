@@ -18,7 +18,7 @@ function Values() {
     <PublicContainer>
       <Typography id="landlord-values" component="h2" sx={{ ...s.heading, color: '#FFF' }}>{landlordValues.title} <Box component="span" sx={{ color: design.accent }}>{landlordValues.highlight}</Box></Typography>
       <Box sx={{ mt: { xs: 4, md: 5 }, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 3 }}>
-        {landlordValues.columns.map(column => <Box key={column.label} sx={{ p: { xs: 3, md: 4.5 }, borderRadius: '16px', bgcolor: '#1A3352', border: '1px solid rgba(255,255,255,.1)' }}>
+        {landlordValues.columns.map(column => <Box key={column.label} sx={{ p: { xs: 3, md: 4.5 }, borderRadius: '16px', bgcolor: design.navyRaised, border: '1px solid rgba(255,255,255,.1)' }}>
           <Typography sx={s.eyebrow}>{column.label}</Typography>
           <Typography component="h3" sx={{ mt: 1.5, fontSize: { xs: '1.25rem', md: '1.5rem' }, fontWeight: 800 }}>{column.title}</Typography>
           <Stack component="ul" sx={{ listStyle: 'none', p: 0, m: 0, mt: 3, gap: 3 }}>
@@ -43,12 +43,16 @@ function Steps() {
   return <Box component="section" id="landlord-process" aria-labelledby="landlord-process-title" sx={{ ...s.section, bgcolor: '#FFF', scrollMarginTop: 80 }}>
     <PublicContainer>
       <Typography id="landlord-process-title" component="h2" sx={s.heading}><Box component="span" sx={{ color: design.accent, textTransform: 'uppercase' }}>{landlordSteps.highlight}</Box> {landlordSteps.title}</Typography>
-      <Box component="ol" sx={{ listStyle: 'none', p: 0, m: 0, mt: { xs: 5, md: 7 }, position: 'relative', display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, gap: { xs: 4, md: 3 },
+      {/* Phones get a left-aligned vertical timeline (06/11 mockup); wider screens keep the centred columns. */}
+      <Box component="ol" sx={{ listStyle: 'none', p: 0, m: 0, mt: { xs: 4, md: 7 }, position: 'relative', display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, gap: { xs: 3.5, sm: 4, md: 3 },
         '&::before': { content: '""', display: { xs: 'none', md: 'block' }, position: 'absolute', top: 35, left: '12.5%', right: '12.5%', height: 2, bgcolor: design.border } }}>
-        {landlordSteps.items.map((step, index) => <Box component="li" key={step.title} sx={{ position: 'relative', textAlign: 'center' }}>
-          <Box sx={{ width: 70, height: 70, mx: 'auto', display: 'grid', placeItems: 'center', borderRadius: '50%', border: `2px solid ${design.accent}`, bgcolor: '#FFF', color: design.accent, fontWeight: 800, fontSize: '1.5rem', position: 'relative' }}>{index + 1}</Box>
-          <Typography component="h3" sx={{ mt: 2.5, fontWeight: 800, fontSize: '1.1875rem', color: design.navy }}>{step.title}</Typography>
-          <Typography sx={{ ...s.body, mt: 1, fontSize: '.9375rem' }}>{step.description}</Typography>
+        {landlordSteps.items.map((step, index) => <Box component="li" key={step.title} sx={{ position: 'relative', display: { xs: 'grid', sm: 'block' }, gridTemplateColumns: '44px minmax(0, 1fr)', columnGap: 2, textAlign: { xs: 'left', sm: 'center' },
+          '&:not(:last-of-type)::after': { content: '""', display: { xs: 'block', sm: 'none' }, position: 'absolute', left: 21, top: 52, bottom: -20, width: 2, bgcolor: design.border } }}>
+          <Box sx={{ width: { xs: 44, sm: 70 }, height: { xs: 44, sm: 70 }, mx: { sm: 'auto' }, display: 'grid', placeItems: 'center', borderRadius: '50%', border: `2px solid ${design.accent}`, bgcolor: '#FFF', color: design.accent, fontWeight: 800, fontSize: { xs: '1.125rem', sm: '1.5rem' }, position: 'relative' }}>{index + 1}</Box>
+          <Box>
+            <Typography component="h3" sx={{ mt: { xs: 1, sm: 2.5 }, fontWeight: 800, fontSize: { xs: '1.0625rem', sm: '1.1875rem' }, color: design.navy }}>{step.title}</Typography>
+            <Typography sx={{ ...s.body, mt: { xs: .5, sm: 1 }, fontSize: '.9375rem', lineHeight: 1.65 }}>{step.description}</Typography>
+          </Box>
         </Box>)}
       </Box>
     </PublicContainer>
