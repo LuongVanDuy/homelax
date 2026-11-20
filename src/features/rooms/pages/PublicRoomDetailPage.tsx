@@ -95,7 +95,7 @@ export default function PublicRoomDetailPage({ roomId, currentUser }: { roomId: 
         breadcrumbs={[
           { label: 'Trang chủ', href: publicHref(routePaths.home, location.search) },
           { label: 'Tìm phòng', href: publicHref(routePaths.search, location.search) },
-          { label: `Tòa ${building.code}`, href: publicHref(routeHref.building(building.code || building.id), location.search) },
+          { label: `Tòa ${building.code}`, href: publicHref(routeHref.building(building.slug || building.code || building.id), location.search) },
           { label: roomTitle },
         ]}
         badges={<>
@@ -119,7 +119,7 @@ export default function PublicRoomDetailPage({ roomId, currentUser }: { roomId: 
             <Typography sx={{ mb: 1, fontSize: 14, fontWeight: 700 }}>Căn cụ thể</Typography>
             {specificRoomUnits.length ? <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
               {specificRoomUnits.map(unit => <ButtonBase key={unit.id} disabled={busy} aria-pressed={unit.id === resolvedRoomUnit?.id}
-                onClick={() => navigate(roomSelectionHref(room.id, unit.id, location.search, location.hash), { preventScrollReset: true })}
+                onClick={() => navigate(roomSelectionHref(room.slug || room.id, unit.id, location.search, location.hash), { preventScrollReset: true })}
                 sx={{ p: 1.5, width: { xs: 'calc(50% - 4px)', sm: 152 }, minHeight: 76, border: '1px solid',
                   borderColor: unit.id === resolvedRoomUnit?.id ? 'primary.main' : 'divider', borderRadius: 1.5,
                   bgcolor: unit.id === resolvedRoomUnit?.id ? 'primary.main' : 'background.paper',

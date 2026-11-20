@@ -1,3 +1,4 @@
+import { inventorySlugConflict } from '../../common/inventory-slug.js';
 import {
   ForbiddenException,
   HttpException,
@@ -277,7 +278,7 @@ export class RoomsService {
     if (!isCmsScope) {
       const result = await this.db.query(
         `${roomWithUnitsSelect(true)}
-         WHERE (lower(r.id) = lower($1) OR lower(COALESCE(r.room_type_id, '')) = lower($1))
+         WHERE (lower(r.id) = lower($1) OR lower(COALESCE(r.room_type_id, '')) = lower($1) OR r.slug = lower($1))
            AND r.deleted_at IS NULL AND r.lifecycle_status IN ('active', 'archived')
            AND public_parent.deleted_at IS NULL AND public_parent.status IN ('active', 'archived')
          LIMIT 1`,
@@ -372,12 +373,12 @@ export class RoomsService {
           amenities_khu_vuc_bep, amenities_dac_diem_rieng,
           amenities_rieng, amenities_chung, amenities_an_ninh,
           amenities_pccc, amenities_an_toan, owner_id, created_by,
-          deleted_at, audience_groups, updated_at
+          deleted_at, audience_groups, slug, updated_at
         ) VALUES (
           $1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11,$12,$13,$14,$15,
           $16,$17::jsonb,$18::jsonb,$19,$20::jsonb,$21::jsonb,$22::jsonb,
           $23::jsonb,$24::jsonb,$25::jsonb,$26::jsonb,$27::jsonb,
-          $28::jsonb,$29::jsonb,$30,$31,$32,$33::jsonb,NOW()
+          $28::jsonb,$29::jsonb,$30,$31,$32,$33::jsonb,$34,NOW()
         )
         ON CONFLICT (id) DO UPDATE SET
           building_id = EXCLUDED.building_id,
@@ -388,6 +389,7 @@ export class RoomsService {
           type = EXCLUDED.type,
           room_type_catalog_id = EXCLUDED.room_type_catalog_id,
           audience_groups = EXCLUDED.audience_groups,
+          slug = CASE WHEN $35 THEN EXCLUDED.slug ELSE rooms.slug END,
           area = EXCLUDED.area,
           max_occupants = EXCLUDED.max_occupants,
           cover_image = EXCLUDED.cover_image,
@@ -433,8 +435,10 @@ export class RoomsService {
         existing?.createdBy || user?.id || '',
         existing?.deletedAt || null,
         JSON.stringify(data.audienceGroups ?? existing?.audienceGroups ?? []),
+        data.slug || null,
+        data.slug !== undefined,
       ],
-    );
+    ).catch(inventorySlugConflict);
 
     if (Array.isArray(data.amenityIds)) {
       await this.amenities.syncRoomAssignments(id, data.amenityIds);

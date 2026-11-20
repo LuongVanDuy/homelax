@@ -124,7 +124,7 @@ export function BuildingsPage({ currentUser }: { currentUser: AppIdentity }) {
  {id:'view',label:'Xem chi tiết',icon:<Eye />,onClick:()=>setDetails(building)},
  {id:'edit',label:'Chỉnh sửa',icon:<Pencil />,onClick:()=>navigate('/cms/buildings/'+encodeURIComponent(building.id)+'/edit')},
  {id:'rooms',label:'Xem phòng',icon:<Building2 />,onClick:()=>openRooms(building)},
- {id:'public',label:'Xem trên website',icon:<ExternalLink />,href:routeHref.building(building.code||building.id),external:true,hidden:building.status==='archived'},
+ {id:'public',label:'Xem trên website',icon:<ExternalLink />,href:routeHref.building(building.slug || building.code || building.id),external:true,hidden:building.status==='archived'},
  {id:'permissions',label:'Phân quyền xem',icon:<ShieldCheck />,hidden:!admin,onClick:()=>setPermissions([building])},
  {id:'archive',label:building.status==='archived'?'Khôi phục':'Lưu trữ',icon:building.status==='archived'?<ArchiveRestore />:<Archive />,onClick:()=>setAction({buildings:[building],kind:building.status==='archived'?'restore':'archive'})},
  {id:'delete',label:'Xóa vĩnh viễn',icon:<Trash2 />,danger:true,hidden:!admin,onClick:()=>setAction({buildings:[building],kind:'delete'})},

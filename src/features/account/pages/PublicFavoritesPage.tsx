@@ -27,7 +27,7 @@ export function PublicFavoritesPage() {
       {data.items.map(item => {
         const room = item.room;
         const unit = room?.roomUnits.find(value => value.id === item.unitId);
-        const href = roomSelectionHref(room?.id || '', item.unitId, params.toString());
+        const href = roomSelectionHref(room?.slug || room?.id || '', item.unitId, params.toString());
         if (room && unit) return <FavoriteUnitCard key={item.unitId} room={room} unit={unit} href={href} user={currentUser} />;
         return <Paper key={item.unitId} variant="outlined" sx={{ ...accountCardSx, p: 2.5 }}>
           <Stack spacing={1.5}>

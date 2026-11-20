@@ -127,8 +127,6 @@ export const landlordServiceGroups = {
 
 export const landlordCases = {
   title: phrases('Đánh giá | thực tế | từ | cư dân | và | chủ nhà/chủ đầu tư'),
-  note: '* Dữ liệu vận hành thực tế được ghi nhận trong giai đoạn hoạt động dưới thương hiệu Tiny Houses, nay là Homelax.',
-  swipeHint: 'Vuốt hoặc bấm nút để lướt',
   /** Label for the owner/operator testimonials, which are illustrative samples rather than signed statements. */
   sampleLabel: 'Bản mẫu',
   roles: {

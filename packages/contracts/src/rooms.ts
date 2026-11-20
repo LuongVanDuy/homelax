@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { inventorySlugSchema } from './inventory-slug.js';
 import { listQueryBaseSchema, pagedResponseSchema } from './list.js';
 import { media360ListSchema } from './media.js';
 import { roomAudienceGroupsSchema } from './room-audiences.js';
@@ -48,6 +49,7 @@ export const roomUnitSchema = roomUnitWriteSchema.extend({
 export const roomTypeWriteSchema = z
   .object({
     buildingId: z.string().trim().optional(),
+    slug: inventorySlugSchema.optional(),
     buildingCode: z.string().trim().optional(),
     roomTypeCatalogId: z.string().trim().min(1, 'Vui lòng chọn loại phòng.'),
     price: z.number().finite().nonnegative(),
@@ -76,6 +78,7 @@ export const roomListQuerySchema = listQueryBaseSchema.extend({
 
 export const roomTypeSchema = z.object({
   id: z.string().min(1),
+  slug: inventorySlugSchema.optional(),
   roomTypeId: z.string().min(1),
   buildingId: z.string(),
   buildingCode: z.string(),

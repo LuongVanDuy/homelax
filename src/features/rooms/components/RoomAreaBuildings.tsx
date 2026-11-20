@@ -37,7 +37,7 @@ export function RoomAreaBuildings({ buildingId, ward, search }: { buildingId: st
       <Button variant="outlined" sx={{ mt: 1.5 }} disabled={query.isFetching} onClick={() => void query.refetch()}>Thử lại</Button>
     </Paper> : buildings.length ? <Box sx={grid}>
       {buildings.map(building => <PublicBuildingCard key={building.id} building={building}
-        href={publicHref(routeHref.building(building.code || building.id), search)} />)}
+        href={publicHref(routeHref.building(building.slug || building.code || building.id), search)} />)}
     </Box> : <Paper variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
       <Typography color="text.secondary">Hiện chưa có tòa nhà khác đang còn phòng trong khu vực này.</Typography>
     </Paper>}

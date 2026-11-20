@@ -1,6 +1,7 @@
 export function mapBuildingRow(row: Record<string, any>) {
   return {
     id: row.id,
+    slug: row.slug || undefined,
     code: row.code || '',
     name: row.name || row.code || 'Tòa nhà',
     isTiny: Boolean(row.is_tiny),
@@ -124,6 +125,7 @@ export function mapRoomRow(row: Record<string, any>) {
 
   return {
     id: row.id,
+    slug: row.slug || undefined,
     // U04.2 canonical Room Type identity is the stable rooms.id.
     roomTypeId: row.id,
     buildingId: row.building_id || '',

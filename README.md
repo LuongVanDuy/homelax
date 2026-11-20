@@ -4,6 +4,8 @@ Website tìm phòng và CMS quản lý tòa nhà, loại phòng, phòng cụ th�
 
 Repository chứa mã chạy, tài nguyên giao diện, cấu hình Docker và bản dữ liệu kho phòng thực tế đã làm sạch. GitHub lưu mã nguồn và bộ khởi tạo SQL; PostgreSQL chạy trên máy của bạn hoặc máy chủ.
 
+Website đang triển khai: **https://homelax.vn** (`www` chuyển về domain chính). Hệ thống thật dùng dữ liệu và cấu hình riêng trên VPS; bộ SQL công khai dưới đây dành cho bản cài mới.
+
 ## Chạy toàn bộ bằng Docker
 
 Yêu cầu: Git, Node.js 24 và Docker Engine/Desktop có Docker Compose v2 trở lên. Trên Windows, mở Docker Desktop ở chế độ Linux containers trước.
@@ -112,4 +114,25 @@ Giữ dump và ảnh ở nơi riêng, không đưa lên GitHub. Khôi phục và
 
 ## Change Log
 
+- 2026-11-20: Hoàn tác theo yêu cầu: Trang chủ trở lại bản trước khi áp phong cách editorial (bỏ hai thay đổi ngay bên dưới). Mới code ở local, chưa deploy.
+- 2026-11-20: Trang chủ: "Vì sao chọn Homelax?" thành ảnh lớn kèm danh sách đánh số. Ba khối Câu chuyện, Tầm nhìn – Sứ mệnh – Giá trị và Hồ sơ năng lực thống nhất một ngôn ngữ (đường kẻ mảnh, tiêu đề căn trái, bỏ hiệu ứng trang trí rời rạc). Mới code ở local, chưa deploy.
+- 2026-11-20: Trang chủ đổi sang phong cách editorial: tiêu đề lớn, nền kem ấm, chia ô bằng đường kẻ mảnh thay cho thẻ đóng khung, nút dạng viên. Báo chí và Video KOC bố cục mở. Mới code ở local, chưa deploy.
+- 2026-11-20: Bỏ "Về chúng tôi" khỏi header và footer. Làm lại nút liên hệ nổi (Hotline, Zalo) thành khối kính mờ, dùng icon Zalo bản màu tải từ Wikimedia Commons. Mới code ở local, chưa deploy.
+- 2026-11-20: Trang chủ, task 8–9: khối "Kết nối với Homelax" có 3 ô điều hướng và form "Đăng ký hỗ trợ nhanh" hiện sẵn theo kiểu trang đăng ký. Bỏ popup tư vấn tự bật và hai thẻ CTA cũ. Các section hiện dần khi cuộn. Mới code ở local, chưa deploy.
+- 2026-11-20: Trang chủ gỡ Bản đồ, Tìm phòng gần trường và khối "Tại sao chọn Homelax?" cũ. Nền các section còn lại xen kẽ trắng/xám. Sửa lỗi tràn ngang ở banner. Mới code ở local, chưa deploy.
+- 2026-11-20: Các slider kéo được bằng chuột. Slider đánh giá trang Chủ nhà tự chạy. Lightbox ảnh vuốt hoặc kéo để đổi ảnh. Bỏ dòng chú thích và gợi ý vuốt ở slider đánh giá, bỏ các dòng ghi nguồn dạng chữ (giữ ghi công nhỏ trên bản đồ theo giấy phép OSM). Mới code ở local, chưa deploy.
+- 2026-11-20: Trang chủ chỉnh theo phản hồi: banner cao hơn, nhãn số liệu in hoa. Hồ sơ năng lực dùng nội dung thương hiệu thay câu mô tả chức năng. Nút ở khối gần trường dẫn sang trang Tìm phòng. Làm lại giao diện Câu chuyện thương hiệu và Tầm nhìn – Sứ mệnh – Giá trị. Mới code ở local, chưa deploy.
+- 2026-11-20: Trang chủ làm mềm giao diện, giữ nguyên bố cục: bo góc và bóng nhẹ hơn, tiêu đề thoáng hơn. Số liệu thành thẻ nổi trên banner, dải giá trị dạng viên. Làm lại khung Hồ sơ năng lực, thẻ trường và khối navy. Mới code ở local, chưa deploy.
+- 2026-11-20: Trang chủ đồng bộ UI: các section dùng chung khung, khoảng cách, nền xen kẽ và kiểu thẻ. Hai khối cuối (chủ nhà, hỗ trợ) gộp thành hai thẻ CTA, thêm nút gọi hotline. Mới code ở local, chưa deploy.
+- 2026-11-20: Trang chủ, task 6: thêm khối "Homelax qua trải nghiệm của KOC" (thẻ video dọc, kéo ngang, nút Xem thêm video). Đang dùng 4 video mẫu, phải thay bằng video KOC thật trước khi deploy. Mới code ở local, chưa deploy.
+- 2026-11-20: Trang chủ, task 5: thêm khối "Homelax qua góc nhìn báo chí" gồm 3 thẻ báo. Bài CafeBiz và Kenh14 là bài thật về Homelax; bài VietNamNet là bài mẫu, phải thay trước khi deploy. Mới code ở local, chưa deploy.
+- 2026-11-20: Trang chủ, task 4: thêm khối "Vì sao chọn Homelax?" gồm 6 lý do có icon, đặt sau khối Về Homelax. Mới code ở local, chưa deploy.
+- 2026-11-20: Trang chủ, task 3: thêm khối Về Homelax (câu chuyện thương hiệu, tầm nhìn, sứ mệnh, giá trị cốt lõi, khung xem PDF hồ sơ năng lực qua Google Drive) ngay sau dải số liệu. Hồ sơ đang tạm dùng file mẫu, phải thay bằng file Homelax trước khi deploy. Mới code ở local, chưa deploy.
+- 2026-11-20: Trang chủ (feedback gộp Trang chủ + Về chúng tôi, task 1): banner đổi slogan thành "Quản gia vận hành phòng trọ/CCMN", bỏ bộ lọc tìm phòng dưới banner. Mới code ở local, chưa deploy.
+- 2026-11-17: Hai form CTV gửi thông báo email sau khi lưu yêu cầu. CMS cho sửa slug tòa nhà và loại phòng. Chuyển ghi công dữ liệu trường từ các bộ lọc xuống chân trang.
+- 2026-11-10: kéo hai commit đến `cad034f` và deploy release `20261110-1` lên homelax.vn. Cập nhật Trang chủ, trang Chủ nhà và đưa tiện ích lên trước thông tin phòng. Giữ database, cấu hình VPS và 702 tệp upload; kiểm tra bản sao lưu và API production đạt.
+- 2026-11-06: pull `e46d27c` (35 file) không conflict và deploy release `20261106-1` lên homelax.vn. Giữ cấu hình server, DB thật và618 ảnh; ledger51. Build/backup restore/API/ảnh đạt. Cấu hình SSH key dùng lại đã lưu riêng trên máy để không cần nhập mật khẩu mỗi lần.
+- 2026-10-31: pull4 commit đến `edcf6f7`, đồng bộ9 file không conflict và deploy release `20261031-1` lên homelax.vn. Giữ Caddy/env, DB thật và433 ảnh; ledger51, không migration mới. Local/Linux build, backup restore, preflight và HTTPS/API/checksum ảnh đạt.
+- 2026-10-28: deploy release `20261028-1` trên homelax.vn bằng Caddy/HTTPS, gỡ website domain cũ. Giữ dữ liệu thật và287 ảnh; rehearsal rồi áp dụng migration49–51, kiểm preflight/API/HTTPS/recreate. Cấu hình, recovery và giới hạn ở tài liệu vận hành nội bộ.
+- 2026-10-28: đồng bộ local với GitHub Homelax `fcc36bf` (31 file), đối chiếu với bản xuất trước khi ghi, không có xung đột. Build API và web PASS. Có migration49–51 trong source; lượt kéo mã không chạy API/migration, không đổi DB hoặc deploy VPS.
 - 2026-10-27: chuẩn bị repository Homelax chỉ gồm mã chạy, cấu hình và bộ khởi tạo dữ liệu thực tế đã làm sạch; thêm Docker web/API/PostgreSQL, tạo môi trường và admin riêng. README nội bộ trước đây được đổi thành `README.old.md` và giữ ở workspace, không xuất bản.

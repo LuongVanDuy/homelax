@@ -36,7 +36,7 @@ export function SearchBuildingResults({ discovery, columns = 3, showCards = true
     <Typography role="status" sx={{ fontSize: '1rem' }}>Tìm thấy <strong>{total.toLocaleString('vi-VN')}</strong> tòa nhà</Typography>
     {showCards && <PublicListingGrid columns={columns}>
       {items.map((building, index) => {
-        const href = publicHref(routeHref.building(building.code || building.id), search);
+        const href = publicHref(routeHref.building(building.slug || building.code || building.id), search);
         return <PublicBuildingCard key={building.id} building={building} href={href} onNavigate={() => navigate(href, { state: searchReturnState(location) })} priority={index < 3} horizontal={columns === 1}
           details={discovery.filters.origin && building.originDistanceKm !== null
             ? <Typography sx={{ fontSize: 14, color: 'text.secondary' }}>Cách địa chỉ đã chọn khoảng {building.originDistanceKm.toLocaleString('vi-VN')} km</Typography>

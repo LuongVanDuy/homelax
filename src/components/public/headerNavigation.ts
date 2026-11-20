@@ -1,6 +1,5 @@
 export const publicHeaderLinks = [
   { label: 'Trang chủ', to: '/' },
-  { label: 'Về chúng tôi', to: '/ve-chung-toi' },
   { label: 'Tìm phòng', to: '/tim-phong' },
 ] as const;
 

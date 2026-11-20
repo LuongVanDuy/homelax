@@ -479,7 +479,7 @@ export default function PublicBuildingDetailPage({
                         <PublicRoomCard
                           key={room.id}
                           room={{ ...room, ownerType: building.ownerType }}
-                          href={publicHref(routeHref.room(room.id), search)}
+                          href={publicHref(routeHref.room(room.slug || room.id), search)}
                         />
                       ))}
                     </Box>
@@ -693,7 +693,7 @@ export default function PublicBuildingDetailPage({
                     key={item.id}
                     building={item}
                     href={publicHref(
-                      routeHref.building(item.code || item.id),
+                      routeHref.building(item.slug || item.code || item.id),
                       search,
                     )}
                   />

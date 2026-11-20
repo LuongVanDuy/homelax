@@ -1,32 +1,20 @@
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import express from 'express';
-import { isIP } from 'node:net';
 import path from 'node:path';
 import { AppModule } from './app.module.js';
 import { configureApplication } from './bootstrap/app-bootstrap.js';
+import { publicOriginMiddleware } from './bootstrap/public-origin.js';
 
-// A built, same-origin preview. Only cloudflared on this computer reaches this listener.
+// Built same-origin server, behind either loopback cloudflared or a trusted Caddy proxy.
 const origin = new URL(process.env.PUBLIC_APP_URL || '');
 if (origin.protocol !== 'https:') throw new Error('Tunnel preview requires an HTTPS PUBLIC_APP_URL.');
+const proxyMode = process.env.PUBLIC_PROXY_MODE || 'cloudflare';
+if (proxyMode !== 'cloudflare' && proxyMode !== 'caddy') throw new Error('Invalid PUBLIC_PROXY_MODE.');
+const listenHost = process.env.PUBLIC_LISTEN_HOST || '127.0.0.1';
+if (listenHost !== '127.0.0.1' && listenHost !== '0.0.0.0') throw new Error('Invalid PUBLIC_LISTEN_HOST.');
 const app = await NestFactory.create(AppModule, { cors: false, bodyParser: false, logger: ['error', 'warn'] });
-app.use((request: express.Request, response: express.Response, next: express.NextFunction) => {
-  response.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
-  // Cloudflare supplies this header; discard the client's forwarded chain.
-  const visitor = request.get('cf-connecting-ip');
-  delete request.headers['x-forwarded-for'];
-  if (visitor && isIP(visitor)) request.headers['x-forwarded-for'] = visitor;
-  request.headers['x-forwarded-proto'] = 'https';
-  if (request.get('origin') && request.get('origin') !== origin.origin) {
-    response.status(403).json({ success: false, error: 'Nguồn truy cập không được phép.' });
-    return;
-  }
-  // Do not expose developer documentation through the public preview.
-  if (request.path.split('/').some(part => part.startsWith('.')) || /^\/api\/v2\/docs(?:\/|-|$)/.test(request.path)) {
-    response.sendStatus(404); return;
-  }
-  next();
-});
+app.use(publicOriginMiddleware(origin.origin, proxyMode));
 configureApplication(app);
 const webRoot = path.resolve('dist');
 const staticFiles = express.static(webRoot, { index: false, dotfiles: 'deny', maxAge: 0 });
@@ -39,5 +27,5 @@ app.use((request: express.Request, response: express.Response, next: express.Nex
   });
 });
 app.enableShutdownHooks();
-await app.listen(Number(process.env.TUNNEL_PORT || 5180), '127.0.0.1');
+await app.listen(Number(process.env.TUNNEL_PORT || 5180), listenHost);
 console.log(`[Tiny Houses] Bản kiểm thử sẵn sàng tại ${origin.origin}`);

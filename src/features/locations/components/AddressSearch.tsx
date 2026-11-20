@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Chip, Link, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Button, Chip, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { MapPin, Search } from 'lucide-react';
 import type { LocationSearchResult } from '@tinyhouse/contracts';
 import type { PublicSearch } from '../../../app/router/publicSearch';
@@ -49,6 +49,5 @@ export function AddressSearch({ filters, onChange }: { filters: PublicSearch; on
       </TextField>
       <Typography variant="body2" color="text.secondary">Khoảng cách đường thẳng ước tính từ vị trí công khai của tòa nhà.</Typography>
     </>}
-    <Box sx={{ fontSize: 12, color: 'text.secondary' }}>Địa chỉ: <Link href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" color="inherit">© OpenStreetMap contributors</Link></Box>
   </Stack>;
 }

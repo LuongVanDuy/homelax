@@ -39,7 +39,7 @@ export const publicRoomUnitSchema = z.object({
 }).strict();
 
 export const publicRoomTypeSchema = roomTypeSchema.pick({
-  id: true, roomTypeId: true, buildingId: true, buildingCode: true, buildingName: true,
+  id: true, slug: true, roomTypeId: true, buildingId: true, buildingCode: true, buildingName: true,
   lifecycleStatus: true, status: true, price: true, type: true, area: true,
   maxOccupants: true, roomTypeCatalogId: true, roomTypeCatalogName: true, roomTypeCatalogStatus: true,
   coverImage: true, images: true, media360: true,
@@ -56,7 +56,7 @@ export const publicRoomTypeSchema = roomTypeSchema.pick({
 }).strict();
 
 export const publicBuildingSchema = buildingListItemSchema.pick({
-  id: true, code: true, name: true, status: true, ownerType: true,
+  id: true, slug: true, code: true, name: true, status: true, ownerType: true,
   address: true, district: true, ward: true, city: true,
   vacantRoomsCount: true, totalRoomsCount: true,
   minPrice: true, maxPrice: true, coverImage: true, images: true, media360: true,
@@ -82,7 +82,7 @@ export const publicBuildingSchema = buildingListItemSchema.pick({
 // A bounded map payload, not another paginated list and not a CMS DTO.
 export const PUBLIC_BUILDING_MAP_LIMIT = 5000;
 export const publicBuildingMapItemSchema = publicBuildingSchema.pick({
-  id: true, code: true, name: true, ownerType: true,
+  id: true, slug: true, code: true, name: true, ownerType: true,
   address: true, district: true, ward: true, city: true,
   coverImage: true, minPrice: true, priceState: true, vacantRoomsCount: true,
 }).extend({ mapPoint: publicApproximateMapPointSchema }).strict();

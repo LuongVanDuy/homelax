@@ -3,10 +3,11 @@ import { Box, Button, Stack, Typography } from "@mui/material";
 import {
   ArrowRight,
   Building2,
-  Headset,
-  House,
+  ClipboardCheck,
+  Eye,
+  HeartHandshake,
   Search,
-  ShieldCheck,
+  Sprout,
   UsersRound,
 } from "lucide-react";
 import { PublicLink } from "../../app/router/PublicLink";
@@ -18,17 +19,19 @@ const actions = [
   { to: "/chu-nha", label: "Chủ nhà có phòng cho thuê?", icon: Building2 },
   { to: "/cong-tac-vien", label: "CTV sale phòng & nhận hoa hồng", icon: UsersRound },
 ] as const;
-const benefits = [
-  { icon: House, label: "Phòng thật" },
-  { icon: ShieldCheck, label: "Giá thật" },
-  { icon: Headset, label: "Dịch vụ tận tâm 24/7" },
+// Feedback "Gộp trang chủ + về chúng tôi", vị trí 1 (2026-11-20).
+const values = [
+  { icon: ClipboardCheck, label: "Chuẩn hoá" },
+  { icon: Eye, label: "Minh bạch" },
+  { icon: HeartHandshake, label: "Đồng hành" },
+  { icon: Sprout, label: "Bền vững" },
 ];
 
 export function HomeHero({
   children,
   imageSrc,
 }: {
-  children: ReactNode;
+  children?: ReactNode;
   imageSrc?: string;
 }) {
   const titleId = useId();
@@ -42,9 +45,9 @@ export function HomeHero({
           alignItems: "center",
           bgcolor: design.navy,
           color: "#FFF",
-          minHeight: { lg: 440, xl: 520 },
+          minHeight: { lg: 520, xl: 600 },
           pt: { xs: 5, lg: 7 },
-          pb: { xs: 9, lg: 11 },
+          pb: children ? { xs: 10, lg: 13 } : { xs: 5, lg: 7 },
         }}
       >
         {imageSrc && (
@@ -104,54 +107,51 @@ export function HomeHero({
                     sm: "2rem",
                     xl: "2.25rem",
                   },
-                  letterSpacing: "-.035em",
+                  letterSpacing: "-.02em",
                 }}
               >
                 <Box component="span" sx={{ display: "block" }}>
-                  Quản lý vận hành
+                  Quản gia vận hành
                 </Box>
                 <Box component="span" sx={{ display: "block" }}>
-                  phòng trọ/ccmn tại Hà Nội
+                  phòng trọ/CCMN
                 </Box>
               </Typography>
-              <Typography sx={{ mt: 2, fontSize: { xs: '1.0625rem', sm: '1.25rem' }, fontWeight: 600 }}>
-                An tâm sống tốt hơn!
+              <Typography sx={{ mt: 1.5, fontSize: { xs: '1.0625rem', sm: '1.25rem' }, fontWeight: 600, color: design.accent }}>
+                Chọn quản gia - Trọn thảnh thơi
+              </Typography>
+              {/* Readers hear the slogan with dashes; the pills are the visual form of the same sentence. */}
+              <Typography component="p" sx={{ position: "absolute", width: "1px", height: "1px", m: 0, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>
+                {values.map(value => value.label).join(" - ")}
               </Typography>
               <Stack
-                component="p"
+                aria-hidden="true"
                 direction="row"
-                sx={{
-                  mt: 2,
-                  gap: "8px 12px",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  fontSize: { xs: ".875rem", sm: "1rem" },
-                  fontWeight: 500,
-                  lineHeight: 1.7,
-                }}
+                sx={{ mt: 3, gap: 1, flexWrap: "wrap", alignItems: "center" }}
               >
-                {benefits.map(({ icon: Icon, label }, index) => (
+                {values.map(({ icon: Icon, label }) => (
                   <Box
-                    component="span"
                     key={label}
                     sx={{
                       display: "inline-flex",
-                      gap: 1,
+                      gap: 0.75,
                       alignItems: "center",
+                      px: 1.5,
+                      py: 0.75,
+                      borderRadius: 999,
+                      bgcolor: "rgba(255,255,255,.1)",
+                      border: "1px solid rgba(255,255,255,.18)",
+                      backdropFilter: "blur(6px)",
                     }}
                   >
-                    {index > 0 && (
-                      <Box component="span" sx={{ mr: 0.5 }}>
-                        -
-                      </Box>
-                    )}
                     <Icon
-                      size={22}
-                      strokeWidth={1.7}
-                      aria-hidden="true"
+                      size={18}
+                      strokeWidth={1.8}
                       style={{ color: design.accent, flexShrink: 0 }}
                     />
-                    {label}
+                    <Typography component="span" sx={{ fontSize: { xs: ".8125rem", sm: ".9375rem" }, fontWeight: 600, lineHeight: 1.4, color: "#FFF" }}>
+                      {label}
+                    </Typography>
                   </Box>
                 ))}
               </Stack>
@@ -216,22 +216,22 @@ export function HomeHero({
           </Box>
         </PublicContainer>
       </Box>
-      <PublicContainer>
+      {children && <PublicContainer>
         <Box
           sx={{
             position: "relative",
-            mt: -5,
-            p: { xs: 2.5, md: 3.5 },
+            mt: { xs: -6, lg: -8 },
+            p: { xs: 2, md: 3 },
             bgcolor: "#FFF",
             color: design.navy,
-            borderRadius: design.radius,
-            boxShadow: "0 8px 28px rgba(16,29,48,.09)",
+            borderRadius: "20px",
+            boxShadow: "0 2px 4px rgba(16,29,48,.04), 0 24px 48px -20px rgba(16,29,48,.28)",
             border: `1px solid ${design.border}`,
           }}
         >
           {children}
         </Box>
-      </PublicContainer>
+      </PublicContainer>}
     </Box>
   );
 }

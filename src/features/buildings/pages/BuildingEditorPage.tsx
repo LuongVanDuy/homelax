@@ -1,7 +1,7 @@
 import { CmsPageHeader } from '../../../components/cms';
 import { Box, Button, Divider, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
 import { ArrowLeft, Building2, Images, MapPin, Save, Sparkles, UserRound, View } from 'lucide-react';
-import { buildingWriteSchema, media360ListSchema } from '@tinyhouse/contracts';
+import { buildingWriteSchema, inventorySlugSchema, media360ListSchema } from '@tinyhouse/contracts';
 import { useNavigate } from 'react-router';
 import { Controller, useForm, z, zodResolver } from '../../../app/forms';
 import { ErrorState } from '../../../components/ui/feedback/ErrorState';
@@ -18,6 +18,7 @@ import { HanoiWardSelect } from '../../locations/components/HanoiWardSelect';
 import { HANOI_CITY } from '../../locations/hanoiWards';
 
 const formSchema = z.object({
+  slug: inventorySlugSchema,
   code: z.string().trim().min(1, 'Vui lòng nhập mã tòa.').max(80),
   ownerType: z.enum(['tiny', 'partner']),
   address: z.string().trim().min(1, 'Vui lòng nhập địa chỉ tòa nhà.').max(500),
@@ -89,6 +90,7 @@ function BuildingEditorForm({ building }: { building?: BuildingRecord }) {
     resolver: zodResolver(formSchema),
     defaultValues: {
       code: building?.code || '',
+      slug: building?.slug || '',
       ownerType: building?.ownerType || 'tiny',
       address: building?.address || '',
       ward: building?.ward || '',
@@ -130,6 +132,7 @@ function BuildingEditorForm({ building }: { building?: BuildingRecord }) {
       const payload = buildingWriteSchema.parse({
         ...(building ? { id: building.id } : {}),
         code: form.code,
+        slug: form.slug,
         name: form.code,
         ownerType: form.ownerType,
         isTiny: form.ownerType === 'tiny',
@@ -175,6 +178,9 @@ function BuildingEditorForm({ building }: { building?: BuildingRecord }) {
           <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: 'minmax(0, 2fr) minmax(140px, 1fr)' } }}>
             <TextField {...bind('code')} label="Mã tòa (tên tòa nhà)" placeholder="VD: HL01" required autoFocus disabled={busy}
               helperText={errors.code?.message || (editing ? 'Đổi mã sẽ cập nhật theo cho phòng và lịch xem; link cũ của tòa sẽ không còn dùng được.' : 'Mã tòa cũng là tên hiển thị của tòa nhà.')}
+              sx={{ gridColumn: { xs: '1', sm: '1 / -1' } }} />
+            <TextField {...bind('slug')} label="Slug" placeholder="vi-du-toa-nha"
+              disabled={busy} helperText={errors.slug?.message || 'Đường dẫn /toa-nha/slug. Để trống để dùng mã tòa.'}
               sx={{ gridColumn: { xs: '1', sm: '1 / -1' } }} />
             <Controller name="ownerType" control={control} render={({ field }) =>
               <TextField {...field} select fullWidth label="Loại hình" disabled={busy} sx={{ gridColumn: { xs: '1', sm: '1 / -1' } }}>

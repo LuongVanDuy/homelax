@@ -301,11 +301,16 @@ const emailVerificationSnapshotSchema = blogSnapshotSchema.extend({
   emailVerificationTokensExcluded: z.literal(true),
 });
 
-const currentSnapshotSchema = emailVerificationSnapshotSchema.extend({
+const roomAudienceSnapshotSchema = emailVerificationSnapshotSchema.extend({
   version: z.literal('3.38.0'), schemaVersion: z.literal(39),
 });
 
+const currentSnapshotSchema = roomAudienceSnapshotSchema.extend({
+  version: z.literal('3.39.0'), schemaVersion: z.literal(40),
+});
+
 export const databaseSnapshotSchema = z.discriminatedUnion('schemaVersion', [
+  roomAudienceSnapshotSchema,
   emailVerificationSnapshotSchema,
   blogSnapshotSchema,
   intakeHistorySnapshotSchema,

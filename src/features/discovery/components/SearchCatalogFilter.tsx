@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { SchoolDataAttribution } from '../../../components/public/SchoolDataAttribution';
 import { Autocomplete, Box, Button, Checkbox, Chip, Stack, TextField, Typography } from '@mui/material';
 import type { AmenityScope } from '@tinyhouse/contracts';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
@@ -57,7 +56,6 @@ export function SearchCatalogFilter({ kind, scope, label, value, onChange }: {
       slotProps={{ listbox: { sx: { maxHeight: 280, '& .MuiAutocomplete-option': { minHeight: 38, py: .5, fontSize: 14 }, '& .MuiAutocomplete-groupLabel': { fontSize: 14, fontWeight: 700, lineHeight: '30px' } } } }}
       sx={{ minWidth: 0, '& .MuiOutlinedInput-root': { height: '44px !important', minHeight: 44, flexWrap: 'nowrap', py: '0 !important' },
         '& .MuiAutocomplete-input': { minWidth: '30px !important', fontSize: 14 }, '& .MuiAutocomplete-endAdornment': { top: '50%', transform: 'translateY(-50%)' } }} />
-    {kind === 'schools' && <SchoolDataAttribution />}
     {selection.length > 0 && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: .5 }}>
       {selection.map(item => <Chip key={item.id} size="small" label={item.description ? `${item.label} · ${item.description}` : item.label}
         onDelete={() => onChange(value.filter(id => id !== item.id))}

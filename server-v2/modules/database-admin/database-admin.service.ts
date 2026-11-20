@@ -102,6 +102,7 @@ const TABLES = {
   buildings: {
     columns: [
       'id',
+      'slug',
       'code',
       'name',
       'is_tiny',
@@ -158,6 +159,7 @@ const TABLES = {
   rooms: {
     columns: [
       'id',
+      'slug',
       'room_type_id',
       'building_id',
       'building_code',
@@ -749,7 +751,7 @@ export class DatabaseAdminService {
       latencyMs:
         health.latencyMs,
       counts,
-      snapshotVersion: '3.38.0',
+      snapshotVersion: '3.39.0',
       timestamp:
         new Date().toISOString(),
     };
@@ -787,8 +789,8 @@ export class DatabaseAdminService {
     }
 
     return {
-      version: '3.38.0',
-      schemaVersion: 39,
+      version: '3.39.0',
+      schemaVersion: 40,
       databaseEngine:
         'PostgreSQL',
       exportedAt:
@@ -820,6 +822,14 @@ export class DatabaseAdminService {
     if (snapshot.schemaVersion < 39) {
       const tagged = await this.db.query<{ count: number }>("SELECT COUNT(*)::int AS count FROM rooms WHERE audience_groups <> '[]'::jsonb");
       if (Number(tagged.rows[0]?.count || 0) > 0) throw new BadRequestException({ error: 'Bản sao cũ chưa có nhóm khách. Hãy dùng bản sao schema39 để tránh mất nhãn đã gán.' });
+    }
+    if (snapshot.schemaVersion < 40) {
+      const { rows: [state] } = await this.db.query<{ has_slugs: boolean }>(
+        'SELECT EXISTS (SELECT 1 FROM buildings WHERE slug IS NOT NULL UNION ALL SELECT 1 FROM rooms WHERE slug IS NOT NULL) AS has_slugs',
+      );
+      if (state?.has_slugs) {
+        throw new BadRequestException({ error: 'Bản sao cũ chưa có slug. Hãy dùng bản sao schema 40 để giữ các đường dẫn đã đặt.' });
+      }
     }
     const emails = new Set<string>();
     const phones = new Set<string>();

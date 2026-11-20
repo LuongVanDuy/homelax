@@ -125,8 +125,8 @@ export function SalesImagePage({ currentUser }: { currentUser: AppIdentity }) {
   const dataError = referralQuery.isError || buildingsQuery.isError || (Boolean(selectedBuildingId) && roomsQuery.isError);
   const dataLoading = referralQuery.isPending || buildingsQuery.isPending || (Boolean(selectedBuildingId) && roomsQuery.isPending);
   const canRender = mode === 'single' && isCtv && !selectionInvalid && !dataError && !dataLoading;
-  const targetHref = room ? `${routeHref.room(room.id)}${unit ? `?${new URLSearchParams({ unitId: unit.id })}` : ''}`
-    : building ? routeHref.building(building.code || building.id) : '';
+  const targetHref = room ? `${routeHref.room(room.slug || room.id)}${unit ? `?${new URLSearchParams({ unitId: unit.id })}` : ''}`
+    : building ? routeHref.building(building.slug || building.code || building.id) : '';
   const renderKey = JSON.stringify([building, room, unit, selectedImageUrl, phone, referral?.collaboratorName, renderNonce, canRender]);
   const [renderedKey, setRenderedKey] = useState('');
   const latestRenderKey = useRef(renderKey);

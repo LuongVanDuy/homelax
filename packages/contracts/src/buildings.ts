@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { inventorySlugSchema } from './inventory-slug.js';
 import { listQueryBaseSchema, pagedResponseSchema } from './list.js';
 import { media360ListSchema } from './media.js';
 import { decodeMapPolygon, publicMapBoundsSchema } from './map.js';
@@ -94,6 +95,7 @@ export type PublicBuildingMapQuery = z.infer<typeof publicBuildingMapQuerySchema
 
 export const buildingListItemSchema = z.object({
   id: z.string().min(1),
+  slug: inventorySlugSchema.optional(),
   code: z.string(),
   name: z.string(),
   status: z.string(),
@@ -160,6 +162,7 @@ export const buildingWriteSchema = z
   .object({
     id: z.string().trim().min(1).optional(),
     code: z.string().trim().max(80).optional(),
+    slug: inventorySlugSchema.optional(),
     // The building code is its display name; name is kept for older clients.
     name: z.string().trim().max(200).optional(),
     address: z.string().trim().min(1, 'Vui lòng nhập địa chỉ tòa nhà.').max(500),

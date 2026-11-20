@@ -1,3 +1,4 @@
+import { inventorySlugConflict } from '../../common/inventory-slug.js';
 import {
   ForbiddenException,
   HttpException,
@@ -515,7 +516,7 @@ export class BuildingsService {
        SELECT (SELECT COUNT(*)::int FROM matching) AS total,
          (SELECT COUNT(*)::int FROM matching b WHERE ${located}) AS mappable_total,
          (SELECT COALESCE(jsonb_agg(to_jsonb(m)), '[]'::jsonb) FROM (
-           SELECT id, code, name, status, owner_type, address, district, ward, city,
+           SELECT id, slug, code, name, status, owner_type, address, district, ward, city,
              latitude, longitude, host_name, host_phone, host_email, host_address,
              cover_image, images, vacant_units_calc, total_rooms_count, min_price_calc, max_price_calc
            FROM matching b WHERE ${located}
@@ -528,7 +529,7 @@ export class BuildingsService {
     const markers = (row?.marker_rows || []).map((raw: Record<string, unknown>) => {
       const b = toPublicBuilding(mapBuildingListRow(raw));
       return publicBuildingMapItemSchema.parse({
-        id: b.id, code: b.code, name: b.name, ownerType: b.ownerType,
+        id: b.id, slug: b.slug, code: b.code, name: b.name, ownerType: b.ownerType,
         address: b.address, district: b.district, ward: b.ward, city: b.city,
         coverImage: b.coverImage || b.images[0] || '', minPrice: b.minPrice,
         priceState: b.priceState, vacantRoomsCount: b.vacantRoomsCount, mapPoint: b.mapPoint,
@@ -596,7 +597,7 @@ export class BuildingsService {
             WHERE ba.building_id = b.id
           ), '[]'::jsonb) AS amenity_ids
         FROM buildings b
-        WHERE (lower(b.id) = lower($1) OR lower(b.code) = lower($1))
+        WHERE (lower(b.id) = lower($1) OR lower(b.code) = lower($1)${publicRead ? ' OR b.slug = lower($1)' : ''})
           ${publicRead ? "AND b.deleted_at IS NULL AND b.status IN ('active', 'archived')" : ''}
         LIMIT 1
       `,
@@ -801,7 +802,7 @@ export class BuildingsService {
             amenities_building_an_ninh,
             amenities_building_pccc,
             amenities_building_thoat_nan,
-            host_address,
+            host_address, slug,
             updated_at
           ) VALUES (
             $1,$2,$3,$4,$5,$6,$7,$8::jsonb,
@@ -809,7 +810,7 @@ export class BuildingsService {
             $17,$18,$19,$20,$21,$22,$23::jsonb,$24::jsonb,$25::jsonb,
             $26,$27,$28,$29::jsonb,$30::jsonb,
             $31::jsonb,$32::jsonb,$33::jsonb,$34::jsonb,
-            $35,NOW()
+            $35,$36,NOW()
           )
           ON CONFLICT (id) DO UPDATE SET
             code = EXCLUDED.code,
@@ -846,6 +847,7 @@ export class BuildingsService {
             amenities_building_pccc = EXCLUDED.amenities_building_pccc,
             amenities_building_thoat_nan = EXCLUDED.amenities_building_thoat_nan,
             host_address = EXCLUDED.host_address,
+            slug = CASE WHEN $37 THEN EXCLUDED.slug ELSE buildings.slug END,
             updated_at = NOW()
           RETURNING *
         `,
@@ -893,6 +895,8 @@ export class BuildingsService {
           JSON.stringify(existing?.amenitiesBuildingPccc ?? []),
           JSON.stringify(existing?.amenitiesBuildingThoatNan ?? []),
           hostAddress,
+          data.slug || null,
+          data.slug !== undefined,
         ],
       );
 
@@ -915,7 +919,7 @@ export class BuildingsService {
         );
       }
       return upserted;
-    });
+    }).catch(inventorySlugConflict);
 
     const saved = mapBuildingRow(result.rows[0]);
     if (Array.isArray(data.amenityIds)) {

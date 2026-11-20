@@ -4,7 +4,6 @@ import { publicSchoolLabel } from '../../features/schools/schoolPresentation';
 import { usePublicSchoolOptionsQuery, usePublicSchoolsPageQuery } from '../../features/schools/api/school.queries';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { PublicAutocomplete } from './PublicAutocomplete';
-import { SchoolDataAttribution } from './SchoolDataAttribution';
 
 const MORE = '__load_more_schools__';
 
@@ -47,7 +46,6 @@ export function PublicSchoolSelect({ value, onChange }: { value: string; onChang
       getOptionDisabled={option => option.value === MORE && catalog.isFetching}
       loading={catalog.isPending} error={error || missing}
     />
-    <SchoolDataAttribution />
     {catalog.isPending && <Typography role="status" variant="caption">Đang tải trường học…</Typography>}
     {error ? <Box role="alert" sx={{ fontSize: 14, mt: 0.5 }}>
       Chưa tải được danh sách trường.

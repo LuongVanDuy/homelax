@@ -107,7 +107,7 @@ export function SearchMapPreview({
   const location = useLocation();
   const { search } = location;
   const href = publicHref(
-    routeHref.building(building.code || building.id),
+    routeHref.building(building.slug || building.code || building.id),
     search,
   );
   const area =

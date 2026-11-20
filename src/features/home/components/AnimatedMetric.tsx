@@ -56,13 +56,13 @@ export function AnimatedMetric({ value, label, index }: { value: string; label: 
   const Icon = metricIcons[index] || House;
 
   return <Box ref={ref} sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', py: 1, px: 1,
-    borderLeft: index ? '1px solid rgba(255,255,255,.18)' : 'none',
+    borderLeft: index ? `1px solid ${design.border}` : 'none',
     '@keyframes metricEnter': { from: { opacity: 0, transform: 'translateY(20px)' }, to: { opacity: 1, transform: 'translateY(0)' } },
     animation: entered ? `metricEnter 600ms ease-out ${index * 120}ms both` : 'none',
   }}>
-    <Typography component="dt" sx={{ fontSize: { xs: '.8125rem', sm: '.875rem' }, color: '#E2E8F0', mt: 1, order: 2 }}>{label}</Typography>
-    <Typography component="dd" aria-label={value} sx={{ m: 0, fontSize: { xs: '1.75rem', sm: '2.75rem', md: '3rem' }, lineHeight: 1.15, fontWeight: 700, letterSpacing: '-.045em', fontVariantNumeric: 'tabular-nums', color: '#FFF' }}>
-      <Box sx={{ display: 'flex', mb: 1.5, color: design.accent, justifyContent: 'center' }}><Icon size={28} strokeWidth={1.7} aria-hidden="true" /></Box>
+    <Typography component="dt" sx={{ fontSize: { xs: '.8125rem', sm: '.875rem' }, color: design.muted, mt: .5, order: 2, textTransform: 'uppercase', letterSpacing: '.08em', fontWeight: 600 }}>{label}</Typography>
+    <Typography component="dd" aria-label={value} sx={{ m: 0, fontSize: { xs: '1.625rem', sm: '2.25rem', md: '2.5rem' }, lineHeight: 1.15, fontWeight: 700, letterSpacing: '-.03em', fontVariantNumeric: 'tabular-nums', color: design.navy }}>
+      <Box sx={{ ...design.iconBadge, display: 'flex', width: 44, height: 44, mx: 'auto', mb: 1.25, bgcolor: '#FEF3E2', color: design.accent }}><Icon size={22} strokeWidth={1.8} aria-hidden="true" /></Box>
       <Box component="span" aria-hidden="true">{count}<Box component="span" sx={{ color: design.accent, ml: .25 }}>+</Box></Box>
     </Typography>
   </Box>;

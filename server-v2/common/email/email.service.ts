@@ -1,6 +1,14 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import nodemailer from 'nodemailer';
 
+type CollaboratorIntakeNotification = {
+  receiptId: string;
+  kind: 'collaborator_registration' | 'collaborator_consultation';
+  name: string;
+  phone: string;
+  need?: string;
+};
+
 type BookingNotification = {
   booking: Record<string, any>;
   building?: Record<string, any> | null;
@@ -78,6 +86,24 @@ export class EmailService {
       subject: '[Homelax] Xác thực email',
       text,
     });
+  }
+
+  async sendCollaboratorIntakeToAdmin({ receiptId, kind, name, phone, need }: CollaboratorIntakeNotification) {
+    if (!this.smtpUser || !this.smtpPass) throw new Error('SMTP_NOT_CONFIGURED');
+    const form = kind === 'collaborator_registration' ? 'Đăng ký làm CTV' : 'Tư vấn cộng tác viên';
+    const info = await this.transporter.sendMail({
+      from: { name: 'Homelax', address: this.smtpUser },
+      to: this.adminEmail,
+      subject: '[Homelax] ' + form,
+      text: [
+        form,
+        'Mã yêu cầu: ' + receiptId,
+        'Họ và tên: ' + name,
+        'Số điện thoại: ' + phone,
+        'Nhu cầu: ' + (need || 'Không cung cấp'),
+      ].join('\n'),
+    });
+    if (!info.accepted.length) throw new Error('SMTP_RECIPIENT_NOT_ACCEPTED');
   }
 
   async sendBookingNotificationToAdmin({

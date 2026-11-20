@@ -126,7 +126,7 @@ export function usePublicRoomDetail(roomId: string, currentUser: AppIdentity) {
     const firstUnit = Array.isArray(rt.roomUnits)
       ? rt.roomUnits.find((unit) => unit && unit.status !== 'archived')
       : null;
-    navigate(roomSelectionHref(rt.id, firstUnit?.id, location.search, location.hash), { preventScrollReset: true });
+    navigate(roomSelectionHref(rt.slug || rt.id, firstUnit?.id, location.search, location.hash), { preventScrollReset: true });
   };
 
   // Direct list of room types in building
@@ -146,7 +146,7 @@ export function usePublicRoomDetail(roomId: string, currentUser: AppIdentity) {
     : [];
   const resolvedRoomUnit = resolveRoomUnit(specificRoomUnits, location.search);
   const selectedRoomHref = activeRoomType
-    ? roomSelectionHref(activeRoomType.id, resolvedRoomUnit?.id, location.search, location.hash)
+    ? roomSelectionHref(activeRoomType.slug || activeRoomType.id, resolvedRoomUnit?.id, location.search, location.hash)
     : '';
   useEffect(() => {
     if (loading || roomFetching || roomError || buildingError || !building || !selectedRoomHref) return;

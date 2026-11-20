@@ -1,7 +1,7 @@
 import { CmsPageHeader } from '../../../components/cms';
 import { Alert, Autocomplete, Box, Button, Divider, Paper, Stack, TextField, Typography } from '@mui/material';
 import { ArrowLeft, Building2, DoorOpen, Images, Save, Sparkles, View } from 'lucide-react';
-import { media360ListSchema, roomTypeWriteSchema, roomUnitWriteSchema, type RoomType } from '@tinyhouse/contracts';
+import { inventorySlugSchema, media360ListSchema, roomTypeWriteSchema, roomUnitWriteSchema, type RoomType } from '@tinyhouse/contracts';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Controller, useForm, z, zodResolver } from '../../../app/forms';
@@ -47,6 +47,7 @@ function SectionCard({
 }
 
 const formSchema = z.object({
+  slug: inventorySlugSchema,
   buildingId: z.string().min(1, 'Vui lòng chọn tòa nhà.'),
   buildingCode: z.string(),
   roomTypeCatalogId: z.string().min(1, 'Vui lòng chọn loại phòng.'),
@@ -111,6 +112,7 @@ function RoomEditorForm({ room }: { room?: RoomType }) {
   } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      slug: room?.slug || '',
       buildingId: room?.buildingId || '',
       buildingCode: room?.buildingCode || '',
       roomTypeCatalogId: room?.roomTypeCatalogId || '',
@@ -302,6 +304,12 @@ function RoomEditorForm({ room }: { room?: RoomType }) {
             />} />
             <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: '1fr 1fr' }}>
               <TextField
+              {...register('slug')}
+              label="Slug" placeholder="vi-du-phong-studio" fullWidth disabled={busy}
+              error={Boolean(errors.slug)}
+              helperText={errors.slug?.message || 'Đường dẫn /phong/slug. Để trống để dùng ID phòng.'}
+            />
+            <TextField
                 {...register('area', { valueAsNumber: true })}
                 type="number"
                 label="Diện tích (m²)"

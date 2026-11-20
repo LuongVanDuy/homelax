@@ -2340,4 +2340,45 @@ export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
         FROM roles r WHERE r.code = u.role_code AND u.role_code IN ('building_manager', 'accountant');
     `,
   },
+  {
+    id: '20261117_052_inventory_slugs',
+    sql: `
+      ALTER TABLE buildings ADD COLUMN slug TEXT
+        CHECK (length(slug) <= 160 AND slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND slug NOT IN ('map', 'search', 'stats'));
+      ALTER TABLE rooms ADD COLUMN slug TEXT
+        CHECK (length(slug) <= 160 AND slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$' AND slug NOT IN ('map', 'search', 'stats'));
+      CREATE UNIQUE INDEX buildings_public_slug ON buildings(slug) WHERE slug IS NOT NULL;
+      CREATE UNIQUE INDEX rooms_public_slug ON rooms(slug) WHERE slug IS NOT NULL;
+
+      -- Custom slugs and existing IDs/codes share the public URL namespace.
+      CREATE FUNCTION preserve_inventory_url_keys() RETURNS trigger AS $$
+      DECLARE
+        alternate_column TEXT := TG_ARGV[0];
+        alternate_key TEXT := lower(to_jsonb(NEW)->>alternate_column);
+        conflict_found BOOLEAN;
+      BEGIN
+        IF TG_OP = 'UPDATE' AND NEW.slug IS NOT DISTINCT FROM OLD.slug
+          AND NEW.id = OLD.id
+          AND alternate_key IS NOT DISTINCT FROM lower(to_jsonb(OLD)->>alternate_column)
+        THEN
+          RETURN NEW;
+        END IF;
+        PERFORM pg_advisory_xact_lock(hashtext(TG_TABLE_NAME || ':public-url-keys'));
+        EXECUTE format(
+          'SELECT EXISTS (SELECT 1 FROM %I WHERE id <> $1 AND
+           (slug IN (lower($1), $2) OR $3 IN (lower(id), lower(%I))))',
+          TG_TABLE_NAME, alternate_column
+        ) INTO conflict_found USING NEW.id, alternate_key, NEW.slug;
+        IF conflict_found THEN
+          RAISE unique_violation USING CONSTRAINT = TG_TABLE_NAME || '_public_slug';
+        END IF;
+        RETURN NEW;
+      END;
+      $$ LANGUAGE plpgsql;
+      CREATE TRIGGER buildings_preserve_url_keys BEFORE INSERT OR UPDATE OF slug, id, code
+        ON buildings FOR EACH ROW EXECUTE FUNCTION preserve_inventory_url_keys('code');
+      CREATE TRIGGER rooms_preserve_url_keys BEFORE INSERT OR UPDATE OF slug, id, room_type_id
+        ON rooms FOR EACH ROW EXECUTE FUNCTION preserve_inventory_url_keys('room_type_id');
+    `,
+  },
 ];

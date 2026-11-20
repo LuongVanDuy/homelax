@@ -158,7 +158,7 @@ export function toPublicBuilding(building: Row): PublicBuilding {
     ...strings(building.amenitiesBuildingAnNinh), ...strings(building.amenitiesBuildingPccc),
     ...strings(building.amenitiesBuildingThoatNan), ...strings(building.amenitiesPccc)];
   return publicBuildingSchema.parse({
-    id: building.id, code: publicText(building.code, building), name: publicText(building.name, building),
+    id: building.id, slug: building.slug, code: publicText(building.code, building), name: publicText(building.name, building),
     status: building.status, ownerType: building.ownerType, isTiny: building.ownerType === 'tiny',
     address: address.address, addressNeedsReview: address.needsReview,
     district: publicText(building.district, building), ward: publicText(building.ward, building), city: publicText(building.city, building),
@@ -202,7 +202,7 @@ export function toPublicRoom(room: Row, building: Row): PublicRoomType {
     'amenitiesDacDiemRieng', 'amenitiesRieng', 'amenitiesChung', 'amenitiesAnNinh', 'amenitiesPccc', 'amenitiesAnToan']
     .flatMap((key) => strings(room[key]))).map((item) => publicText(item, building)).filter(Boolean);
   return publicRoomTypeSchema.parse({
-    id: room.id, roomTypeId: room.id, buildingId: building.id,
+    id: room.id, slug: room.slug, roomTypeId: room.id, buildingId: building.id,
     buildingCode: publicText(building.code, building), buildingName: publicText(building.name, building),
     ownerType: building.ownerType, address: address.address, addressNeedsReview: address.needsReview,
     lifecycleStatus: room.lifecycleStatus, listingState: withdrawn ? 'withdrawn' : 'listed', acceptsBookings: !withdrawn,

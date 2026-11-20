@@ -30,3 +30,5 @@ export * from './intake.js';
 export * from './blog.js';
 export * from './room-audiences.js';
 export * from './location-search.js';
+
+export * from './inventory-slug.js';

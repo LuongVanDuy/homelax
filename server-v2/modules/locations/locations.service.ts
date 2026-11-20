@@ -32,7 +32,7 @@ export class LocationsService {
             viewbox: '105.28,21.40,106.06,20.55', bounded: '1', 'accept-language': 'vi,en',
           }).toString();
           const response = await fetch(url, {
-            headers: { 'User-Agent': process.env.GEOCODING_USER_AGENT || 'Homelax/1.0 (+https://truyencuaho.com/lien-he)', Accept: 'application/json' },
+            headers: { 'User-Agent': process.env.GEOCODING_USER_AGENT || 'Homelax/1.0 (+https://homelax.vn/lien-he)', Accept: 'application/json' },
             signal: AbortSignal.timeout(8000), redirect: 'error',
           });
           if (!response.ok) {

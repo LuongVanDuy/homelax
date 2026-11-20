@@ -6,6 +6,7 @@ import {
   ShieldCheck, Star, TrendingUp, UserRound, Users, Workflow, Wrench, ZoomIn, type LucideIcon,
 } from 'lucide-react';
 import { PublicContainer } from '../../components/public';
+import { useAutoAdvance, useDragScroll } from '../../hooks/useDragScroll';
 import ImageLightboxModal from '../../components/ui/media/ImageLightboxModal';
 import { homeBriefMetrics } from '../home/homeContent';
 import { homeDesign } from '../home/homeDesign';
@@ -334,6 +335,8 @@ function Cases() {
   const [atEnd, setAtEnd] = useState(false);
   const [evidence, setEvidence] = useState<{ code: string; image: number } | null>(null);
   const total = reviewSlides.length;
+  useDragScroll(track);
+  useAutoAdvance(track, { gap: 24, paused: evidence !== null });
   const scrollTo = (next: number) => {
     const target = Math.max(0, Math.min(total - 1, next));
     const card = track.current?.children[target] as HTMLElement | undefined;
@@ -364,17 +367,10 @@ function Cases() {
           ? <ResidentReview key={slide.item.code} item={slide.item} onOpenEvidence={() => setEvidence({ code: slide.item.code, image: 0 })} />
           : <PartnerReview key={slide.item.name} item={slide.item} />)}
       </Box>
-      <Stack direction="row" sx={{ mt: 3, gap: 2, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
-        <Stack direction="row" role="group" aria-label="Chọn đánh giá" sx={{ gap: .75, alignItems: 'center', flexWrap: 'wrap' }}>
-          {reviewSlides.map((_, dot) => <ButtonBase key={dot} aria-label={`Đánh giá ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} onClick={() => scrollTo(dot)}
-            sx={{ width: dot === index ? 22 : 7, height: 7, borderRadius: 99, bgcolor: dot === index ? design.accent : '#CBD5E1', transition: 'width 200ms ease, background-color 200ms ease' }} />)}
-        </Stack>
-        <Stack direction="row" sx={{ gap: .5, alignItems: 'center', color: design.muted }}>
-          <Typography variant="body2" sx={{ fontSize: '.8125rem' }}>{landlordCases.swipeHint}</Typography>
-          <ChevronRight size={16} aria-hidden="true" />
-        </Stack>
+      <Stack direction="row" role="group" aria-label="Chọn đánh giá" sx={{ mt: 3, gap: .75, alignItems: 'center', flexWrap: 'wrap' }}>
+        {reviewSlides.map((_, dot) => <ButtonBase key={dot} aria-label={`Đánh giá ${dot + 1}`} aria-current={dot === index ? 'true' : undefined} onClick={() => scrollTo(dot)}
+          sx={{ width: dot === index ? 22 : 7, height: 7, borderRadius: 99, bgcolor: dot === index ? design.accent : '#CBD5E1', transition: 'width 200ms ease, background-color 200ms ease' }} />)}
       </Stack>
-      <Typography variant="body2" sx={{ mt: 3, fontStyle: 'italic', color: design.muted }}>{landlordCases.note}</Typography>
     </PublicContainer>
     <ImageLightboxModal isOpen={evidence !== null} onClose={() => setEvidence(null)}
       images={evidence ? evidenceImages(evidence.code) : []} currentIndex={evidence?.image ?? 0}

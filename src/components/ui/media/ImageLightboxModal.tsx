@@ -1,7 +1,8 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { Box, ButtonBase, CircularProgress, Dialog, IconButton, Stack, Typography } from '@mui/material';
 import { ChevronLeft, ChevronRight, ImageOff, X } from 'lucide-react';
 import { getTransformedImageUrl } from '../../../utils/imageTransformer';
+import { useDragScroll } from '../../../hooks/useDragScroll';
 import { designTokens as tokens } from '../../../app/theme/tokens';
 
 type ImageLightboxProps = {
@@ -34,6 +35,9 @@ function LightboxImage({ src, alt }: { src: string; alt: string }) {
 
 export default function ImageLightboxModal({ isOpen, onClose, images, currentIndex, onIndexChange, title = 'Chi tiết hình ảnh' }: ImageLightboxProps) {
   const headingId = useId();
+  const swipe = useRef<{ x: number; y: number; id: number | null; swiped: boolean }>({ x: 0, y: 0, id: null, swiped: false });
+  const thumbs = useRef<HTMLDivElement>(null);
+  useDragScroll(thumbs, { active: isOpen && images.length > 1 });
   const index = Math.max(0, Math.min(currentIndex, images.length - 1));
   const move = (offset: number) => {
     if (images.length > 1) onIndexChange((index + offset + images.length) % images.length);
@@ -53,13 +57,29 @@ export default function ImageLightboxModal({ isOpen, onClose, images, currentInd
       <Typography aria-live="polite" sx={{ whiteSpace: 'nowrap' }}>{index + 1} / {images.length}</Typography>
       <IconButton aria-label="Đóng ảnh" onClick={onClose} sx={controlStyle}><X /></IconButton>
     </Stack>
-    <Box onClick={event => { if (event.target === event.currentTarget) onClose(); }}
-      sx={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <Box onClick={event => {
+        if (swipe.current.swiped) { swipe.current.swiped = false; return; }
+        if (event.target === event.currentTarget) onClose();
+      }}
+      onPointerDown={event => {
+        if (images.length < 2 || (event.target as HTMLElement).closest('button')) return;
+        swipe.current = { x: event.clientX, y: event.clientY, id: event.pointerId, swiped: false };
+      }}
+      onPointerUp={event => {
+        const start = swipe.current;
+        if (start.id !== event.pointerId) return;
+        start.id = null;
+        const dx = event.clientX - start.x;
+        // A mostly horizontal swipe or mouse drag of 50px changes image; shorter moves stay clicks.
+        if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(event.clientY - start.y)) { start.swiped = true; move(dx < 0 ? 1 : -1); }
+      }}
+      onDragStart={event => event.preventDefault()}
+      sx={{ position: 'relative', flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'pan-y', userSelect: 'none' }}>
       {images.length > 1 && <IconButton aria-label="Ảnh trước" onClick={() => move(-1)} sx={{ ...controlStyle, position: 'absolute', left: 0, zIndex: 1 }}><ChevronLeft /></IconButton>}
       {images[index] && <LightboxImage key={`${index}:${images[index]}`} src={images[index]} alt={`${title} - ảnh ${index + 1}`} />}
       {images.length > 1 && <IconButton aria-label="Ảnh tiếp theo" onClick={() => move(1)} sx={{ ...controlStyle, position: 'absolute', right: 0, zIndex: 1 }}><ChevronRight /></IconButton>}
     </Box>
-    {images.length > 1 && <Stack direction="row" role="group" aria-label="Chọn ảnh" sx={{ gap: 1, overflowX: 'auto', maxWidth: '100%', mx: 'auto', py: 1, px: 0.5, flexShrink: 0 }}>
+    {images.length > 1 && <Stack ref={thumbs} direction="row" role="group" aria-label="Chọn ảnh" sx={{ gap: 1, overflowX: 'auto', maxWidth: '100%', mx: 'auto', py: 1, px: 0.5, flexShrink: 0 }}>
       {images.map((src, itemIndex) => <ButtonBase key={`${itemIndex}:${src}`} onClick={() => onIndexChange(itemIndex)}
         aria-label={`Xem ảnh ${itemIndex + 1}`} aria-pressed={index === itemIndex}
         sx={{ width: 64, height: 48, flexShrink: 0, borderRadius: 1, overflow: 'hidden', border: '2px solid', borderColor: index === itemIndex ? 'primary.main' : 'transparent', opacity: index === itemIndex ? 1 : 0.6 }}>

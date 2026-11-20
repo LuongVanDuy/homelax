@@ -1,15 +1,14 @@
 import { Box, ButtonBase, IconButton } from '@mui/material';
 import { MapPin, X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { PublicContainer } from '../../../components/public';
+import { HomeSection, HomeSectionHeading } from './HomeSectionHeading';
 import { HanoiWardSelect } from '../../locations/components/HanoiWardSelect';
 import { homeDesign as design } from '../homeDesign';
-import { HomeSectionHeading } from './HomeSectionHeading';
 
 export function HomeMap({ children }: { children: ReactNode }) {
-  return <PublicContainer><Box component="section" aria-label="Bản đồ các tòa nhà" sx={{ p: 2, bgcolor: '#F0F4F8',
-    border: '8px solid white', borderRadius: '20px', display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '260px minmax(0, 1fr)' }, gap: 3, alignItems: 'center',
-    boxShadow: design.shadow }}>{children}</Box></PublicContainer>;
+  return <HomeSection tone="surface" label="Bản đồ các tòa nhà"><Box sx={{ p: { xs: 2, md: 3 }, bgcolor: design.canvas,
+    border: `1px solid ${design.border}`, borderRadius: '16px', display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: '280px minmax(0, 1fr)' },
+    gap: { xs: 3, lg: 4 }, alignItems: 'center' }}>{children}</Box></HomeSection>;
 }
 
 export type HomeMapOwnerType = 'all' | 'tiny' | 'partner';

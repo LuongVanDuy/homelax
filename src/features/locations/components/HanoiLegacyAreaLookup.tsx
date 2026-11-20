@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Box, Button, Collapse, Link, Stack, Typography } from '@mui/material';
+import { Box, Button, Collapse, Stack, Typography } from '@mui/material';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { PublicAutocomplete } from '../../../components/public/PublicAutocomplete';
 import { fetchHanoiLegacyDistricts, fetchHanoiLegacyWards, fetchHanoiWardMapping, type CurrentWard } from '../hanoiLegacyAreas';
@@ -76,9 +76,6 @@ export function HanoiLegacyAreaLookup({ selectedWard, onSelect }: { selectedWard
           <Button disabled={errorQuery.isFetching} onClick={() => void errorQuery.refetch()}>Thử lại</Button>
         </Box>}
         {wardValid && mapping.isSuccess && <HanoiLegacyMappingResults wards={mapping.data} selectedWard={selectedWard} onSelect={onSelect} />}
-        <Typography sx={{ fontSize: 13 }} color="text.secondary">
-          Nguồn: <Link href="https://provinces.open-api.vn/" target="_blank" rel="noopener noreferrer">Province Open API</Link>.
-        </Typography>
       </Stack>
     </Collapse>
   </Box>;

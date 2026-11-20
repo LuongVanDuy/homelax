@@ -1,8 +1,9 @@
-import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import crypto from 'node:crypto';
 import { intakeSummarySchema, intakeTransitions, normalizeAccountPhone, type IntakeCreate, type IntakeListQuery, type IntakeUpdate } from '@tinyhouse/contracts';
 import type { AppIdentity } from '../../common/auth/auth.types.js';
 import { PostgresService } from '../../database/postgres.service.js';
+import { EmailService } from '../../common/email/email.service.js';
 import { getRequiredEnv } from '../../config/environment.js';
 
 const hash = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
@@ -14,7 +15,9 @@ function summary(row: Record<string, unknown>) {
 
 @Injectable()
 export class IntakeService {
-  constructor(private readonly db: PostgresService) {}
+  private readonly logger = new Logger(IntakeService.name);
+
+  constructor(private readonly db: PostgresService, private readonly email: EmailService) {}
 
   async create(input: IntakeCreate, ip: string) {
     const phone = normalizeAccountPhone(input.phone);
@@ -23,12 +26,12 @@ export class IntakeService {
     const privateHash = (value: string) => crypto.createHmac('sha256', getRequiredEnv('JWT_REFRESH_SECRET')).update(value).digest('hex');
     const phoneHash = privateHash(`intake-phone:${phone}`);
     const ipHash = privateHash(`intake-ip:${ip.replace(/^::ffff:/, '')}`);
-    return this.db.transaction(async client => {
+    const receipt = await this.db.transaction(async client => {
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [`intake-key:${keyHash}`]);
       const previous = await client.query('SELECT id, payload_hash FROM intake_requests WHERE request_key_hash = $1', [keyHash]);
       if (previous.rows[0]) {
         if (previous.rows[0].payload_hash !== payloadHash) throw new ConflictException({ error: 'Lần gửi này đã dùng cho nội dung khác. Vui lòng tạo lần gửi mới.', code: 'INTAKE_KEY_CONFLICT' });
-        return { success: true as const, receiptId: previous.rows[0].id as string };
+        return { receiptId: previous.rows[0].id as string, created: false };
       }
       // Lock both dimensions across processes; a retry of a committed request bypasses limits.
       for (const key of [`intake-phone:${phoneHash}`, `intake-ip:${ipHash}`].sort()) {
@@ -54,8 +57,15 @@ export class IntakeService {
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$8)`, [id, input.kind, input.name, phone, input.need, keyHash, payloadHash, now]);
       await client.query('INSERT INTO intake_rate_events (phone_hash, ip_hash, created_at) VALUES ($1,$2,$3)', [phoneHash, ipHash, now]);
       await client.query("DELETE FROM intake_rate_events WHERE created_at <= $1::timestamptz - INTERVAL '1 hour'", [now]);
-      return { success: true as const, receiptId: id };
+      return { receiptId: id, created: true };
     });
+
+    const { kind, name, need } = input;
+    if (receipt.created && (kind === 'collaborator_registration' || kind === 'collaborator_consultation')) {
+      void this.email.sendCollaboratorIntakeToAdmin({ receiptId: receipt.receiptId, kind, name, phone, need })
+        .catch(() => this.logger.warn('Không gửi được thông báo CTV cho yêu cầu ' + receipt.receiptId));
+    }
+    return { success: true as const, receiptId: receipt.receiptId };
   }
 
   async list(query: IntakeListQuery) {
