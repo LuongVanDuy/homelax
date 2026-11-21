@@ -4,6 +4,14 @@ import nodemailer from 'nodemailer';
 type IntakeKind = 'collaborator_registration' | 'collaborator_consultation' | 'general_contact' | 'landlord_consultation';
 
 export const FORM_NOTIFICATION_EMAIL = 'mkt@homelax.vn';
+/** CTV page forms (registration / CTV consultation) go to the B2C team instead (client 2026-11-21). */
+export const COLLABORATOR_NOTIFICATION_EMAIL = 'b2c.homelax@gmail.com';
+
+export function intakeNotificationRecipient(kind: IntakeKind) {
+  return kind === 'collaborator_registration' || kind === 'collaborator_consultation'
+    ? COLLABORATOR_NOTIFICATION_EMAIL
+    : FORM_NOTIFICATION_EMAIL;
+}
 
 /** Email subject per public form kind; general_contact/landlord_consultation come from the Home quick-support form, /lien-he and /chu-nha. */
 const INTAKE_FORM_LABELS: Record<IntakeKind, string> = {
@@ -102,13 +110,13 @@ export class EmailService {
     });
   }
 
-  /** New public intake → mkt@homelax.vn. */
+  /** New public intake → b2c.homelax@gmail.com for CTV forms, mkt@homelax.vn for the rest. */
   async sendIntakeToAdmin({ receiptId, kind, name, phone, need }: IntakeNotification) {
     if (!this.smtpUser || !this.smtpPass) throw new Error('SMTP_NOT_CONFIGURED');
     const form = INTAKE_FORM_LABELS[kind];
     const info = await this.transporter.sendMail({
       from: { name: 'Homelax', address: this.smtpUser },
-      to: this.adminEmail,
+      to: intakeNotificationRecipient(kind),
       subject: '[Homelax] ' + form,
       text: [
         form,

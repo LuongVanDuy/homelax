@@ -91,7 +91,7 @@ Số lượng chi tiết nằm trong `database/manifest.json`. Đây là dữ li
 
 Chỉnh `.env` trên máy chạy, không commit file này:
 
-- Email: `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASS`, `EMAIL_FROM`. Mọi email thông báo form (tư vấn, liên hệ, CTV, đặt lịch xem) luôn gửi về `mkt@homelax.vn`, không cấu hình qua env. Chức năng quên mật khẩu/xác thực email cần SMTP thật và `PUBLIC_APP_URL` đúng.
+- Email: `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASS`, `EMAIL_FROM`. Email thông báo form cố định trong code, không cấu hình qua env: form trang CTV (đăng ký/tư vấn CTV) gửi về `b2c.homelax@gmail.com`; các form còn lại (tư vấn Trang chủ, Liên hệ, Chủ nhà, đặt lịch xem) gửi về `mkt@homelax.vn`. Chức năng quên mật khẩu/xác thực email cần SMTP thật và `PUBLIC_APP_URL` đúng.
 - Tìm địa chỉ dùng Nominatim: người dùng bấm tìm mới gửi; ứng dụng cache và giới hạn tổng khoảng một lượt/giây qua DB. Đặt `GEOCODING_USER_AGENT` có thông tin liên hệ của bản triển khai, hoặc `GEOCODING_SEARCH_URL` khi dùng máy chủ khác.
 - `WEB_PORT` đổi cổng website; `POSTGRES_PORT` đổi cổng DB trên host. Nếu đổi thông tin DB, sửa đồng bộ `DATABASE_URL` cho Node chạy ngoài Docker. Mật khẩu do setup sinh chỉ có ký tự hex, an toàn khi ghép URL.
 - Trên VPS: đặt reverse proxy HTTPS phía trước `127.0.0.1:8080`, đổi `PUBLIC_APP_URL=https://ten-mien-cua-ban`, đặt `AUTH_COOKIE_SECURE=true` rồi recreate API. Không mở thẳng PostgreSQL ra Internet. Mặc định `AUTH_COOKIE_SECURE=false` dành cho thử localhost HTTP.
@@ -114,6 +114,7 @@ Giữ dump và ảnh ở nơi riêng, không đưa lên GitHub. Khôi phục và
 
 ## Change Log
 
+- 2026-11-21: Email thông báo của form trang Cộng tác viên chuyển về `b2c.homelax@gmail.com`; các form khác vẫn về `mkt@homelax.vn`. Mới code ở local, chưa deploy.
 - 2026-11-20: xuất bản 63 file thay đổi tại GitHub `50afbe3` và deploy `20261120-1` lên homelax.vn. Cập nhật giao diện Trang chủ, các khối giới thiệu/báo chí/KOC và liên hệ. Build, TypeScript, restore thử, fingerprint dữ liệu và HTTPS/API đạt.
 - 2026-11-21: Mọi link trên website public (menu, thẻ tòa/phòng, footer, link ngoài, menu tài khoản) mở tab mới. Link nhảy trong trang, gọi điện, email, Zalo app và tải file giữ nguyên. Mới code ở local, chưa deploy.
 - 2026-11-21: Tất cả form của website (tư vấn Trang chủ, Liên hệ, Chủ nhà, CTV, đặt lịch xem) gửi email thông báo về `mkt@homelax.vn`. Đổi tiêu đề và mô tả trang, thêm thẻ chia sẻ link (Zalo/Facebook). Mới code ở local, chưa deploy.
