@@ -5,6 +5,7 @@ import { ArrowUpRight, Building2, Phone, Search, UsersRound } from 'lucide-react
 import { PublicLink } from '../../../app/router/PublicLink';
 import { publicSite } from '../../../components/public/publicSite';
 import { PublicIntakeForm } from '../../intake/PublicIntakeForm';
+import { trackLeadConversion } from '../../../lib/analytics';
 import { homeConnect as content } from '../homeContent';
 import { homeDesign as design } from '../homeDesign';
 import { HomeSection, HomeSectionHeading } from './HomeSectionHeading';
@@ -60,7 +61,7 @@ export function HomeConnect() {
         </Box>
       </Box>
       <Box sx={{ minWidth: 0, p: { xs: 3, sm: 4, md: 5 } }}>
-        <PublicIntakeForm kind="general_contact" consultation appearance="feature" title={content.formTitle} />
+        <PublicIntakeForm kind="general_contact" consultation appearance="feature" title={content.formTitle} onSubmitted={trackLeadConversion} />
       </Box>
     </Box>
   </HomeSection>;

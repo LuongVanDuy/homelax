@@ -1,9 +1,21 @@
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import nodemailer from 'nodemailer';
 
-type CollaboratorIntakeNotification = {
+type IntakeKind = 'collaborator_registration' | 'collaborator_consultation' | 'general_contact' | 'landlord_consultation';
+
+export const FORM_NOTIFICATION_EMAIL = 'mkt@homelax.vn';
+
+/** Email subject per public form kind; general_contact/landlord_consultation come from the Home quick-support form, /lien-he and /chu-nha. */
+const INTAKE_FORM_LABELS: Record<IntakeKind, string> = {
+  collaborator_registration: 'Đăng ký làm CTV',
+  collaborator_consultation: 'Tư vấn cộng tác viên',
+  general_contact: 'Đăng ký hỗ trợ / liên hệ',
+  landlord_consultation: 'Tư vấn chủ nhà & vận hành',
+};
+
+type IntakeNotification = {
   receiptId: string;
-  kind: 'collaborator_registration' | 'collaborator_consultation';
+  kind: IntakeKind;
   name: string;
   phone: string;
   need?: string;
@@ -16,9 +28,11 @@ type BookingNotification = {
 
 @Injectable()
 export class EmailService {
-  private readonly adminEmail =
-    process.env.EMAIL_ADMIN_TO ||
-    'mkt@homelax.vn';
+  /**
+   * Every website form notification (all public intake forms and viewing bookings) goes to the
+   * marketing mailbox, per the client 2026-11-21. Fixed on purpose: no env override can redirect it.
+   */
+  private readonly adminEmail = FORM_NOTIFICATION_EMAIL;
 
   private readonly smtpUser =
     process.env.EMAIL_SMTP_USER ||
@@ -88,9 +102,10 @@ export class EmailService {
     });
   }
 
-  async sendCollaboratorIntakeToAdmin({ receiptId, kind, name, phone, need }: CollaboratorIntakeNotification) {
+  /** New public intake → mkt@homelax.vn. */
+  async sendIntakeToAdmin({ receiptId, kind, name, phone, need }: IntakeNotification) {
     if (!this.smtpUser || !this.smtpPass) throw new Error('SMTP_NOT_CONFIGURED');
-    const form = kind === 'collaborator_registration' ? 'Đăng ký làm CTV' : 'Tư vấn cộng tác viên';
+    const form = INTAKE_FORM_LABELS[kind];
     const info = await this.transporter.sendMail({
       from: { name: 'Homelax', address: this.smtpUser },
       to: this.adminEmail,

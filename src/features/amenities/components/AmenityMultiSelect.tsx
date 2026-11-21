@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
-  Autocomplete, Box, LinearProgress, TextField, Typography,
+  Box, Checkbox, FormControlLabel, InputAdornment, LinearProgress, Stack, TextField, Typography,
 } from '@mui/material';
+import { alpha } from '@mui/material/styles';
+import { Search } from 'lucide-react';
 import type { Amenity, AmenityCategory, AmenityScope } from '@tinyhouse/contracts';
 import { useAmenitiesPageQuery } from '../api';
-import { AMENITY_CATEGORY_LABELS } from '../amenityPresentation';
+import { AMENITY_CATEGORY_LABELS, amenitySearchText } from '../amenityPresentation';
 
 const ROOM_CATEGORIES: AmenityCategory[] = [
   'room_furniture',
@@ -20,6 +22,13 @@ const BUILDING_CATEGORIES: AmenityCategory[] = [
   'building_other',
 ];
 
+const normalize = (text: string) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+
+/**
+ * Amenity picker laid out like the previous CMS (Feedback 3): numbered groups, every option
+ * visible as a checkbox in columns, a selected counter per group and one quick filter on top,
+ * instead of four dropdowns that hid the long list.
+ */
 export function AmenityMultiSelect({
   scope,
   value,
@@ -32,6 +41,7 @@ export function AmenityMultiSelect({
   disabled?: boolean;
   label?: string;
 }) {
+  const [filter, setFilter] = useState('');
   const activeQuery = useAmenitiesPageQuery({
     page: 1,
     pageSize: 200,
@@ -64,15 +74,11 @@ export function AmenityMultiSelect({
 
   const selectedSet = new Set(value);
   const categories = scope === 'building' ? BUILDING_CATEGORIES : ROOM_CATEGORIES;
+  const query = normalize(filter.trim());
+  const locked = disabled || activeQuery.isPending;
 
-  const updateCategory = (category: AmenityCategory, selected: Amenity[]) => {
-    const categoryIds = new Set(
-      all
-        .filter((amenity) => amenity.category === category)
-        .map((amenity) => amenity.id),
-    );
-    const otherIds = value.filter((id) => !categoryIds.has(id));
-    onChange([...otherIds, ...selected.map((amenity) => amenity.id)]);
+  const toggle = (id: string, checked: boolean) => {
+    onChange(checked ? [...value.filter(item => item !== id), id] : value.filter(item => item !== id));
   };
 
   return <Box>
@@ -84,94 +90,51 @@ export function AmenityMultiSelect({
       <Typography variant="body2" color="error">
         Không tải được danh mục tiện ích.
       </Typography>
-    ) : (
-      <Box
-        sx={{
-          display: 'grid',
-          gap: 1.25,
-          gridTemplateColumns: {
-            xs: '1fr',
-            sm: 'repeat(2, minmax(0, 1fr))',
-            lg: 'repeat(4, minmax(0, 1fr))',
-          },
-          alignItems: 'start',
-        }}
-      >
-        {categories.map((category) => {
-          const options = all.filter((amenity) =>
-            amenity.category === category
-            && (amenity.status === 'active' || selectedSet.has(amenity.id)),
-          );
-          const selected = options.filter((amenity) => selectedSet.has(amenity.id));
+    ) : <Stack sx={{ gap: 1.5 }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1.5, alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
+        <TextField value={filter} onChange={event => setFilter(event.target.value)} placeholder="Lọc nhanh tiện ích…" size="small"
+          sx={{ width: { xs: '100%', sm: 320 }, '& .MuiOutlinedInput-root': { minHeight: 44 } }}
+          slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search size={18} /></InputAdornment> }, htmlInput: { 'aria-label': 'Lọc nhanh tiện ích' } }} />
+        <Typography variant="body2" color="text.secondary">Đã chọn {value.length} tiện ích</Typography>
+      </Stack>
 
-          return <Autocomplete
-            key={category}
-            multiple
-            disableCloseOnSelect
-            filterSelectedOptions
-            options={options}
-            value={selected}
-            disabled={disabled || activeQuery.isPending}
-            getOptionLabel={(amenity) => amenity.name}
-            isOptionEqualToValue={(option, selectedAmenity) => option.id === selectedAmenity.id}
-            onChange={(_, next) => updateCategory(category, next)}
-            noOptionsText="Không có tiện ích"
-            renderOption={(props, amenity) => (
-              <li {...props} key={amenity.id}>
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography variant="body2">{amenity.name}</Typography>
-                  {amenity.status === 'archived' && (
-                    <Typography variant="caption" color="text.secondary">
-                      Đã lưu trữ
-                    </Typography>
-                  )}
-                </Box>
-              </li>
-            )}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                label={AMENITY_CATEGORY_LABELS[category]}
-                placeholder={selected.length ? '' : 'Chọn tiện ích'}
-              />
-            )}
-            slotProps={{
-              listbox: {
-                sx: {
-                  maxHeight: 280,
-                },
-              },
-            }}
-            sx={{
-              minWidth: 0,
-              '& .MuiAutocomplete-inputRoot': {
-                minHeight: '44px !important',
-                height: 'auto !important',
-                maxHeight: 'none',
-                alignItems: 'flex-start',
-                flexWrap: 'wrap',
-                overflow: 'visible',
-                columnGap: 0.75,
-                rowGap: 0.75,
-                pt: '10px !important',
-                pb: '6px !important',
-                pr: '34px !important',
-              },
-              '& .MuiAutocomplete-input': {
-                minWidth: '72px !important',
-                width: 'auto !important',
-                flex: '1 1 72px !important',
-                py: '2px !important',
-              },
-              '& .MuiChip-root': {
-                height: 30,
-                maxWidth: '100%',
-                margin: '0 !important',
-              },
-            }}
-          />;
-        })}
-      </Box>
-    )}
+      {categories.map((category, index) => {
+        const options = all.filter((amenity) =>
+          amenity.category === category
+          && (amenity.status === 'active' || selectedSet.has(amenity.id)),
+        );
+        const visible = query ? options.filter(amenity => normalize(amenitySearchText(amenity)).includes(query)) : options;
+        const selectedCount = options.filter((amenity) => selectedSet.has(amenity.id)).length;
+        if (query && !visible.length) return null;
+
+        return <Box key={category} component="fieldset" disabled={locked}
+          sx={{ m: 0, p: { xs: 1.5, sm: 2 }, minWidth: 0, border: 1, borderColor: 'divider', borderRadius: 2 }}>
+          <Stack component="legend" direction="row" sx={{ px: .75, gap: 1, alignItems: 'center' }}>
+            <Typography component="span" sx={{ fontWeight: 700, fontSize: '.9375rem' }}>
+              <Box component="span" sx={{ color: 'primary.main', mr: .5 }}>✱ {index + 1}.</Box>{AMENITY_CATEGORY_LABELS[category]}
+            </Typography>
+            <Typography component="span" variant="caption" sx={{ px: 1, py: .125, borderRadius: 99, bgcolor: theme => alpha(theme.palette.primary.main, .1), color: 'primary.main', fontWeight: 700 }}>
+              {selectedCount}/{options.length}
+            </Typography>
+          </Stack>
+          {visible.length === 0 ? <Typography variant="body2" color="text.secondary" sx={{ px: .75 }}>Chưa có tiện ích trong nhóm này.</Typography>
+            : <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' }, columnGap: 1, rowGap: .25 }}>
+              {visible.map(amenity => {
+                const checked = selectedSet.has(amenity.id);
+                return <FormControlLabel key={amenity.id} disabled={locked}
+                  control={<Checkbox size="small" checked={checked} onChange={event => toggle(amenity.id, event.target.checked)} />}
+                  label={<Box component="span" sx={{ display: 'block', minWidth: 0 }}>
+                    <Typography component="span" variant="body2" sx={{ fontWeight: checked ? 600 : 400 }}>{amenity.name}</Typography>
+                    {amenity.status === 'archived' && <Typography component="span" variant="caption" color="text.secondary" sx={{ display: 'block' }}>Đã lưu trữ</Typography>}
+                  </Box>}
+                  sx={{ m: 0, minWidth: 0, minHeight: 40, pr: 1, borderRadius: 1.5, bgcolor: checked ? theme => alpha(theme.palette.primary.main, .06) : 'transparent',
+                    '& .MuiFormControlLabel-label': { minWidth: 0, overflowWrap: 'anywhere' } }} />;
+              })}
+            </Box>}
+        </Box>;
+      })}
+      {query && categories.every(category => !all.some(amenity => amenity.category === category && normalize(amenitySearchText(amenity)).includes(query))) &&
+        <Typography variant="body2" color="text.secondary">Không tìm thấy tiện ích phù hợp.</Typography>}
+    </Stack>}
   </Box>;
 }

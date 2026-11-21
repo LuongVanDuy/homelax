@@ -5,6 +5,7 @@ import { publicSite } from '../../../components/public/publicSite';
 import { PublicLink } from '../../../app/router/PublicLink';
 import { routePaths } from '../../../app/router/routePaths';
 import { PublicIntakeForm } from '../../intake/PublicIntakeForm';
+import { handleZaloClick } from '../../../components/public/ZaloChooser';
 
 const heading = { fontSize: { xs: '1.5rem', md: '1.875rem' }, fontWeight: 800, lineHeight: 1.3, letterSpacing: '-.025em' };
 const frame = { border: '1px solid', borderColor: 'divider', borderRadius: '12px', bgcolor: 'background.paper' };
@@ -40,7 +41,7 @@ export default function ContactPage() {
               <Box sx={{ display: 'flex', p: 1.25, bgcolor: 'primary.main', color: 'primary.contrastText', borderRadius: '10px', flexShrink: 0 }}><MapPin size={22} aria-hidden="true" /></Box>
               <Box><Typography variant="body2" color="text.secondary" sx={{ mb: .5 }}>Địa chỉ</Typography><Typography component="address" sx={{ fontStyle: 'normal', lineHeight: 1.75 }}>{publicSite.address}</Typography></Box>
             </Stack>
-            <Button component="a" href={publicSite.zaloUrl} target="_blank" rel="noopener noreferrer" variant="contained" startIcon={<MessageCircle size={18} />} sx={{ alignSelf: 'flex-start' }}>Nhắn Zalo với Homelax</Button>
+            <Button component="a" href={publicSite.zaloUrl} target="_blank" rel="noopener noreferrer" onClick={handleZaloClick} variant="contained" startIcon={<MessageCircle size={18} />} sx={{ alignSelf: 'flex-start' }}>Nhắn Zalo với Homelax</Button>
           </Stack>
           <Box sx={{ mt: 3, pt: 3, borderTop: '1px solid', borderColor: 'divider' }}>
             <Typography sx={{ fontWeight: 700, mb: 1 }}>{publicSite.company}</Typography>

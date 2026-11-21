@@ -44,6 +44,7 @@ import { useBuildingMapQuery } from "../../discovery/api";
 import { SearchResultMap } from "../../discovery/components/SearchResultMap";
 import { useRoomsByBuildingQuery } from "../../rooms/api";
 import { useBuildingQuery, useBuildingsPageQuery } from "../api";
+import { handleZaloClick } from "../../../components/public/ZaloChooser";
 
 type Props = {
   buildingId: string;
@@ -304,6 +305,71 @@ export default function PublicBuildingDetailPage({
       publicBuildingPriceFallback(building)
     );
 
+  // Feedback 3: with a single photo the map moves up beside it (half/half) so the photo is not
+  // stretched; with two or more photos the map stays in the contact panel below.
+  const mapBesidePhotos = gallery.length === 1;
+  const renderLocationMap = (height: number) => (
+    mapData?.mappableTotal ? (
+      <SearchResultMap
+        data={activeMapData}
+        pending={false}
+        error={false}
+        onRetry={() => void areaMapQuery.refetch()}
+        filterKey={
+          "building-detail:" +
+          building.id +
+          (showAreaMap ? ":area" : ":single")
+        }
+        region={null}
+        onRegionChange={() => undefined}
+        regionSearchEnabled={false}
+        embedded
+        fitControlEnabled={false}
+        autoFitDataChanges
+        selectionActions={{
+          googleMapsHref,
+          onAreaSearch: () => setShowAreaMap(true),
+          areaSearchDisabled: showAreaMap || !ward,
+          areaSearchLabel: showAreaMap
+            ? "Đang hiển thị các tòa cùng khu vực"
+            : "Xem các phòng cùng khu vực",
+        }}
+        height={height}
+        summaryPlacement="overlay-bottom-right"
+      />
+    ) : (
+      <Box
+        sx={{
+          minHeight: height === 300 ? 240 : 300, height: "100%",
+          display: "grid",
+          placeItems: "center",
+          bgcolor: "background.default",
+          p: 3,
+        }}
+      >
+        <Stack
+          sx={{
+            alignItems: "center",
+            textAlign: "center",
+            gap: 1,
+            maxWidth: 360,
+          }}
+        >
+          <MapPin size={34} aria-hidden="true" />
+          <Typography sx={{ fontWeight: 800 }}>
+            Chưa có vị trí bản đồ công khai
+          </Typography>
+          <Typography
+            sx={{ fontSize: 14, color: "text.secondary" }}
+          >
+            Bạn vẫn có thể liên hệ Homelax để được hướng dẫn khi
+            đặt lịch xem phòng.
+          </Typography>
+        </Stack>
+      </Box>
+    )
+  );
+
 
   return (
     <PublicSurface>
@@ -325,7 +391,8 @@ export default function PublicBuildingDetailPage({
             actions={<><AffiliateShareButton currentUser={currentUser} />{!withdrawn && <SalesImageLink currentUser={currentUser} buildingId={building.id} />}</>} />
 
           <PublicDetailGallery images={gallery} title={title} label="Hình ảnh tòa nhà"
-            emptyLabel="Tòa nhà chưa có ảnh công khai" media={building.media360 || []} />
+            emptyLabel="Tòa nhà chưa có ảnh công khai" media={building.media360 || []}
+            aside={mapBesidePhotos ? <Box aria-label="Vị trí tòa nhà trên bản đồ" role="region" sx={{ height: "100%" }}>{renderLocationMap(460)}</Box> : undefined} />
 
           <Box
             sx={{
@@ -490,77 +557,18 @@ export default function PublicBuildingDetailPage({
 
             <Box
               component="section"
-              aria-labelledby="building-location-title"
+              aria-label="Liên hệ xem phòng"
               sx={{ gridColumn: { lg: "span 5" }, minWidth: 0 }}
             >
               <Paper
                 variant="outlined"
                 sx={{ borderRadius: 3, overflow: "hidden" }}
               >
-                {mapData?.mappableTotal ? (
-                  <SearchResultMap
-                    data={activeMapData}
-                    pending={false}
-                    error={false}
-                    onRetry={() => void areaMapQuery.refetch()}
-                    filterKey={
-                      "building-detail:" +
-                      building.id +
-                      (showAreaMap ? ":area" : ":single")
-                    }
-                    region={null}
-                    onRegionChange={() => undefined}
-                    regionSearchEnabled={false}
-                    embedded
-                    fitControlEnabled={false}
-                    autoFitDataChanges
-                    selectionActions={{
-                      googleMapsHref,
-                      onAreaSearch: () => setShowAreaMap(true),
-                      areaSearchDisabled: showAreaMap || !ward,
-                      areaSearchLabel: showAreaMap
-                        ? "Đang hiển thị các tòa cùng khu vực"
-                        : "Xem các phòng cùng khu vực",
-                    }}
-                    height={300}
-                    summaryPlacement="overlay-bottom-right"
-                  />
-                ) : (
-                  <Box
-                    sx={{
-                      minHeight: 240,
-                      display: "grid",
-                      placeItems: "center",
-                      bgcolor: "background.default",
-                      p: 3,
-                    }}
-                  >
-                    <Stack
-                      sx={{
-                        alignItems: "center",
-                        textAlign: "center",
-                        gap: 1,
-                        maxWidth: 360,
-                      }}
-                    >
-                      <MapPin size={34} aria-hidden="true" />
-                      <Typography sx={{ fontWeight: 800 }}>
-                        Chưa có vị trí bản đồ công khai
-                      </Typography>
-                      <Typography
-                        sx={{ fontSize: 14, color: "text.secondary" }}
-                      >
-                        Bạn vẫn có thể liên hệ Homelax để được hướng dẫn khi
-                        đặt lịch xem phòng.
-                      </Typography>
-                    </Stack>
-                  </Box>
-                )}
-
+                {!mapBesidePhotos && renderLocationMap(300)}
                 <Box
                   sx={{
                     p: { xs: 2.5, md: 3 },
-                    borderTop: "1px solid",
+                    borderTop: mapBesidePhotos ? 0 : "1px solid",
                     borderColor: "divider",
                   }}
                 >
@@ -607,6 +615,7 @@ export default function PublicBuildingDetailPage({
                     <Button
                       component="a"
                       href={TINY_HOUSES_PUBLIC_CONTACT.zaloUrl}
+                      onClick={handleZaloClick}
                       target="_blank"
                       rel="noopener noreferrer"
                       variant="outlined"

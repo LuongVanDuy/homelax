@@ -1,6 +1,6 @@
 import { phrases } from '../../lib/phrases';
 
-/** CTV landing copy from the 2026-10-27 reference page; headings end with a colon per client feedback. */
+/** CTV landing copy; layout and section headings follow the 2026-11-21 ChatGPT design shared by the user. */
 export const partnerHero = {
   eyebrow: phrases('Hợp tác CTV | sale phòng | Homelax'),
   title: phrases('Giới thiệu | phòng ngay –'),
@@ -43,6 +43,16 @@ export const partnerFaqs = [
   { question: phrases('Có cần | kinh nghiệm?'), answer: 'Không bắt buộc; Homelax cung cấp thông tin phòng và hướng dẫn.' },
   { question: 'Ai dẫn khách?', answer: 'Bộ phận phụ trách phối hợp theo quy trình.' },
   { question: phrases('Làm sao biết | khách đặt lịch?'), answer: 'Theo dõi trong tài khoản CTV.' },
-  { question: phrases('Khi nào | nhận hoa hồng?'), answer: 'Ngày 10 & 25 hàng tháng.' },
+  { question: phrases('Khi nào | nhận hoa hồng?'), answer: 'Theo chính sách hợp tác và lịch đối soát.' },
   { question: phrases('Khách đổi phòng | thì sao?'), answer: 'Lưu nguồn giới thiệu ban đầu; hưởng hoa hồng theo quy tắc xác nhận khách.' },
 ] as const;
+
+export const partnerSections = {
+  benefits: 'Quyền lợi',
+  audiences: phrases('Ai cũng có thể | bắt đầu | cùng Homelax.'),
+  steps: '5 bước để bắt đầu.',
+  commission: phrases('Giới thiệu thành công – | Ghi nhận rõ ràng.'),
+  registration: phrases('Bắt đầu hợp tác | cùng Homelax | ngay hôm nay!'),
+  registrationLead: 'Để lại thông tin để đội ngũ Homelax liên hệ hướng dẫn kích hoạt tài khoản.',
+  faq: 'Câu hỏi thường gặp',
+} as const;

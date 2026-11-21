@@ -1,3 +1,4 @@
+import { useSessionState } from '../../../hooks/useSessionState';
 import { CmsFilterField, CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCard, CmsFilterBar, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
 
 import { useState } from 'react';
@@ -44,13 +45,14 @@ export function BuildingsPage({ currentUser }: { currentUser: AppIdentity }) {
   const archiveMutation = useArchiveBuildingMutation();
   const restoreMutation = useRestoreBuildingMutation();
   const deleteMutation = useDeleteBuildingMutation();
-  const [statusFilter, setStatusFilter] = useState<'' | 'active' | 'archived'>('active');
-  const [search, setSearch] = useState('');
-  const [ownerFilter, setOwnerFilter] = useState('');
-  const [locationFilter, setLocationFilter] = useState('');
-  const [sort, setSort] = useState('updated-desc');
-  const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
+  // List filters survive switching CMS screens within the tab (Feedback 3).
+  const [statusFilter, setStatusFilter] = useSessionState<'' | 'active' | 'archived'>('buildings:status', 'active');
+  const [search, setSearch] = useSessionState('buildings:search', '');
+  const [ownerFilter, setOwnerFilter] = useSessionState('buildings:owner', '');
+  const [locationFilter, setLocationFilter] = useSessionState('buildings:location', '');
+  const [sort, setSort] = useSessionState('buildings:sort', 'updated-desc');
+  const [page, setPage] = useSessionState('buildings:page', 0);
+  const [rowsPerPage, setRowsPerPage] = useSessionState('buildings:rows', 10);
   const [details, setDetails] = useState<BuildingRecord | null>(null);
   const [permissions, setPermissions] = useState<BuildingRecord[] | null>(null);
   const [action, setAction] = useState<Action | null>(null);
@@ -246,7 +248,7 @@ export function BuildingsPage({ currentUser }: { currentUser: AppIdentity }) {
         sx={{ borderTop: 1, borderColor: 'divider', '& .MuiTablePagination-toolbar': { flexWrap: 'wrap', justifyContent: 'end', pl: 2 }, '& .MuiTablePagination-spacer': { display: 'none' } }} />}
     </CmsListCard>
 
-    
+
 
     {details && <BuildingDetailsDialog
       building={details}

@@ -1,3 +1,4 @@
+import { useSessionState } from '../../../hooks/useSessionState';
 import { CmsFilterField, CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCard, CmsFilterBar, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
 
 import { useState } from 'react';
@@ -32,13 +33,16 @@ export function RoomsPage({ currentUser }: { currentUser: AppIdentity }) {
   const restoreMutation = useRestoreRoomMutation();
   const deleteMutation = useDeleteRoomMutation();
 
-  const [statusFilter, setStatusFilter] = useState<'' | 'active' | 'archived'>('active');
-  const [search, setSearch] = useState('');
-  const [buildingCode, setBuildingCode] = useState(initialBuilding);
-  const [buildingSearch, setBuildingSearch] = useState(initialBuilding);
-  const [availability, setAvailability] = useState('');
-  const [page, setPage] = useState(0);
-  const [rowsPerPage, setRowsPerPage] = useState(10);
+  // List filters survive switching CMS screens within the tab (Feedback 3). A ?building= link still wins.
+  const [statusFilter, setStatusFilter] = useSessionState<'' | 'active' | 'archived'>('rooms:status', 'active');
+  const [search, setSearch] = useSessionState('rooms:search', '');
+  const [storedBuilding, setBuildingCode] = useSessionState('rooms:building', '');
+  const [storedBuildingSearch, setBuildingSearch] = useSessionState('rooms:building-search', '');
+  const buildingCode = initialBuilding || storedBuilding;
+  const buildingSearch = initialBuilding && !storedBuildingSearch ? initialBuilding : storedBuildingSearch;
+  const [availability, setAvailability] = useSessionState('rooms:availability', '');
+  const [page, setPage] = useSessionState('rooms:page', 0);
+  const [rowsPerPage, setRowsPerPage] = useSessionState('rooms:rows', 10);
   
   const [details, setDetails] = useState<RoomType | null>(null);
   const [action, setAction] = useState<Action | null>(null);

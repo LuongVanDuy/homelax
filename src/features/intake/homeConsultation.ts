@@ -5,13 +5,22 @@ export const consultationNeeds = {
   rent: 'Thuê phòng', fitout: 'Lấp phòng', management: 'Quản lý vận hành',
 } as const;
 
+/** CTV registration groups from the 2026-11-21 partner page design. */
+export const collaboratorGroups = {
+  individual: 'Cá nhân/sinh viên', broker: 'Môi giới', community: 'Admin cộng đồng', other: 'Khác',
+} as const;
+
 export const intakeFormFieldsSchema = publicIntakeFormSchema.extend({
   address: z.string().trim().max(320).default(''),
   consultationNeed: z.enum(['', 'rent', 'fitout', 'management']).default(''),
+  collaboratorGroup: z.enum(['', 'individual', 'broker', 'community', 'other']).default(''),
+  channel: z.string().trim().max(200).default(''),
+  consent: z.boolean().default(false),
 });
 
-export function intakeFormSchema(consultation: boolean) {
+export function intakeFormSchema(consultation: boolean, collaborator = false) {
   return intakeFormFieldsSchema.superRefine((value, context) => {
+    if (collaborator && !value.consent) context.addIssue({ code: 'custom', path: ['consent'], message: 'Vui lòng đồng ý để Homelax liên hệ với bạn.' });
     if (!consultation) return;
     if (!value.address) context.addIssue({ code: 'custom', path: ['address'], message: 'Vui lòng nhập địa chỉ hoặc khu vực.' });
     if (!value.consultationNeed) context.addIssue({ code: 'custom', path: ['consultationNeed'], message: 'Vui lòng chọn nhu cầu.' });
@@ -20,7 +29,12 @@ export function intakeFormSchema(consultation: boolean) {
 }
 
 export function consultationIntake(values: z.output<typeof intakeFormFieldsSchema>, consultation: boolean): PublicIntakeValues {
-  const { address, consultationNeed, ...base } = values;
+  const { address, consultationNeed, collaboratorGroup, channel, consent: _consent, ...base } = values;
+  // CTV registration: the extra answers travel in the existing need text; no API/DB change.
+  if (collaboratorGroup || channel) {
+    const lines = [collaboratorGroup && `Nhóm CTV: ${collaboratorGroups[collaboratorGroup]}`, channel && `Kênh giới thiệu khách: ${channel}`, base.need && `Ghi chú: ${base.need}`];
+    return { ...base, need: lines.filter(Boolean).join('\n') };
+  }
   if (!consultation || !consultationNeed) return base;
   return {
     ...base,

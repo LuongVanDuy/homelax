@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { Box, ThemeProvider } from '@mui/material';
+import { loadGoogleTagManager } from '../../../lib/analytics';
 import { homeDesign as design, homeTheme } from '../homeDesign';
 import { HomeHero } from '../../../components/public/HomeHero';
 import { HomeAbout } from '../components/HomeAbout';
@@ -13,6 +15,8 @@ import { useHomeBuildingsQuery } from '../api/homeBuildings';
 // Section tones alternate surface → canvas down the page; the navy footer closes it.
 export default function HomePage() {
   const homeBuildingsQuery = useHomeBuildingsQuery();
+  // Client's Google Tag Manager container, requested for the Home page (2026-11-21).
+  useEffect(() => { loadGoogleTagManager(); }, []);
 
   return (
     <ThemeProvider theme={homeTheme}><Box sx={{ bgcolor: design.surface, color: design.navy,

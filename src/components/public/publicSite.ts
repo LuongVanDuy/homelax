@@ -6,7 +6,7 @@ import { routePaths } from '../../app/router/routePaths';
 export const publicSite = {
   ...TINY_HOUSES_PUBLIC_CONTACT,
   logo: '/homelax-logo.png',
-  description: 'Đơn vị quản lý vận hành phòng trọ/ccmn tại Hà Nội',
+  description: 'Quản gia vận hành phòng trọ/ccmn tiên phong tại Việt Nam',
   email: 'mkt@homelax.vn',
   address: 'Số 151 phố Vương Thừa Vũ, Phường Phương Liệt, Thành phố Hà Nội',
   company: 'Công ty Cổ phần Đầu tư Phát triển Tiny Houses',
@@ -19,7 +19,7 @@ export const publicSite = {
 // Footer destinations share the public route and filter registry.
 export const footerLinkGroups = [
   {
-    id: 'rent', title: 'Cho thuê', links: [
+    id: 'rent', title: 'Tìm phòng', links: [
       ...regionalSearchLinks,
       { label: 'Gần trường đại học', to: '/tim-phong?nearSchool=any' },
       { label: 'Tất cả phòng trống', to: '/tim-phong?availability=available' },
@@ -39,7 +39,8 @@ export const footerLinkGroups = [
       { label: 'Chính sách bảo mật', to: '/chinh-sach-bao-mat' },
       { label: 'Quy chế hoạt động TMĐT', to: '/quy-che-tmdt' },
       { label: 'Cơ chế giải quyết tranh chấp', to: '/giai-quyet-tranh-chap' },
-      { label: 'Tiếp nhận phản ánh của tổ chức xã hội', to: '/phan-anh' },
+      // Non-breaking spaces keep "xã hội" on one line in the narrow footer column.
+      { label: 'Tiếp nhận phản ánh của tổ chức xã hội', to: '/phan-anh' },
     ],
   },
 ] as const;

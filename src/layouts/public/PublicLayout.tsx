@@ -6,6 +6,8 @@ import type { AppIdentity } from '../../features/auth/identityStore';
 import Header from '../../components/public/Header';
 import Footer from '../../components/public/Footer';
 import { PublicQuickContact } from '../../components/public/PublicQuickContact';
+import { ZaloChooser } from '../../components/public/ZaloChooser';
+import { installNewTabLinks } from '../../app/router/openInNewTab';
 
 type PublicLayoutProps = {
   sessionReady: boolean;
@@ -23,6 +25,8 @@ export function PublicLayout({
   onLogout,
 }: PublicLayoutProps) {
   const { pathname, hash } = useLocation();
+  // Client rule 2026-11-21: every link on the public website opens in a new tab.
+  useEffect(() => installNewTabLinks(), []);
   useEffect(() => {
     let anchor = hash.slice(1);
     try { anchor = decodeURIComponent(anchor); } catch { /* Invalid hashes have no anchor. */ }
@@ -52,6 +56,7 @@ export function PublicLayout({
       </Box>
       <Footer flush={pathname === '/'} />
       <PublicQuickContact />
+      <ZaloChooser />
     </Box>
   );
 }

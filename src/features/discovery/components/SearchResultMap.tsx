@@ -282,6 +282,9 @@ export function SearchResultMap({
           maxZoom: 18,
           zoomSnap: 0.25,
           scrollWheelZoom: true,
+          // Feedback 3 ("map đơ lag giật"): coalesce wheel ticks into fewer, larger zoom steps.
+          wheelDebounceTime: 60,
+          wheelPxPerZoomLevel: 110,
           trackResize: false,
         });
         L.control.zoom({ position: "bottomright" }).addTo(map);
@@ -291,8 +294,11 @@ export function SearchResultMap({
             attribution:
               '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
             maxZoom: 18,
-            updateWhenIdle: true,
+            // Load tiles while dragging (idle-only loading left blank patches that read as stutter)
+            // and keep a ring of off-screen tiles so short pans reuse them.
+            updateWhenIdle: false,
             updateWhenZooming: false,
+            keepBuffer: 4,
           },
         ).addTo(map);
         // A successful tile must not hide failures in other visible tiles.

@@ -85,7 +85,7 @@ export function getDocumentTitle(pathname: string) {
 
   const titles: Record<LegacyTab, string> = {
     'not-found': 'Trang không khả dụng - Homelax',
-    home: 'Homelax - Quản lý vận hành phòng trọ/ccmn tại Hà Nội',
+    home: 'Homelax - Quản gia vận hành phòng trọ/ccmn',
     login: 'Đăng nhập hệ thống - Homelax',
     search: 'Tìm phòng trọ & Căn hộ - Homelax',
     'building-detail': 'Chi tiết tòa nhà - Homelax',

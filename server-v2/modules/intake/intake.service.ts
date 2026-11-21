@@ -61,9 +61,10 @@ export class IntakeService {
     });
 
     const { kind, name, need } = input;
-    if (receipt.created && (kind === 'collaborator_registration' || kind === 'collaborator_consultation')) {
-      void this.email.sendCollaboratorIntakeToAdmin({ receiptId: receipt.receiptId, kind, name, phone, need })
-        .catch(() => this.logger.warn('Không gửi được thông báo CTV cho yêu cầu ' + receipt.receiptId));
+    // Every new public form (Home quick support, contact, landlord, CTV) notifies the admin mailbox.
+    if (receipt.created) {
+      void this.email.sendIntakeToAdmin({ receiptId: receipt.receiptId, kind, name, phone, need })
+        .catch(() => this.logger.warn('Không gửi được email thông báo cho yêu cầu ' + receipt.receiptId));
     }
     return { success: true as const, receiptId: receipt.receiptId };
   }

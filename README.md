@@ -91,7 +91,7 @@ Số lượng chi tiết nằm trong `database/manifest.json`. Đây là dữ li
 
 Chỉnh `.env` trên máy chạy, không commit file này:
 
-- Email: `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASS`, `EMAIL_FROM`, `EMAIL_ADMIN_TO`. Chức năng quên mật khẩu/xác thực email cần SMTP thật và `PUBLIC_APP_URL` đúng.
+- Email: `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASS`, `EMAIL_FROM`. Mọi email thông báo form (tư vấn, liên hệ, CTV, đặt lịch xem) luôn gửi về `mkt@homelax.vn`, không cấu hình qua env. Chức năng quên mật khẩu/xác thực email cần SMTP thật và `PUBLIC_APP_URL` đúng.
 - Tìm địa chỉ dùng Nominatim: người dùng bấm tìm mới gửi; ứng dụng cache và giới hạn tổng khoảng một lượt/giây qua DB. Đặt `GEOCODING_USER_AGENT` có thông tin liên hệ của bản triển khai, hoặc `GEOCODING_SEARCH_URL` khi dùng máy chủ khác.
 - `WEB_PORT` đổi cổng website; `POSTGRES_PORT` đổi cổng DB trên host. Nếu đổi thông tin DB, sửa đồng bộ `DATABASE_URL` cho Node chạy ngoài Docker. Mật khẩu do setup sinh chỉ có ký tự hex, an toàn khi ghép URL.
 - Trên VPS: đặt reverse proxy HTTPS phía trước `127.0.0.1:8080`, đổi `PUBLIC_APP_URL=https://ten-mien-cua-ban`, đặt `AUTH_COOKIE_SECURE=true` rồi recreate API. Không mở thẳng PostgreSQL ra Internet. Mặc định `AUTH_COOKIE_SECURE=false` dành cho thử localhost HTTP.
@@ -114,6 +114,19 @@ Giữ dump và ảnh ở nơi riêng, không đưa lên GitHub. Khôi phục và
 
 ## Change Log
 
+- 2026-11-20: xuất bản 63 file thay đổi tại GitHub `50afbe3` và deploy `20261120-1` lên homelax.vn. Cập nhật giao diện Trang chủ, các khối giới thiệu/báo chí/KOC và liên hệ. Build, TypeScript, restore thử, fingerprint dữ liệu và HTTPS/API đạt.
+- 2026-11-21: Mọi link trên website public (menu, thẻ tòa/phòng, footer, link ngoài, menu tài khoản) mở tab mới. Link nhảy trong trang, gọi điện, email, Zalo app và tải file giữ nguyên. Mới code ở local, chưa deploy.
+- 2026-11-21: Tất cả form của website (tư vấn Trang chủ, Liên hệ, Chủ nhà, CTV, đặt lịch xem) gửi email thông báo về `mkt@homelax.vn`. Đổi tiêu đề và mô tả trang, thêm thẻ chia sẻ link (Zalo/Facebook). Mới code ở local, chưa deploy.
+- 2026-11-21: Trang chủ tải Google Tag Manager của khách. Sự kiện chuyển đổi Google Ads "gửi biểu mẫu khách hàng tiềm năng" chạy khi form Đăng ký hỗ trợ nhanh gửi thành công, không chạy khi chỉ xem trang. Mới code ở local, chưa deploy.
+- 2026-11-21: Feedback 3:
+  - Footer: câu mô tả mới, cột "Tìm phòng", "xã hội" không rớt dòng.
+  - Zalo trên máy tính mở hộp chọn (app, trình duyệt, sao chép số).
+  - CMS giữ ô tìm kiếm và bộ lọc khi chuyển màn.
+  - Chi tiết loại phòng luôn khung 5 ảnh. Tòa có 1 ảnh thì bản đồ lên cạnh ảnh, ảnh hiển thị trọn.
+  - Chọn tiện ích trong CMS theo nhóm có checkbox.
+  - Bản đồ tải tile trong lúc kéo.
+  - Mới code ở local, chưa deploy. Phần dữ liệu Wi-Fi và chuyên mục Tin tức chờ chốt.
+- 2026-11-21: Trang Cộng tác viên dựng lại theo design ChatGPT user gửi: các dải nền xen kẽ, quyền lợi dạng lưới mở, 5 bước đánh số, một form đăng ký có Nhóm CTV / Kênh giới thiệu / Đồng ý liên hệ, FAQ dạng +/−. Sửa câu FAQ thời điểm nhận hoa hồng. Mới code ở local, chưa deploy.
 - 2026-11-20: Hoàn tác theo yêu cầu: Trang chủ trở lại bản trước khi áp phong cách editorial (bỏ hai thay đổi ngay bên dưới). Mới code ở local, chưa deploy.
 - 2026-11-20: Trang chủ: "Vì sao chọn Homelax?" thành ảnh lớn kèm danh sách đánh số. Ba khối Câu chuyện, Tầm nhìn – Sứ mệnh – Giá trị và Hồ sơ năng lực thống nhất một ngôn ngữ (đường kẻ mảnh, tiêu đề căn trái, bỏ hiệu ứng trang trí rời rạc). Mới code ở local, chưa deploy.
 - 2026-11-20: Trang chủ đổi sang phong cách editorial: tiêu đề lớn, nền kem ấm, chia ô bằng đường kẻ mảnh thay cho thẻ đóng khung, nút dạng viên. Báo chí và Video KOC bố cục mở. Mới code ở local, chưa deploy.

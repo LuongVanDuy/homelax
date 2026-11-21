@@ -1,3 +1,4 @@
+import { useSessionState } from '../../../hooks/useSessionState';
 import { CmsFilterField, CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCard, CmsFilterBar, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
 
 import { useState } from 'react';
@@ -14,13 +15,13 @@ type EditorState = { item?: RoomTypeCatalog } | null;
 type ConfirmState = { item: RoomTypeCatalog; action: 'archive' | 'restore' | 'delete' } | null;
 
 export function RoomTypesCatalogPage() {
-  const [search, setSearch] = useState('');
-  const [status, setStatus] = useState<'' | 'active' | 'archived'>('');
-  const [page, setPage] = useState(0);
-  const [pageSize, setPageSize] = useState(20);
+  const [search, setSearch] = useSessionState('room-types:search', '');
+  const [status, setStatus] = useSessionState<'' | 'active' | 'archived'>('room-types:status', '');
+  const [page, setPage] = useSessionState('room-types:page', 0);
+  const [pageSize, setPageSize] = useSessionState('room-types:rows', 20);
   const [editor, setEditor] = useState<EditorState>(null);
   const [confirm, setConfirm] = useState<ConfirmState>(null);
-  
+
   const debounced = useDebouncedValue(search, 300);
   const query = useRoomTypeCatalogPageQuery({
     page: page + 1, pageSize, search: debounced, status,
@@ -96,7 +97,7 @@ export function RoomTypesCatalogPage() {
         </>}
     </CmsListCard>
 
-    
+
 
     {editor && <RoomTypeCatalogEditor key={editor?.item?.id || "new"} item={editor?.item} loading={save.isPending} onClose={() => setEditor(null)}
       onSave={async values => {

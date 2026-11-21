@@ -5,6 +5,7 @@ import { Mail, MapPin, Phone } from 'lucide-react';
 import { PublicLink } from '../../app/router/PublicLink';
 import { designTokens as tokens } from '../../app/theme/tokens';
 import { footerLinkGroups, publicSite, publicSocialLinks } from './publicSite';
+import { handleZaloClick } from './ZaloChooser';
 import Logo from '../brand/Logo';
 
 const linkStyle = {
@@ -47,7 +48,7 @@ export default function Footer({ flush = false }: { flush?: boolean }) {
               <Box component="nav" aria-label="Mạng xã hội Homelax" sx={{ mt: 1.5 }}>
                 <Stack direction="row" useFlexGap sx={{ gap: 1, flexWrap: 'wrap' }}>
                   {publicSocialLinks.map(social => (
-                    <Link key={social.id} href={social.href} target="_blank" rel="noopener noreferrer"
+                    <Link key={social.id} href={social.href} target="_blank" rel="noopener noreferrer" onClick={social.id === 'zalo' ? handleZaloClick : undefined}
                       aria-label={`${social.label} Homelax (mở tab mới)`}
                       title={social.label}
                       sx={{ ...linkStyle, width: 32, height: 32, minHeight: 32, p: 0, justifyContent: 'center', borderRadius: 1.5, bgcolor: tokens.colors.navy[800],

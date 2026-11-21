@@ -4,8 +4,9 @@ import { publicBrand } from '../../app/theme/publicBrand';
 import { useId, useState, type MouseEvent, type ReactNode } from 'react';
 import { Box, Button, Divider, Drawer, IconButton, Menu, MenuItem, Skeleton, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { Calendar, Heart, House, ImagePlus, ChevronDown, KeyRound, LayoutDashboard, LogOut, Menu as MenuIcon, UserRound, X } from 'lucide-react';
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation } from 'react-router';
 import { PublicLink } from '../../app/router/PublicLink';
+import { openInNewTab } from '../../app/router/openInNewTab';
 import { canAccessCms } from '../../features/auth/adminAccess';
 import { canUseCtvTools, ctvToolPaths } from '../../features/affiliate/ctvTools';
 import { getPublicLoginUrl } from '../../features/auth/publicAccess';
@@ -30,7 +31,6 @@ export default function Header({ currentUser, onLogout, sessionReady = true, ses
   const categories = useBlogCategories();
   const headerGroups = publicHeaderGroupsWithCategories(categories.data || []);
   const location = useLocation();
-  const navigate = useNavigate();
   const desktop = useMediaQuery(useTheme().breakpoints.up('xl'));
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const id = useId();
@@ -51,8 +51,9 @@ export default function Header({ currentUser, onLogout, sessionReady = true, ses
   const openMenu = (name: string, anchor: HTMLElement) => setDropdown({ id: name, anchor });
   const openAction = (action: 'bookings' | 'password') => {
     closeNavigation();
-    if (action === 'bookings') navigate(publicHref('/tai-khoan/lich-xem-phong', location.search));
-    else navigate(publicHref('/tai-khoan?edit=password', location.search));
+    // Client rule: account links open in a new tab like every other link on the site.
+    if (action === 'bookings') openInNewTab(publicHref('/tai-khoan/lich-xem-phong', location.search));
+    else openInNewTab(publicHref('/tai-khoan?edit=password', location.search));
   };
   const logout = async () => {
     if (loggingOut) return;
@@ -72,14 +73,14 @@ export default function Header({ currentUser, onLogout, sessionReady = true, ses
       : <MenuItem key={key} onClick={onClick} disabled={key === 'logout' && loggingOut} sx={{ color: danger ? 'error.main' : 'text.primary' }}>{icon}{label}</MenuItem>;
     const workspaceLabel = currentUser?.roleCode === 'ctv_sale' ? 'Không gian CTV' : 'Vào CMS';
     return [
-      action('profile', 'Hồ sơ cá nhân', <UserRound size={18} aria-hidden="true" />, () => { closeNavigation(); navigate(publicHref('/tai-khoan', location.search)); }),
-      action('favorites', 'Căn yêu thích', <Heart size={18} aria-hidden="true" />, () => { closeNavigation(); navigate(publicHref('/tai-khoan/yeu-thich', location.search)); }),
-      action('rentals', 'Phòng đã thuê', <House size={18} aria-hidden="true" />, () => { closeNavigation(); navigate(publicHref('/tai-khoan/phong-da-thue', location.search)); }),
+      action('profile', 'Hồ sơ cá nhân', <UserRound size={18} aria-hidden="true" />, () => { closeNavigation(); openInNewTab(publicHref('/tai-khoan', location.search)); }),
+      action('favorites', 'Căn yêu thích', <Heart size={18} aria-hidden="true" />, () => { closeNavigation(); openInNewTab(publicHref('/tai-khoan/yeu-thich', location.search)); }),
+      action('rentals', 'Phòng đã thuê', <House size={18} aria-hidden="true" />, () => { closeNavigation(); openInNewTab(publicHref('/tai-khoan/phong-da-thue', location.search)); }),
       action('bookings', 'Lịch hẹn của tôi', <Calendar size={18} aria-hidden="true" />, () => openAction('bookings')),
       canAccessCms(currentUser) && (mobile
         ? <Button key="cms" component={PublicLink} to={canUseCtvTools(currentUser) ? ctvToolPaths.customers : "/cms"} onClick={closeNavigation} startIcon={<LayoutDashboard size={18} aria-hidden="true" />} sx={{ justifyContent: 'flex-start', color: 'text.primary', px: 1.5 }}>{workspaceLabel}</Button>
         : <MenuItem key="cms" component={PublicLink} to={canUseCtvTools(currentUser) ? ctvToolPaths.customers : "/cms"} onClick={closeNavigation}><LayoutDashboard size={18} aria-hidden="true" />{workspaceLabel}</MenuItem>),
-      canUseCtvTools(currentUser) && action('sales-image', 'Tạo ảnh bán phòng', <ImagePlus size={18} aria-hidden="true" />, () => { closeNavigation(); navigate(ctvToolPaths.salesImage); }),
+      canUseCtvTools(currentUser) && action('sales-image', 'Tạo ảnh bán phòng', <ImagePlus size={18} aria-hidden="true" />, () => { closeNavigation(); openInNewTab(ctvToolPaths.salesImage); }),
       action('password', 'Đổi mật khẩu', <KeyRound size={18} aria-hidden="true" />, () => openAction('password')),
       <Divider key="divider" />,
       action('logout', 'Đăng xuất', <LogOut size={18} aria-hidden="true" />, () => { void logout(); }, true),
