@@ -2381,4 +2381,26 @@ export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
         ON rooms FOR EACH ROW EXECUTE FUNCTION preserve_inventory_url_keys('room_type_id');
     `,
   },
+  {
+    // Feedback 3 (client, 2026-11-23): News menu = Cẩm nang thuê nhà / Góc nhìn chủ nhà & chủ thầu /
+    // Tin tức Homelax / Tuyển dụng (categories are listed by name, which yields this order), and the
+    // brand "Tiny Houses" becomes "Homelax" in post text. Slugs stay unchanged so shared links keep working;
+    // the legal company name "Công ty Cổ phần Đầu tư Phát triển Tiny Houses" is left untouched.
+    id: '20261123_053_blog_homelax_rename',
+    sql: `
+      UPDATE blog_categories SET name = 'Cẩm nang thuê nhà' WHERE id = 'blog-renting';
+      UPDATE blog_categories SET name = 'Tin tức Homelax' WHERE id = 'blog-news';
+      INSERT INTO blog_categories(id, name, slug)
+        VALUES ('blog-landlord', 'Góc nhìn chủ nhà & chủ thầu', 'goc-nhin-chu-nha-chu-thau')
+        ON CONFLICT DO NOTHING;
+      UPDATE blog_posts SET category_id = 'blog-landlord', revision = revision + 1, updated_at = NOW()
+        WHERE slug = 'chu-nha-hop-tac-tim-khach-thue' AND category_id = 'blog-news';
+      UPDATE blog_posts SET
+          title = regexp_replace(title, '(?<!Phát triển )Tiny[[:space:]]*Houses?', 'Homelax', 'gi'),
+          excerpt = regexp_replace(excerpt, '(?<!Phát triển )Tiny[[:space:]]*Houses?', 'Homelax', 'gi'),
+          content = regexp_replace(content, '(?<!Phát triển )Tiny[[:space:]]*Houses?', 'Homelax', 'gi'),
+          revision = revision + 1, updated_at = NOW()
+        WHERE title ~* 'Tiny[[:space:]]*Houses?' OR excerpt ~* 'Tiny[[:space:]]*Houses?' OR content ~* 'Tiny[[:space:]]*Houses?';
+    `,
+  },
 ];

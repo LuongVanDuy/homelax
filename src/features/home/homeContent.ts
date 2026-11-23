@@ -44,9 +44,9 @@ export const homeAbout = {
   stats: [{ value: '2024', label: 'Năm thành lập' }, { value: '1.000.000', label: 'Mục tiêu phòng cho thuê' }],
   /**
    * ID file Google Drive (PDF, chia sẻ "Bất kỳ ai có link") của hồ sơ năng lực.
-   * TẠM THỜI dùng file mẫu của seodo.vn theo yêu cầu user 2026-11-20; phải thay bằng file Homelax trước khi deploy.
+   * File hồ sơ năng lực Homelax do user gửi 2026-11-23 (thay file mẫu seodo.vn dùng tạm từ 2026-11-20).
    */
-  capabilityProfileDriveId: '1cOWj9uXZFIkETQuEyOTEU2n_gbSzK4rx' as string,
+  capabilityProfileDriveId: '1fZc3Rb2xsyf0eJ-_-0cL0DY788TGEnzo' as string,
 } as const;
 
 // Feedback "Gộp trang chủ + về chúng tôi", vị trí 4 (2026-11-20). Khách chỉ gửi tiêu đề, chưa có mô tả.

@@ -114,6 +114,9 @@ Giữ dump và ảnh ở nơi riêng, không đưa lên GitHub. Khôi phục và
 
 ## Change Log
 
+- 2026-11-23: Khung Hồ sơ năng lực ở Trang chủ chuyển sang file thật của Homelax ("HSNL Homelax 2111.pdf" trên Google Drive), thay file mẫu. Mới code ở local, chưa deploy.
+- 2026-11-23: Thêm migration 53 cho trang Tin tức: đổi tên chuyên mục thành Cẩm nang thuê nhà / Góc nhìn chủ nhà & chủ thầu / Tin tức Homelax / Tuyển dụng, thay "Tiny Houses" bằng "Homelax" trong bài viết (giữ slug và tên pháp nhân). Chưa áp lên DB local/VPS.
+- 2026-11-21: Đã push các sửa đổi đến `173efe9` và deploy release `20261121-1` lên homelax.vn. Build, TypeScript, 13 kiểm tra mục tiêu, restore thử và API production đạt. Form CTV gửi thông báo về `b2c.homelax@gmail.com`.
 - 2026-11-21: Email thông báo của form trang Cộng tác viên chuyển về `b2c.homelax@gmail.com`; các form khác vẫn về `mkt@homelax.vn`. Mới code ở local, chưa deploy.
 - 2026-11-20: xuất bản 63 file thay đổi tại GitHub `50afbe3` và deploy `20261120-1` lên homelax.vn. Cập nhật giao diện Trang chủ, các khối giới thiệu/báo chí/KOC và liên hệ. Build, TypeScript, restore thử, fingerprint dữ liệu và HTTPS/API đạt.
 - 2026-11-21: Mọi link trên website public (menu, thẻ tòa/phòng, footer, link ngoài, menu tài khoản) mở tab mới. Link nhảy trong trang, gọi điện, email, Zalo app và tải file giữ nguyên. Mới code ở local, chưa deploy.
