@@ -4,7 +4,7 @@ import type { PoolClient } from 'pg';
 import type { AppIdentity } from '../../common/auth/auth.types.js';
 import { PostgresService } from '../../database/postgres.service.js';
 
-const ADMIN_ROLES = new Set(['admin', 'superadmin']);
+const ADMIN_ROLES = new Set(['admin', 'superadmin', 'marketing_lead']);
 const ACTIVE_STATUSES = new Set(['hoạt động', 'active', 'approved', 'enabled']);
 
 @Injectable()

@@ -14,8 +14,8 @@ export const landlordHero = {
     'Tài sản được chăm sóc, cư dân được hỗ trợ tận tâm',
     'Minh bạch thu chi, kiểm soát hiệu quả khai thác',
   ],
-  primaryCta: 'Nhận tư vấn miễn phí',
-  secondaryCta: 'Khám phá dịch vụ quản gia',
+  primaryCta: 'NHẬN TƯ VẤN MIỄN PHÍ',
+  secondaryCta: 'Khám Phá Dịch Vụ Quản Gia',
 } as const;
 
 export const landlordPainPoints = {
@@ -81,38 +81,37 @@ export const landlordModel = {
 } as const;
 
 export const landlordServiceGroups = {
-  eyebrow: phrases('Dành cho | chủ nhà | & đơn vị thầu | khai thác'),
   title: phrases('6 Nhóm | Công Việc | Vận Hành | Thiết Yếu'),
   description: 'Không chỉ là tìm khách và lấp phòng. Từ quản lý cư dân, kỹ thuật đến đối soát thu chi và hồ sơ thuế, Homelax hỗ trợ những công việc phát sinh hằng ngày để chủ nhà an tâm hơn và đơn vị thầu khai thác vận hành bài bản hơn.',
   detailsLabel: 'Hạng mục chi tiết:',
-  // Groups 01–02 copy the AI Studio mockup; 03–06 are drafted in the same voice and still need the client's sign-off.
+  allOption: 'Tất cả nội dung trên',
   items: [
-    { icon: 'users', title: phrases('Quản lý | Cư dân | & Hợp đồng'), details: [
-      'Tiếp nhận, bàn giao phòng và quản lý hồ sơ cư dân',
-      'Theo dõi hợp đồng, lịch thanh toán, gia hạn và thanh lý',
-      'Ghi nhận phản hồi, phân công xử lý để cải thiện trải nghiệm khách thuê',
+    { icon: 'workflow', title: 'Vận hành & Nhân sự', details: [
+      'Chuẩn hóa quy trình vận hành',
+      'Lưu trữ hợp đồng, biên bản bàn giao và hồ sơ cư dân',
+      'Đội ngũ chuyên nghiệp 10 nhân sự + 1 phần mềm',
     ] },
-    { icon: 'wrench', title: phrases('Kỹ thuật | & Bảo trì | Tài sản'), details: [
+    { icon: 'landmark', title: 'Tài chính & Thuế', details: [
+      'Hỗ trợ thu tiền thuê, điện nước, phí dịch vụ và theo dõi công nợ',
+      'Ghi nhận chi phí vận hành, sửa chữa kèm chứng từ',
+      'Tổng hợp số liệu theo kỳ để đối soát và phối hợp kê khai thuế',
+    ] },
+    { icon: 'wrench', title: 'Kỹ thuật & Tài sản', details: [
       'Lập lịch kiểm tra điện, nước, thiết bị và hạng mục chung',
       'Tiếp nhận sự cố, điều phối nhân sự và theo dõi tiến độ khắc phục',
       'Ghi nhận hiện trạng, vật tư và chi phí sửa chữa để dễ đối soát',
     ] },
-    { icon: 'shield', title: phrases('An ninh, | An toàn | & PCCC'), details: [
-      'Quản lý ra vào, khóa cửa, camera và an ninh khu vực chung',
-      'Kiểm tra định kỳ thiết bị PCCC, lối thoát hiểm và hệ thống điện',
+    { icon: 'shield', title: 'Pháp lý, An ninh & PCCC', details: [
+      'Hỗ trợ thủ tục lưu trú và phối hợp với chính quyền địa phương',
+      'Kiểm tra định kỳ thiết bị PCCC và cập nhật hồ sơ theo yêu cầu',
       'Phổ biến nội quy an toàn, phối hợp xử lý khi có sự cố',
     ] },
-    { icon: 'scale', title: phrases('Hồ sơ | Vận hành | & Phối hợp | Pháp lý'), details: [
-      'Lưu trữ hợp đồng, biên bản bàn giao và hồ sơ cư dân',
-      'Hỗ trợ thủ tục lưu trú và phối hợp với chính quyền địa phương',
-      'Cập nhật hồ sơ vận hành, PCCC theo yêu cầu quản lý',
+    { icon: 'users', title: 'Hợp đồng & Cư dân', details: [
+      'Tiếp nhận, bàn giao phòng và quản lý hồ sơ cư dân',
+      'Theo dõi hợp đồng, lịch thanh toán, gia hạn và thanh lý',
+      'Ghi nhận phản hồi, phân công xử lý để cải thiện trải nghiệm khách thuê',
     ] },
-    { icon: 'landmark', title: phrases('Thu Chi, | Công Nợ | & Hỗ trợ | Thuế'), details: [
-      'Thu tiền thuê, điện nước, phí dịch vụ và theo dõi công nợ',
-      'Ghi nhận chi phí vận hành, sửa chữa kèm chứng từ',
-      'Tổng hợp số liệu theo kỳ để đối soát và phối hợp kê khai thuế',
-    ] },
-    { icon: 'trending', title: phrases('Khai thác | Phòng | & Giữ chân | Khách thuê'), details: [
+    { icon: 'trending', title: 'Kinh doanh & Lợi nhuận', details: [
       'Đăng tin, dẫn khách xem phòng và lấp đầy phòng trống',
       'Chăm sóc cư dân, tiếp nhận phản hồi để tăng tỷ lệ tái ký',
       'Theo dõi tỷ lệ lấp đầy, đề xuất giá thuê phù hợp thị trường',
@@ -126,9 +125,7 @@ export const landlordServiceGroups = {
 } as const;
 
 export const landlordCases = {
-  title: phrases('Đánh giá | thực tế | từ | cư dân | và | chủ nhà/chủ đầu tư'),
-  /** Label for the owner/operator testimonials, which are illustrative samples rather than signed statements. */
-  sampleLabel: 'Bản mẫu',
+  title: 'ĐÁNH GIÁ THỰC TẾ TỪ CƯ DÂN VÀ CHỦ NHÀ/CHỦ ĐẦU TƯ',
   roles: {
     'Chủ nhà': { badge: 'Chủ sở hữu', caption: 'Ý kiến đóng góp từ đại diện chủ nhà' },
     'Chủ thầu': { badge: 'Đơn vị thuê thầu', caption: 'Ý kiến đóng góp từ đại diện chủ thầu' },
@@ -161,7 +158,7 @@ export const landlordValues = {
   columns: [
     {
       label: 'Dành cho chủ nhà',
-      title: phrases('Yên tâm | về | tài sản. | Chủ động | về | dòng tiền.'),
+      title: 'Yên tâm về tài sản. Chủ động về dòng tiền.',
       items: [
         { icon: 'home', title: phrases('Tài sản | được | theo dõi | thường xuyên'), description: 'Có lịch kiểm tra, bảo trì và đầu mối tiếp nhận vấn đề phát sinh.' },
         { icon: 'file', title: phrases('Nắm rõ | thu chi | và | công nợ'), description: 'Dễ đối soát tiền thuê, phí dịch vụ và chi phí vận hành theo kỳ báo cáo.' },
@@ -170,7 +167,7 @@ export const landlordValues = {
     },
     {
       label: phrases('Dành cho | đơn vị thầu / | đơn vị khai thác'),
-      title: phrases('Giữ | khách thuê. | Giữ | uy tín. | Quản lý | có | số liệu.'),
+      title: 'Giữ khách thuê. Giữ uy tín. Quản lý có số liệu.',
       items: [
         { icon: 'users', title: phrases('Trải nghiệm | cư dân | nhất quán | hơn'), description: 'Có kênh tiếp nhận phản hồi và quy trình xử lý, hỗ trợ duy trì quan hệ với khách thuê.' },
         { icon: 'wallet', title: phrases('Kiểm soát | chi phí | và | công nợ'), description: 'Theo dõi các khoản thu, chi và đầu việc phát sinh để hạn chế bỏ sót.' },
@@ -196,10 +193,10 @@ export const landlordFaqs = {
   items: [
     { question: phrases('Homelax | làm việc | với | chủ sở hữu | hay cả | đơn vị thầu | đang thuê | khai thác?'), answer: 'Cả hai. Chủ nhà có thể cần một đơn vị hỗ trợ vận hành và bảo vệ tài sản. Đơn vị thầu hoặc doanh nghiệp khai thác có thể cần chuẩn hóa chăm sóc cư dân, kỹ thuật, thu chi và báo cáo. Phạm vi công việc sẽ được trao đổi theo hiện trạng và quyền hạn của từng bên.' },
     { question: phrases('Tòa nhà | đã | kín phòng | thì | có cần | dịch vụ | vận hành | không?'), answer: 'Lấp đầy phòng mới là bước đầu. Khi đã kín phòng, việc chăm sóc cư dân, xử lý sự cố, bảo trì và kiểm soát thu chi quyết định khả năng giữ khách và dòng tiền lâu dài. Homelax có thể hỗ trợ một phần hoặc toàn bộ các công việc này tùy nhu cầu.' },
-    { question: phrases('Đơn vị thầu | có được | hỗ trợ | sổ sách, | hóa đơn | và | khai thuế | không?'), answer: 'Có. Thu chi, công nợ và hỗ trợ thuế là một trong 6 nhóm công việc vận hành. Homelax tổng hợp dữ liệu và chứng từ theo phạm vi hỗ trợ đã thống nhất để thuận tiện đối soát và phối hợp kê khai.' },
+    { question: phrases('Đơn vị thầu | có được | hỗ trợ | sổ sách, | hóa đơn | và | khai thuế | không?'), answer: 'Có. Trong nhóm Tài chính & Thuế, Homelax tổng hợp dữ liệu thu chi, công nợ và chứng từ theo phạm vi đã thống nhất để đối soát và phối hợp kê khai.' },
     { question: phrases('Khi giao | vận hành, | ai | quyết định | giá thuê | và khoản | sửa chữa?'), answer: 'Quyền phê duyệt được thống nhất trước khi ký kết. Chủ nhà hoặc đơn vị thầu vẫn giữ quyền quyết định các khoản theo phạm vi đã thỏa thuận; Homelax đề xuất, thực hiện và báo cáo minh bạch.' },
     { question: phrases('Đang | tự quản lý | thì | chuyển sang | Homelax | có | xáo trộn | khách thuê | không?'), answer: 'Homelax khảo sát hiện trạng, tiếp nhận dữ liệu và thống nhất quy trình xử lý trước khi bàn giao, để việc chuyển đổi diễn ra theo kế hoạch và hạn chế ảnh hưởng tới cư dân.' },
-    { question: phrases('Homelax | có | hỗ trợ | tìm khách | khi có | phòng trống | không?'), answer: 'Có. Khai thác phòng và giữ chân khách thuê là một trong 6 nhóm công việc Homelax hỗ trợ, bên cạnh quản lý cư dân, kỹ thuật và thu chi.' },
+    { question: phrases('Homelax | có | hỗ trợ | tìm khách | khi có | phòng trống | không?'), answer: 'Có. Nhóm Kinh doanh & Lợi nhuận hỗ trợ đăng tin, dẫn khách xem phòng và chăm sóc cư dân để tăng tỷ lệ tái ký.' },
     { question: phrases('Chi phí | hợp tác | và cách | nhận | báo cáo | được | xác định | thế nào?'), answer: 'Chi phí, nội dung và lịch báo cáo được trao đổi theo loại hình, số phòng và phạm vi công việc, rồi thống nhất trước khi ký kết. Bạn có thể đăng ký tư vấn miễn phí để nhận phương án phù hợp.' },
   ],
 } as const;

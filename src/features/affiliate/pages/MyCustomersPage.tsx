@@ -1,3 +1,4 @@
+import { isAffiliateRole } from '@tinyhouse/contracts';
 import { CmsFilterField, CmsFilterBar, CmsPageHeader, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
 
 import { useMemo, useState } from 'react';
@@ -179,7 +180,7 @@ export function MyCustomersPage({ currentUser }: { currentUser: AppIdentity }) {
     stage: stage as '' | 'introduced' | 'booking' | 'deal' | 'deposited' | 'closed' | 'cancelled',
     sort: 'sourceRecordedAt',
     order: 'desc',
-  }, String(currentUser?.roleCode || '').toLowerCase() === 'ctv_sale');
+  }, isAffiliateRole(currentUser?.roleCode || ''));
 
   const data: CtvMyCustomersWorkspace | undefined = query.data;
   const stats = data?.stats;

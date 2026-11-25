@@ -79,7 +79,7 @@ export function RoomsPage({ currentUser }: { currentUser: AppIdentity }) {
   const totalRooms = roomsQuery.data?.pagination.total || 0;
   const stats = statsQuery.data;
 
-  const hardDelete = ['admin', 'superadmin'].includes(
+  const hardDelete = ['admin', 'superadmin', 'marketing_lead'].includes(
     String(currentUser?.roleCode || '').toLowerCase(),
   );
   const busy =

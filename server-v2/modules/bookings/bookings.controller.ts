@@ -145,7 +145,7 @@ export class BookingsController {
 
   @Get(':id/self-link')
   @ApiBearerAuth()
-  @Roles('admin', 'superadmin')
+  @Roles('admin', 'superadmin', 'marketing_lead')
   @ApiZodOk(bookingSelfLinkSchema, 'Verified account link')
   selfLink(@Param('id') id: string) {
     return this.bookingsService.selfLink(id);
@@ -153,7 +153,7 @@ export class BookingsController {
 
   @Patch(':id/self-link')
   @ApiBearerAuth()
-  @Roles('admin', 'superadmin')
+  @Roles('admin', 'superadmin', 'marketing_lead')
   @ApiZodBody(bookingSelfLinkRequestSchema)
   @ApiZodOk(bookingSelfLinkSchema, 'Admin verified account link')
   linkSelf(

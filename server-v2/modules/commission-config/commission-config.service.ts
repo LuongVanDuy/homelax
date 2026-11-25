@@ -1,3 +1,4 @@
+import { AFFILIATE_ROLE_CODES } from '@tinyhouse/contracts';
 import {
   BadRequestException,
   ConflictException,
@@ -150,10 +151,11 @@ export class CommissionConfigService {
         JOIN users u ON u.id = c.user_id
         LEFT JOIN collaborator_types ct ON ct.id = c.collaborator_type_id
         WHERE c.archived_at IS NULL
-          AND lower(COALESCE(u.role_code, '')) = 'ctv_sale'
+          AND u.role_code = ANY($1::text[])
           AND lower(btrim(COALESCE(u.status, ''))) IN ('hoạt động','active','approved','enabled')
         ORDER BY lower(c.name), c.id
       `,
+      [AFFILIATE_ROLE_CODES],
     );
     return result.rows.map(mapCollaborator);
   }

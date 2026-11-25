@@ -1,3 +1,4 @@
+import { B2CTeamPage, HomeBannerPage, RoomQuotesPage } from '../../features/affiliate/pages/AffiliateOperationsPages';
 import { BlogPostEditorPage } from '../../features/blog/BlogPostEditorPage';
 import { BlogAdminPage } from '../../features/blog/BlogAdminPage';
 import { IntakePage } from '../../features/intake/IntakePage';
@@ -7,6 +8,7 @@ import { ShieldAlert } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import type { AppIdentity } from '../../features/auth/identityStore';
 import { getIdentityScope } from '../../features/auth/identityStore';
+import { isCmsAdministrator } from '../../features/cms/navigation';
 import { useCmsNavigation } from '../../features/cms/useCmsNavigation';
 import { isExactCmsPath, matchCmsEditorRoute } from '../../features/cms/cmsRoutes';
 import type { CmsNavigationItem } from '../../layouts/admin/CmsShell';
@@ -92,7 +94,7 @@ function renderCmsPage({
 
     case 'buildings': {
       const route = matchCmsEditorRoute(pathname, '/cms/buildings');
-      if (route.mode === 'list') return <BuildingsPage currentUser={currentUser} />;
+      if (route.mode === 'list') return <BuildingsPage key={currentUser?.id} currentUser={currentUser} />;
       if (route.mode === 'create') return <BuildingEditorPage />;
       if (route.mode === 'edit') return <BuildingEditorPage buildingId={route.id} />;
       return null;
@@ -108,14 +110,14 @@ function renderCmsPage({
 
     case 'rooms': {
       const route = matchCmsEditorRoute(pathname, '/cms/rooms');
-      if (route.mode === 'list') return <RoomsPage currentUser={currentUser} />;
+      if (route.mode === 'list') return <RoomsPage key={currentUser?.id} currentUser={currentUser} />;
       if (route.mode === 'create') return <RoomEditorPage />;
       if (route.mode === 'edit') return <RoomEditorPage roomTypeId={route.id} />;
       return null;
     }
 
     case 'roomTypeCatalog':
-      return isExactCmsPath(pathname, '/cms/room-types') ? <RoomTypesCatalogPage /> : null;
+      return isExactCmsPath(pathname, '/cms/room-types') ? <RoomTypesCatalogPage key={currentUser?.id} /> : null;
 
     case 'roomAmenities':
       return isExactCmsPath(pathname, '/cms/amenities/rooms')
@@ -134,11 +136,20 @@ function renderCmsPage({
 
     case 'blog': {
       const route = matchCmsEditorRoute(pathname, '/cms/blog');
-      if (route.mode === 'list') return <BlogAdminPage key={identityScope} />;
+      if (route.mode === 'list') return <BlogAdminPage key={identityScope} canManageTaxonomy={isCmsAdministrator(currentUser)} />;
       if (route.mode === 'create') return <BlogPostEditorPage key={`${identityScope}:new`} />;
       if (route.mode === 'edit') return <BlogPostEditorPage key={`${identityScope}:${route.id}`} postId={route.id} />;
       return null;
     }
+
+    case 'homeBanner':
+      return isExactCmsPath(pathname, '/cms/home-banner') ? <HomeBannerPage /> : null;
+
+    case 'b2cTeam':
+      return isExactCmsPath(pathname, '/cms/b2c-team') ? <B2CTeamPage currentUser={currentUser} /> : null;
+
+    case 'roomQuotes':
+      return isExactCmsPath(pathname, '/cms/room-quotes') ? <RoomQuotesPage currentUser={currentUser} /> : null;
 
     case 'intake':
       return isExactCmsPath(pathname, '/cms/intake') ? <IntakePage key={identityScope} /> : null;

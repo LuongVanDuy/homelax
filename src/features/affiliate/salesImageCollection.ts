@@ -3,9 +3,10 @@ import { publicBrand } from '../../app/theme/publicBrand';
 import { getValidImageUrl } from '../../utils/roomHierarchy';
 
 export type SalesImageRoom = Pick<PublicRoomType, 'id' | 'buildingCode' | 'buildingName' | 'type' | 'address' | 'coverImage' | 'images' | 'vacantCount' | 'listingState'> & { price: number | null };
+export const SALES_IMAGE_ROOMS_PER_PAGE = [1, 2, 3, 4, 6, 8, 12] as const;
 
 export function collectionPages<T>(items: T[], pageSize: number): T[][] {
-  if (![1, 6, 8, 12].includes(pageSize)) throw new Error('Số phòng mỗi ảnh không hợp lệ.');
+  if (!SALES_IMAGE_ROOMS_PER_PAGE.some(size => size === pageSize)) throw new Error('Số phòng mỗi ảnh không hợp lệ.');
   return Array.from({ length: Math.ceil(items.length / pageSize) }, (_, index) => items.slice(index * pageSize, (index + 1) * pageSize));
 }
 
@@ -35,14 +36,17 @@ function text(ctx: CanvasRenderingContext2D, value: string, x: number, y: number
 }
 
 /** Browser Canvas only; source data stays within Homelax and no images are sent to third parties. */
-export async function renderSalesCollection(rooms: SalesImageRoom[], columns: number, contact: string, offset = 0) {
-  if (![1, 2, 3, 4].includes(columns) || !rooms.length || rooms.length > 12 || rooms.some(room => !canIncludeSalesRoom(room))) throw new Error('Danh sách phòng không còn phù hợp.');
+export async function renderSalesCollection(rooms: SalesImageRoom[], maxColumns: number, contact: string, offset = 0) {
+  if (![1, 2, 3, 4].includes(maxColumns) || !rooms.length || rooms.length > 12 || rooms.some(room => !canIncludeSalesRoom(room))) throw new Error('Danh sách phòng không còn phù hợp.');
   const photos = await Promise.all(rooms.map(async room => {
     const urls = [...new Set([room.coverImage, ...room.images].map(url => getValidImageUrl(url)).filter(Boolean))].slice(0, 4);
-    return Promise.all(urls.map(url => loadImage(`/api/v2/images/transform?url=${encodeURIComponent(url)}&w=800&q=88&fmt=jpeg`)));
+    const results = await Promise.allSettled(urls.map(url => loadImage(url.startsWith('/images/')
+      ? url : `/api/v2/images/transform?url=${encodeURIComponent(url)}&w=800&q=88&fmt=jpeg`)));
+    return results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
   }));
   const logo = await loadImage('/homelax-logo.png');
   const canvas = document.createElement('canvas');
+  const columns = Math.min(maxColumns, rooms.length);
   const pad = 28, gap = 20, width = 1200, cardWidth = (width - pad * 2 - gap * (columns - 1)) / columns;
   const photoHeight = Math.round(cardWidth * .72), cardHeight = photoHeight + 154;
   canvas.width = width;
@@ -55,15 +59,24 @@ export async function renderSalesCollection(rooms: SalesImageRoom[], columns: nu
   ctx.drawImage(logo, 165, 405, 1590, 270, pad, 30, 212, 36);
   ctx.font = '400 23px Arial'; ctx.fillText('PHÒNG TRỐNG DÀNH CHO BẠN', 275, 36);
   rooms.forEach((room, index) => {
-    const x = pad + (index % columns) * (cardWidth + gap), y = 138 + Math.floor(index / columns) * (cardHeight + gap);
+    const row = Math.floor(index / columns);
+    const rowCount = Math.min(columns, rooms.length - row * columns);
+    const x = pad + ((columns - rowCount) / 2 + index % columns) * (cardWidth + gap);
+    const y = 138 + row * (cardHeight + gap);
     ctx.fillStyle = '#FFF'; ctx.fillRect(x, y, cardWidth, cardHeight);
     const images = photos[index];
     if (images.length === 0) {
       ctx.fillStyle = '#E2E8F0'; ctx.fillRect(x, y, cardWidth, photoHeight);
       ctx.fillStyle = '#475569'; ctx.font = '400 22px Arial'; ctx.fillText('Chưa có ảnh', x + 20, y + photoHeight / 2);
     } else {
-      const photoCols = images.length === 1 ? 1 : 2, photoRows = images.length <= 2 ? 1 : 2;
-      images.forEach((img, i) => cover(ctx, img, x + i % photoCols * cardWidth / photoCols, y + Math.floor(i / photoCols) * photoHeight / photoRows, (images.length === 3 && i === 2 ? cardWidth : cardWidth / photoCols) - 2, photoHeight / photoRows - 2));
+      const photoCols = Math.min(images.length, 2), photoRows = Math.ceil(images.length / photoCols);
+      const photoGap = 2, tileHeight = (photoHeight - (photoRows - 1) * photoGap) / photoRows;
+      images.forEach((img, i) => {
+        const photoRow = Math.floor(i / photoCols);
+        const rowPhotos = Math.min(photoCols, images.length - photoRow * photoCols);
+        const tileWidth = (cardWidth - (rowPhotos - 1) * photoGap) / rowPhotos;
+        cover(ctx, img, x + i % photoCols * (tileWidth + photoGap), y + photoRow * (tileHeight + photoGap), tileWidth, tileHeight);
+      });
     }
     ctx.fillStyle = publicBrand.orange; ctx.fillRect(x + 10, y + 10, 44, 44);
     ctx.fillStyle = '#FFF'; ctx.font = '700 26px Arial'; ctx.fillText(String(offset + index + 1), x + 20, y + 18);

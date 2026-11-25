@@ -24,7 +24,7 @@ export class UserAccountService {
   ) {}
 
   private assertAdmin(actor: AppIdentity) {
-    if (!['admin', 'superadmin'].includes(actor.roleCode)) {
+    if (!['admin', 'superadmin', 'marketing_lead'].includes(actor.roleCode)) {
       throw new ForbiddenException({ error: 'Bạn không có quyền quản lý tài khoản.' });
     }
   }

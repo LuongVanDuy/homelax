@@ -106,12 +106,12 @@ export class BookingsService {
   }
 
   async linkSelf(id: string, data: BookingSelfLinkRequest, actor: AppIdentity) {
-    if (!['admin', 'superadmin'].includes(actor.roleCode)) {
+    if (!['admin', 'superadmin', 'marketing_lead'].includes(actor.roleCode)) {
       throw new ForbiddenException({ error: 'Chỉ Admin/Super Admin được liên kết lịch với tài khoản.' });
     }
     await this.db.transaction(async (client) => {
       const admin = await client.query(`SELECT id FROM users
-        WHERE id = $1 AND role_code IN ('admin', 'superadmin')
+        WHERE id = $1 AND role_code IN ('admin', 'superadmin', 'marketing_lead')
           AND lower(btrim(status)) IN ('hoạt động', 'active', 'approved', 'enabled')
         FOR SHARE`, [actor.id]);
       if (!admin.rows[0]) throw new ForbiddenException({ error: 'Quyền quản trị đã thay đổi.' });

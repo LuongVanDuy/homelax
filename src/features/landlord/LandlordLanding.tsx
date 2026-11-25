@@ -2,22 +2,21 @@ import { useRef, useState } from 'react';
 import { Box, Button, ButtonBase, Collapse, IconButton, Stack, Typography } from '@mui/material';
 import {
   AlertCircle, ArrowRight, Building2, Calculator, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, ClipboardCheck,
-  FileText, Home, Landmark, Layers, MessageSquareWarning, MessageSquareText, MonitorCog, PhoneCall, Scale, ShieldAlert,
+  FileText, Home, Landmark, Layers, MessageSquareWarning, MessageSquareText, MonitorCog, PhoneCall, ShieldAlert,
   ShieldCheck, Star, TrendingUp, UserRound, Users, Workflow, Wrench, ZoomIn, type LucideIcon,
 } from 'lucide-react';
 import { PublicContainer } from '../../components/public';
 import { useAutoAdvance, useDragScroll } from '../../hooks/useDragScroll';
 import ImageLightboxModal from '../../components/ui/media/ImageLightboxModal';
 import { homeBriefMetrics } from '../home/homeContent';
-import { homeDesign } from '../home/homeDesign';
-import { metricIcons, useMetricCount } from '../home/components/AnimatedMetric';
+import { useMetricCount } from '../home/components/AnimatedMetric';
 import { landlordDesign as design } from './landlordDesign';
 import { landlordCases, landlordHero, landlordModel, landlordPainPoints, landlordServiceGroups, type LandlordRole } from './landlordContent';
 
 export const landlordIcons: Record<string, LucideIcon> = {
   home: Home, phone: PhoneCall, calculator: Calculator, shield: ShieldAlert, users: Users, alert: MessageSquareWarning,
   layers: Layers, file: FileText, workflow: Workflow, monitor: MonitorCog, clipboard: ClipboardCheck, wrench: Wrench,
-  scale: Scale, landmark: Landmark, trending: TrendingUp, shieldCheck: ShieldCheck,
+  landmark: Landmark, trending: TrendingUp, shieldCheck: ShieldCheck,
 };
 
 export const landlordStyles = {
@@ -31,23 +30,24 @@ const s = landlordStyles;
 const consultationHref = '#landlord-consultation';
 
 function HeroMetric({ value, label, index }: { value: string; label: string; index: number }) {
-  const { ref, count, entered } = useMetricCount(value, index);
-  const Icon = metricIcons[index] ?? metricIcons[0];
-  return <Stack ref={ref} sx={{ minWidth: 0, alignItems: 'flex-start', gap: { xs: 1, md: 1.5 }, pl: { xs: 1.5, md: 4 }, borderLeft: index ? '1px solid rgba(255,255,255,.18)' : 'none',
-    '@keyframes landlordMetricEnter': { from: { opacity: 0, transform: 'translateY(16px)' }, to: { opacity: 1, transform: 'translateY(0)' } },
-    animation: entered ? `landlordMetricEnter 600ms ease-out ${index * 120}ms both` : 'none' }}>
-    <Box sx={{ display: 'flex', color: homeDesign.accent }}><Icon size={28} strokeWidth={1.7} aria-hidden="true" /></Box>
-    <Typography component="dd" aria-label={value} sx={{ m: 0, order: 1, fontSize: { xs: '1.75rem', sm: '2.75rem', md: '3rem' }, lineHeight: 1.15, fontWeight: 700, letterSpacing: '-.045em', fontVariantNumeric: 'tabular-nums', color: '#FFF' }}>
-      <span aria-hidden="true">{count}<Box component="span" sx={{ color: homeDesign.accent, ml: .25 }}>+</Box></span>
+  const { ref, count } = useMetricCount(value, index);
+  return <Box ref={ref} sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: { xs: .5, sm: 1.25, md: 2 },
+    borderLeft: index ? '1px solid rgba(255,255,255,.18)' : undefined }}>
+    <Typography component="dt" aria-label={label} sx={{ order: 1, fontSize: { xs: 'clamp(.625rem, 2.5vw, .8125rem)', sm: '1rem', md: '1.125rem' },
+      lineHeight: 1.1, fontWeight: 700, textTransform: 'uppercase', color: '#E2E8F0' }}>
+      {label.split(' ').map(word => <Box key={word} component="span" aria-hidden="true" sx={{ display: 'block' }}>{word}</Box>)}
     </Typography>
-    <Typography component="dt" sx={{ order: 2, fontSize: { xs: '.8125rem', sm: '.875rem' }, color: '#E2E8F0' }}>{label}</Typography>
-  </Stack>;
+    <Typography component="dd" aria-label={value} sx={{ m: 0, fontSize: { xs: 'clamp(1.1875rem, 5.8vw, 2rem)', sm: '2.75rem', md: '3.5rem' }, lineHeight: 1, fontWeight: 800, letterSpacing: '-.045em', fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap', color: '#FFF' }}>
+      <span aria-hidden="true">{count}<Box component="span" sx={{ color: design.accent }}>+</Box></span>
+    </Typography>
+  </Box>;
 }
 
 function HeroMetrics() {
-  return <Box component="section" aria-label="Quy mô Homelax" sx={{ py: { xs: 3, md: 4 }, bgcolor: homeDesign.navy }}>
+  return <Box component="section" aria-labelledby="landlord-metrics" sx={{ py: { xs: 3, md: 4 }, bgcolor: design.navy }}>
     <PublicContainer>
-      <Box component="dl" sx={{ m: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
+      <Typography id="landlord-metrics" component="h2" sx={{ mb: { xs: 2, md: 3 }, textAlign: 'center', color: '#FFF', fontSize: { xs: '.75rem', sm: '.875rem' }, fontWeight: 800, letterSpacing: '.08em' }}>KHÁCH HÀNG TRỰC TIẾP CỦA HOMELAX</Typography>
+      <Box component="dl" sx={{ maxWidth: 960, mx: 'auto', my: 0, display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}>
         {homeBriefMetrics.map((metric, index) => <HeroMetric key={metric.label} {...metric} index={index} />)}
       </Box>
     </PublicContainer>
@@ -56,14 +56,13 @@ function HeroMetrics() {
 
 function Hero() {
   return <>
-    <Box component="section" aria-labelledby="landlord-title" sx={{ background: 'linear-gradient(180deg, #F1F5F9 0%, #FFF 100%)' }}>
+    <Box component="section" aria-labelledby="landlord-title" sx={{ ...s.section, bgcolor: design.surface }}>
       <PublicContainer>
-        {/* The portrait bleeds to the section's top and bottom edges, so it scales with the copy at every width. */}
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1.35fr) minmax(0, 1fr)' }, gap: { xs: 0, md: 6 }, alignItems: 'stretch' }}>
-          <Stack sx={{ py: { xs: 5, md: 8 }, gap: 2.5, alignItems: 'flex-start', justifyContent: 'center' }}>
-            <Typography sx={{ ...s.eyebrow, fontSize: { xs: '3.2vw', sm: '.8125rem' }, letterSpacing: { xs: '.04em', md: '.08em' }, whiteSpace: 'nowrap', px: { xs: 1, md: 1.5 }, py: { xs: .5, md: .75 }, borderRadius: 1, bgcolor: '#FFF1E0' }}>{landlordHero.eyebrow}</Typography>
-            <Typography id="landlord-title" className="landlord-hero-title" component="h1" sx={{ fontSize: { xs: '8.4vw', sm: '2.75rem', md: '2.125rem', lg: '3rem' }, fontWeight: 800, lineHeight: 1.2, letterSpacing: '-.02em', textTransform: 'uppercase', color: design.navy }}>
-              {landlordHero.title}<Box component="span" sx={{ display: 'block', color: design.accent }}>{landlordHero.highlight}</Box>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(0, 1fr)' }, gap: { xs: 3.5, md: 5, lg: 7 }, alignItems: 'center' }}>
+          <Stack sx={{ gap: 2.5, alignItems: 'flex-start' }}>
+            <Typography sx={{ ...s.eyebrow, fontSize: { xs: '.6875rem', sm: '.8125rem' }, letterSpacing: { xs: '.04em', md: '.08em' }, px: { xs: 1, md: 1.5 }, py: { xs: .5, md: .75 }, borderRadius: 1, bgcolor: '#FFF1E0' }}>{landlordHero.eyebrow}</Typography>
+            <Typography id="landlord-title" className="landlord-hero-title" component="h1" sx={{ fontSize: { xs: 'clamp(1.75rem, 9vw, 2.75rem)', md: '2.25rem', lg: '3rem' }, fontWeight: 800, lineHeight: 1.1, letterSpacing: '-.028em', textTransform: 'uppercase', color: design.navy }}>
+              {landlordHero.title}{' '}<Box component="span" sx={{ display: 'block', color: design.accent }}>{landlordHero.highlight}</Box>
             </Typography>
             {landlordHero.description.map(paragraph => <Typography key={paragraph} sx={{ ...s.body, fontSize: { xs: '1.0625rem', md: '1.125rem' }, lineHeight: { xs: 1.8, md: 1.75 } }}>{paragraph}</Typography>)}
             <Stack component="ul" sx={{ listStyle: 'none', p: 0, m: 0, gap: 1.25 }}>
@@ -72,15 +71,13 @@ function Hero() {
                 <Typography sx={{ fontSize: { xs: '1rem', md: '1.0625rem' }, color: design.navy }}>{item}</Typography>
               </Stack>)}
             </Stack>
-            <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 1.5, width: { xs: '100%', sm: 'auto' } }}>
-              <Button component="a" href={consultationHref} variant="contained" size="large" sx={{ fontWeight: 800, minHeight: 52, px: 3 }}>{landlordHero.primaryCta}</Button>
-              <Button component="a" href="#landlord-model" variant="outlined" color="secondary" size="large" sx={{ fontWeight: 800, minHeight: 52, px: 3 }}>{landlordHero.secondaryCta}</Button>
+            <Stack direction={{ xs: 'column', sm: 'row' }} useFlexGap sx={{ gap: 1.5, flexWrap: { sm: 'wrap' }, width: { xs: '100%', sm: 'auto' } }}>
+              <Button component="a" href={consultationHref} variant="contained" size="large" sx={{ fontWeight: 800, minHeight: 52, px: { xs: 2, lg: 3 }, textTransform: 'none' }}>{landlordHero.primaryCta}</Button>
+              <Button component="a" href="#landlord-model" variant="contained" color="secondary" size="large" sx={{ fontWeight: 800, minHeight: 52, px: { xs: 2, lg: 3 }, textTransform: 'none' }}>{landlordHero.secondaryCta}</Button>
             </Stack>
           </Stack>
-          <Box sx={{ position: 'relative', minHeight: { xs: 0, md: 620 }, aspectRatio: { xs: '4 / 5', md: 'auto' }, overflow: 'hidden' }}>
-            <Box component="img" src="/images/landlord-hero-owners.webp" alt="Hai người ngồi cạnh nhau trên sofa, một người mặc áo polo cam Homelax" fetchPriority="high"
-              sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 70%' }} />
-          </Box>
+          <Box component="img" src="/images/landlord-hero-cooperation.webp" alt="Đại diện Homelax bắt tay đối tác" fetchPriority="high" width={1440} height={1080}
+            sx={{ display: 'block', width: '100%', height: 'auto', aspectRatio: '1', borderRadius: '16px', objectFit: 'cover', objectPosition: 'center' }} />
         </Box>
       </PublicContainer>
     </Box>
@@ -150,8 +147,7 @@ function OperatingModel() {
           {landlordModel.features.map((feature, index) => {
             const Icon = landlordIcons[feature.icon] ?? Users;
             return <Box key={feature.title} sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'minmax(0, 1.1fr) minmax(0, .9fr)' }, overflow: 'hidden', borderRadius: '16px', bgcolor: '#FFF8F2', color: design.navy }}>
-              {/* Solid panel above the photo's layer so the copy never sits on the image (06/11 phone screenshots). */}
-              <Stack sx={{ order: { xs: 2, sm: 1 }, position: 'relative', zIndex: 1, bgcolor: '#FFF8F2', p: { xs: 2.5, md: 3 }, gap: 1.5, justifyContent: 'center' }}>
+              <Stack sx={{ p: { xs: 2.5, md: 3 }, gap: 1.5, justifyContent: 'center' }}>
                 <Stack direction="row" sx={{ gap: 1.5, alignItems: 'center' }}>
                   <Box aria-hidden="true" sx={{ px: 1.25, py: .5, borderRadius: '8px', bgcolor: design.accent, color: '#FFF', fontWeight: 800, fontSize: '1.25rem', lineHeight: 1.2 }}>{String(index + 1).padStart(2, '0')}</Box>
                   <Box sx={{ display: 'flex', color: design.accent }}><Icon size={28} strokeWidth={1.7} aria-hidden="true" /></Box>
@@ -160,8 +156,10 @@ function OperatingModel() {
                 <Box sx={{ width: 40, height: 3, borderRadius: 2, bgcolor: design.accent }} />
                 <Typography sx={{ lineHeight: 1.65, fontSize: '.9375rem', color: '#475569' }}>{feature.description}</Typography>
               </Stack>
-              <Box component="img" src={`/images/landlord-model/model-${index + 1}.webp`} alt="" loading="lazy"
-                sx={{ order: { xs: 1, sm: 2 }, display: 'block', width: '100%', height: { xs: 'auto', sm: '100%' }, aspectRatio: { xs: '4 / 3', sm: 'auto' }, minHeight: { sm: 260 }, objectFit: 'cover', objectPosition: { xs: '50% 20%', sm: 'center' } }} />
+              <Box sx={{ position: 'relative', aspectRatio: { xs: '4 / 3', sm: 'auto' }, minHeight: { sm: 260 } }}>
+                <Box component="img" src={`/images/landlord-model/model-${index + 1}.webp`} alt="" loading="lazy"
+                  sx={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />
+              </Box>
             </Box>;
           })}
         </Box>
@@ -186,8 +184,7 @@ function ServiceGroups() {
   });
   return <Box component="section" id="landlord-services" aria-labelledby="landlord-services-title" sx={{ ...s.section, bgcolor: '#F5F6F8', scrollMarginTop: 80 }}>
     <PublicContainer>
-      <Typography sx={{ ...s.eyebrow, display: 'inline-block', fontSize: { xs: '.6875rem', md: '.8125rem' }, letterSpacing: { xs: '.04em', md: '.08em' }, whiteSpace: 'nowrap', px: { xs: 1, md: 1.5 }, py: { xs: .5, md: .75 }, borderRadius: 1, bgcolor: '#FFF1E0' }}>{landlordServiceGroups.eyebrow}</Typography>
-      <Typography id="landlord-services-title" component="h2" sx={{ ...s.heading, mt: 2 }}>{landlordServiceGroups.title}</Typography>
+      <Typography id="landlord-services-title" component="h2" sx={s.heading}>{landlordServiceGroups.title}</Typography>
       <Typography sx={{ ...s.body, mt: 2, maxWidth: 820 }}>{landlordServiceGroups.description}</Typography>
       {/* Each group opens on click to show its detail lines (06/11: "Ấn mới hiện ra"); all start closed. */}
       <Box component="ol" sx={{ listStyle: 'none', p: 0, m: 0, mt: { xs: 4, md: 5 }, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2.5, alignItems: 'start' }}>
@@ -301,10 +298,7 @@ function ResidentReview({ item, onOpenEvidence }: { item: ResidentCase; onOpenEv
 function PartnerReview({ item }: { item: PartnerFeedback }) {
   const role = landlordCases.roles[item.kind];
   return <Stack component="article" sx={reviewCard}>
-    <Stack direction="row" sx={{ gap: 1, alignItems: 'center', justifyContent: 'space-between' }}>
-      <Typography sx={reviewTag}>{item.kind}</Typography>
-      <Typography sx={{ ...reviewTag, bgcolor: '#FFFBEB', color: '#B45309', borderColor: '#FCD34D' }}>{landlordCases.sampleLabel}</Typography>
-    </Stack>
+    <Typography sx={{ ...reviewTag, alignSelf: 'flex-start' }}>{item.kind}</Typography>
     <Typography component="h3" sx={reviewTitle}>{item.title}</Typography>
     <Box sx={{ p: 1.75, pr: 1, borderRadius: '12px', bgcolor: '#F8FAFC', border: `1px solid ${design.border}` }}>
       <Stack direction="row" sx={{ gap: .75, alignItems: 'center', color: design.accent }}>

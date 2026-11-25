@@ -590,7 +590,7 @@ export class RoomsService {
   }
 
   async remove(id: string, user: any) {
-    if (!['admin', 'superadmin'].includes(String(user?.roleCode || '').toLowerCase())) {
+    if (!['admin', 'superadmin', 'marketing_lead'].includes(String(user?.roleCode || '').toLowerCase())) {
       throw new ForbiddenException({ error: 'Chỉ quản trị viên mới được xóa vĩnh viễn loại phòng.' });
     }
 

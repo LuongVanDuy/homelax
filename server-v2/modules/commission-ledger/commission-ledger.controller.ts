@@ -1,7 +1,10 @@
+import { AFFILIATE_ROLE_CODES } from '@tinyhouse/contracts';
 import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import {
   commissionCalculationRequestSchema,
+  commissionReceivedRentRequestSchema,
+  type CommissionReceivedRentRequest,
   commissionExceptionResolutionRequestSchema,
   commissionHistoryBoundarySchema,
   commissionHistoryPageSchema,
@@ -28,7 +31,7 @@ import { CommissionLedgerService } from './commission-ledger.service.js';
 @ApiTags('commission-ledger')
 @ApiBearerAuth()
 @ApiStandardErrors()
-@Roles('admin', 'superadmin')
+@Roles('admin', 'superadmin', 'marketing_lead')
 @Controller('commission-ledger')
 export class CommissionLedgerController {
   constructor(
@@ -45,15 +48,26 @@ export class CommissionLedgerController {
   }
 
   @Get('history-boundary')
-  @Roles('admin', 'superadmin', 'commission_accountant', 'ctv_sale')
+  @Roles('admin', 'superadmin', 'marketing_lead', 'commission_accountant', ...AFFILIATE_ROLE_CODES)
   @ApiOperation({ summary: 'U07.4 history/monthly-statement boundary with D09 canonical month axis/timezone' })
   @ApiZodOk(commissionHistoryBoundarySchema, 'Commission history boundary')
   historyBoundary() {
     return this.ledger.historyBoundary();
   }
 
+  @Get('participants')
+  @Roles('admin', 'superadmin', 'marketing_lead', 'commission_accountant')
+  async participants() {
+    const { rows } = await this.db.query(`
+      SELECT l.collaborator_id AS id, MAX(l.collaborator_name_snapshot) AS name
+      FROM commission_ledger_entries l WHERE l.collaborator_id IS NOT NULL
+      GROUP BY l.collaborator_id ORDER BY name, id
+    `);
+    return rows;
+  }
+
   @Get('history')
-  @Roles('admin', 'superadmin', 'commission_accountant', 'ctv_sale')
+  @Roles('admin', 'superadmin', 'marketing_lead', 'commission_accountant', ...AFFILIATE_ROLE_CODES)
   @ApiZodOk(commissionHistoryPageSchema, 'Paged commission and closed-room history')
   history(
     @CurrentUser() actor: AppIdentity,
@@ -63,7 +77,7 @@ export class CommissionLedgerController {
   }
 
   @Get('monthly-statement')
-  @Roles('admin', 'superadmin', 'commission_accountant', 'ctv_sale')
+  @Roles('admin', 'superadmin', 'marketing_lead', 'commission_accountant', ...AFFILIATE_ROLE_CODES)
   @ApiQuery({ name: 'month', required: true, schema: { type: 'string', pattern: '^\\d{4}-(0[1-9]|1[0-2])$' } })
   @ApiZodOk(commissionMonthlyStatementSchema, 'Monthly commission statement using canonical D09 month axis')
   monthlyStatement(
@@ -74,7 +88,7 @@ export class CommissionLedgerController {
   }
 
   @Get('payout-boundary')
-  @Roles('admin', 'superadmin', 'commission_accountant', 'ctv_sale')
+  @Roles('admin', 'superadmin', 'marketing_lead', 'commission_accountant', ...AFFILIATE_ROLE_CODES)
   @ApiOperation({ summary: 'A05 dual approval and payout-cycle boundary; transfer remains external/manual' })
   @ApiZodOk(commissionPayoutBoundarySchema, 'Commission payout boundary')
   payoutBoundary() {
@@ -107,6 +121,24 @@ export class CommissionLedgerController {
         commissionAmount: ledger.commissionAmount,
       },
     }).catch(() => undefined);
+    return ledger;
+  }
+
+  @Patch('entries/:ledgerId/received-rent')
+  @ApiOperation({ summary: 'Calculate affiliate commission on confirmed rent received for this deal' })
+  @ApiZodBody(commissionReceivedRentRequestSchema)
+  @ApiZodOk(commissionLedgerNullableSchema)
+  async recordReceivedRent(
+    @Param('ledgerId') ledgerId: string,
+    @Body(new ZodValidationPipe(commissionReceivedRentRequestSchema)) body: CommissionReceivedRentRequest,
+    @CurrentUser() actor: AppIdentity,
+  ) {
+    const ledger = await this.ledger.recordReceivedRent(actor, ledgerId, body);
+    await this.audit.create({ user: actor, action: 'UPDATE', entityType: 'commission_calculation', entityId: ledgerId,
+      summary: 'Đã tính hoa hồng theo tiền thuê thực thu', metadata: {
+        dealId: ledger.dealId, rentReceivedVnd: ledger.rentReceivedVnd, months: ledger.rentContractMonths,
+        defaultPercent: ledger.rentDefaultPercent, percent: ledger.ctvPercentageSnapshot, commissionAmount: ledger.commissionAmount,
+      } }).catch(() => undefined);
     return ledger;
   }
 
@@ -145,7 +177,7 @@ export class CommissionLedgerController {
 
   @Post('entries/:ledgerId/admin-approval')
   @HttpCode(200)
-  @Roles('admin', 'superadmin')
+  @Roles('admin', 'superadmin', 'marketing_lead')
   @ApiOperation({ summary: 'A05 Admin approval for one resolved commission payout' })
   @ApiZodOk(commissionLedgerNullableSchema, 'Admin-approved payout state')
   async approveAdmin(
@@ -199,7 +231,7 @@ export class CommissionLedgerController {
 
   @Post('entries/:ledgerId/withdrawal-request')
   @HttpCode(200)
-  @Roles('ctv_sale')
+  @Roles(...AFFILIATE_ROLE_CODES)
   @ApiZodOk(commissionLedgerNullableSchema, 'CTV withdrawal request state')
   async requestWithdrawal(
     @Param('ledgerId') ledgerId: string,
@@ -219,8 +251,8 @@ export class CommissionLedgerController {
 
   @Post('entries/:ledgerId/mark-paid')
   @HttpCode(200)
-  @Roles('admin', 'superadmin')
-  @ApiOperation({ summary: 'A05 confirm external payment after both approvals and payout cycle is due' })
+  @Roles('admin', 'superadmin', 'marketing_lead', 'commission_accountant')
+  @ApiOperation({ summary: 'A05 Admin or Accountant confirms external payment after both approvals and payout cycle is due' })
   @ApiZodOk(commissionLedgerNullableSchema, 'A05 external payment confirmation state')
   async markPaid(
     @Param('ledgerId') ledgerId: string,

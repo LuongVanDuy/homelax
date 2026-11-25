@@ -1,7 +1,7 @@
 import type { UserStatus } from '@tinyhouse/contracts';
 
 export function isAdminRole(role: string) {
-  return role === 'admin' || role === 'superadmin';
+  return role === 'admin' || role === 'superadmin' || role === 'marketing_lead';
 }
 
 export function canonicalUserStatus(value: string): UserStatus | '' {

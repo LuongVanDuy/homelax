@@ -22,6 +22,7 @@ import { publicHref } from "../../../app/router/publicNavigation";
 import { routeHref } from "../../../app/router/routePaths";
 import { searchReturnState } from '../../../app/router/searchReturn';
 import { publicBrand } from "../../../app/theme/publicBrand";
+import { SearchMapRooms, type SearchMapRoomFilters } from './SearchMapRooms';
 import { mapRegionFromPoints, normalizeMapBounds, sameMapBounds } from "../mapRegion";
 import {
   buildingMapPrice,
@@ -77,6 +78,7 @@ type Props = {
   getSavedCamera?: () => SearchMapCamera | null;
   onCameraChange?: (value: SearchMapCamera) => void;
   summaryPlacement?: "header" | "overlay-bottom-right";
+  roomFilters?: SearchMapRoomFilters;
 };
 const EMPTY_MARKERS: PublicBuildingMapItem[] = [];
 const cameraOf = (map: MapInstance): SearchMapCamera => ({
@@ -98,10 +100,12 @@ export function SearchMapPreview({
   building,
   onClose,
   onBack,
+  roomFilters,
 }: {
   building: PublicBuildingMapItem;
   onClose: () => void;
   onBack?: () => void;
+  roomFilters?: SearchMapRoomFilters;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -184,10 +188,11 @@ export function SearchMapPreview({
         </Typography>
         <Chip size="small" label={building.vacantRoomsCount > 0 ? `${building.vacantRoomsCount.toLocaleString("vi-VN")} căn trống` : 'Hết phòng'}
           sx={{ alignSelf: 'flex-start', color: '#FFF', bgcolor: building.vacantRoomsCount > 0 ? 'success.dark' : 'error.dark' }} />
+        {roomFilters && building.vacantRoomsCount > 0 && <SearchMapRooms buildingId={building.id} filters={roomFilters} />}
         <Button
           component="a"
           href={href}
-          variant="contained"
+          variant={roomFilters ? "outlined" : "contained"}
           size="small"
           endIcon={<ArrowRight size={16} />}
           onClick={openDetail}
@@ -217,6 +222,7 @@ export function SearchResultMap({
   getSavedCamera,
   onCameraChange,
   summaryPlacement = "header",
+  roomFilters,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [engine, setEngine] = useState<Engine | null>(null);
@@ -847,6 +853,7 @@ export function SearchResultMap({
                 </Stack>
               </Paper> : <SearchMapPreview
                 building={selected}
+                roomFilters={roomFilters}
                 onClose={() => setSelection(null)}
                 onBack={
                   selectedMembers.length > 1

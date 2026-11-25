@@ -64,6 +64,7 @@ const TABLES = {
       'role_code',
       'role_name',
       'extra_role_codes',
+      'b2c_manager_id',
       'status',
       'avatar',
       'gender',
@@ -215,6 +216,7 @@ const TABLES = {
   room_units: {
     columns: [
       'id',
+      'electric_rate_vnd', 'water_rate_vnd', 'service_fee_vnd',
       'room_type_id',
       'building_id',
       'code',
@@ -377,6 +379,8 @@ const TABLES = {
       'policy_amount_12_months_snapshot',
       'selected_contract_months',
       'gross_commission_x',
+      'rent_received_vnd',
+      'rent_default_rate',
       'tax_rate_snapshot',
       'tax_amount',
       'allocation_pool',
@@ -449,6 +453,7 @@ const TABLES = {
       'metadata',
     ],
   },
+  website_settings: { columns: ['id', 'value'] },
 } as const satisfies Record<
   string,
   TableConfig
@@ -457,6 +462,7 @@ const TABLES = {
 type TableName = keyof typeof TABLES;
 
 const TABLE_ORDER: TableName[] = [
+  'website_settings',
   'blog_categories',
   'blog_posts',
   'roles',
@@ -505,6 +511,7 @@ function snapshotTables(snapshot: DatabaseSnapshot) {
   const availableTables = TABLE_ORDER.filter(table => (snapshot.schemaVersion >= 34 || table !== 'favorites')
     && (snapshot.schemaVersion >= 35 || table !== 'intake_requests')
     && (snapshot.schemaVersion >= 36 || table !== 'intake_history')
+    && (snapshot.schemaVersion >= 41 || table !== 'website_settings')
     && (snapshot.schemaVersion >= 37 || !['blog_categories','blog_posts'].includes(table)));
   const afterA03 = snapshot.schemaVersion < 25
     ? availableTables.filter((table) => !A03_TABLES.includes(table))
@@ -751,7 +758,7 @@ export class DatabaseAdminService {
       latencyMs:
         health.latencyMs,
       counts,
-      snapshotVersion: '3.39.0',
+      snapshotVersion: '3.41.0',
       timestamp:
         new Date().toISOString(),
     };
@@ -789,8 +796,8 @@ export class DatabaseAdminService {
     }
 
     return {
-      version: '3.39.0',
-      schemaVersion: 40,
+      version: '3.41.0',
+      schemaVersion: 42,
       databaseEngine:
         'PostgreSQL',
       exportedAt:
@@ -844,6 +851,19 @@ export class DatabaseAdminService {
       if (phone) phones.add(phone);
     }
 
+    if (snapshot.schemaVersion < 41) {
+      const { rows: [newData] } = await this.db.query(`
+        SELECT EXISTS (SELECT 1 FROM users WHERE b2c_manager_id IS NOT NULL)
+          OR EXISTS (SELECT 1 FROM room_units WHERE electric_rate_vnd IS NOT NULL OR water_rate_vnd IS NOT NULL OR service_fee_vnd IS NOT NULL) AS present
+      `);
+      if (newData?.present) throw new BadRequestException({ error: 'Bản sao cũ không có dữ liệu phân công B2C và chi phí phòng. Hãy xuất bản sao schema 41 trước.' });
+    }
+    if (snapshot.schemaVersion < 42) {
+      const { rows: [state] } = await this.db.query(`SELECT
+        EXISTS (SELECT 1 FROM commission_ledger_entries WHERE rent_received_vnd IS NOT NULL)
+        OR EXISTS (SELECT 1 FROM website_settings WHERE id = 'affiliate_six_month_rates') AS present`);
+      if (state?.present) throw new BadRequestException({ error: 'Cần bản sao schema 42 để giữ hoa hồng theo tiền thuê thực thu.' });
+    }
     const tables = snapshotTables(snapshot);
     const preservedProfiles = PROFILE_TABLES.filter((table) => !tables.includes(table));
     const preservedSchools = U04_5_TABLES.filter((table) => !tables.includes(table));
@@ -851,6 +871,7 @@ export class DatabaseAdminService {
     const preservedCommissionLedger = U07_3_TABLES.filter((table) => !tables.includes(table));
     const preservedA03Config = A03_TABLES.filter((table) => !tables.includes(table));
     const preservedTables = [
+      ...(snapshot.schemaVersion < 41 ? ['website_settings'] : []),
       ...(snapshot.schemaVersion < 37 ? ['blog_categories', 'blog_posts'] : []),
       ...(snapshot.schemaVersion < 35 ? ['intake_requests', 'intake_history'] : []),
       ...preservedProfiles,
@@ -1109,6 +1130,10 @@ export class DatabaseAdminService {
 
     await this.db.transaction(
       async (client) => {
+        const roleCodes = ['marketing_lead', 'b2c_lead', 'sale_outsource', 'internal_affiliate', 'independent_affiliate', 'resident_affiliate'];
+        const newRoles = snapshot.schemaVersion < 41
+          ? (await client.query('SELECT * FROM roles WHERE code = ANY($1::text[])', [roleCodes])).rows
+          : [];
         const truncateTables = Array.from(new Set([
           ...tables,
           ...(snapshot.schemaVersion === 35 ? ['intake_history' as TableName] : []),
@@ -1131,6 +1156,10 @@ export class DatabaseAdminService {
             await insertRows(client, table, normalizedRooms);
           } else {
             await insertRows(client, table, rows);
+          }
+          if (table === 'roles' && newRoles.length) {
+            const supplied = new Set(rows.map(row => row.code));
+            await insertRows(client, table, newRoles.filter(row => !supplied.has(row.code)));
           }
         }
 

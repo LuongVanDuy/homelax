@@ -2403,4 +2403,39 @@ export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
         WHERE title ~* 'Tiny[[:space:]]*Houses?' OR excerpt ~* 'Tiny[[:space:]]*Houses?' OR content ~* 'Tiny[[:space:]]*Houses?';
     `,
   },
+  {
+    id: '20261125_054_lark_affiliate_permissions',
+    sql: `
+      INSERT INTO roles (id, code, name, allowed_screens, booking_scope, deal_scope) VALUES
+        ('lark_marketing_lead', 'marketing_lead', 'Marketing Lead', '["*"]'::jsonb, 'all', 'all'),
+        ('lark_b2c_lead', 'b2c_lead', 'Admin B2C Lead', '[]'::jsonb, 'none', 'none'),
+        ('lark_sale_outsource', 'sale_outsource', 'Sale outsource', '[]'::jsonb, 'none', 'none'),
+        ('lark_internal_affiliate', 'internal_affiliate', 'Nhân sự nội bộ', '[]'::jsonb, 'none', 'none'),
+        ('lark_independent_affiliate', 'independent_affiliate', 'CTV độc lập', '[]'::jsonb, 'none', 'none'),
+        ('lark_resident_affiliate', 'resident_affiliate', 'Cư dân', '[]'::jsonb, 'none', 'none')
+      ON CONFLICT (code) DO NOTHING;
+      UPDATE roles SET allowed_screens = allowed_screens - 'bookings', booking_scope = 'none',
+        booking_can_assign = false, booking_can_reassign = false, booking_can_transition = false,
+        booking_can_cancel = false, booking_can_reschedule = false
+        WHERE code = 'building_manager';
+      ALTER TABLE users ADD COLUMN IF NOT EXISTS b2c_manager_id TEXT;
+      CREATE INDEX IF NOT EXISTS users_b2c_manager_id ON users(b2c_manager_id);
+      ALTER TABLE room_units ADD COLUMN IF NOT EXISTS electric_rate_vnd INTEGER CHECK (electric_rate_vnd >= 0),
+        ADD COLUMN IF NOT EXISTS water_rate_vnd INTEGER CHECK (water_rate_vnd >= 0),
+        ADD COLUMN IF NOT EXISTS service_fee_vnd INTEGER CHECK (service_fee_vnd >= 0);
+      CREATE TABLE IF NOT EXISTS website_settings (id TEXT PRIMARY KEY, value TEXT NOT NULL);
+      INSERT INTO collaborators (id, user_id, name, phone, email, address, notes, archived_at)
+        SELECT 'ctv_user_' || id, id, name, COALESCE(phone, ''), email, '', '', NULL
+        FROM users WHERE role_code = 'building_manager'
+        ON CONFLICT (user_id) DO UPDATE SET archived_at = NULL;
+    `,
+  },
+  {
+    id: '20261125_055_affiliate_received_rent_commission',
+    sql: `
+      ALTER TABLE commission_ledger_entries
+        ADD COLUMN IF NOT EXISTS rent_received_vnd INTEGER CHECK (rent_received_vnd > 0),
+        ADD COLUMN IF NOT EXISTS rent_default_rate NUMERIC(7,4) CHECK (rent_default_rate BETWEEN 0 AND 100);
+    `,
+  },
 ];

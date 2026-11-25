@@ -47,7 +47,7 @@ export class BlogService {
       return await this.db.transaction(async client => {
         await client.query('SELECT pg_advisory_xact_lock(74120,1)');
         const {rows:[user]} = await client.query('SELECT role_code,status,name,email FROM users WHERE id=$1',[actor.id]);
-        if (!user || !['admin','superadmin'].includes(user.role_code) || !['hoạt động','active','approved','enabled'].includes(user.status.trim().toLowerCase())) {
+        if (!user || !['admin','superadmin','marketing_lead','building_manager'].includes(user.role_code) || !['hoạt động','active','approved','enabled'].includes(user.status.trim().toLowerCase())) {
           throw new ForbiddenException({error:'Bạn không có quyền quản lý Blog.'});
         }
         return action(client, async (entity,id,verb) => {

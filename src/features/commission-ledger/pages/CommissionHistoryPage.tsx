@@ -1,3 +1,4 @@
+import { isAffiliateRole } from '@tinyhouse/contracts';
 import { CmsFilterBar, CmsFilterField, CmsRowActions, CmsActionsCell, CmsPageHeader, CmsListCard, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
 import { CircleAlert, Eye, Users, Settings2, Calculator, Wallet, Check, BadgeCheck } from 'lucide-react';
 
@@ -8,7 +9,12 @@ import type { AppIdentity } from '../../auth/identityStore';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { useApproveCommissionAccountantMutation, useApproveCommissionAdminMutation, useCommissionHistoryQuery, useCommissionMonthlyStatementQuery, useMarkCommissionPaidMutation, useRequestCommissionWithdrawalMutation } from '../api';
-import { useCommissionCollaboratorsQuery } from '../../commission-config/api';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { commissionHistoryPageSchema } from '@tinyhouse/contracts';
+import { getIdentityScope } from '../../auth/identityStore';
+import { listQueryString } from '../../../lib/api/listQuery';
+import { ApiClient } from '../../../services/apiClient';
+import { commissionRecognition, exportCommissionCsv } from '../commissionExport';
 import { toast } from '../../../lib/toast';
 import { EmptyState } from '../../../components/ui/feedback/EmptyState';
 import { ErrorState } from '../../../components/ui/feedback/ErrorState';
@@ -141,6 +147,9 @@ function commissionState(item: CommissionHistoryItem) {
 }
 
 function calculationBreakdown(item: CommissionHistoryItem) {
+  if (item.rentReceivedVnd != null && item.ctvPercentageSnapshot !== null) {
+    return `${money(item.rentReceivedVnd)} tiền thuê thực thu × ${item.ctvPercentageSnapshot.toLocaleString('vi-VN')}%`;
+  }
   if (item.grossCommissionX === null) return '';
   const parts = [
     `X ${money(item.grossCommissionX)}`,
@@ -191,10 +200,14 @@ function CommissionActions({
     && item.paymentStatus === 'unpaid';
 
   if (item.reviewRequired) {
+    if (isAdmin && item.rentCommission && item.reviewReason === 'deal_cancelled'
+      && item.paymentStatus === 'unpaid' && !item.withdrawalRequestedAt) {
+      return <CmsRowActions actions={[{ id: 'retained-rent', label: 'Ghi tiền thuê giữ lại', icon: <Calculator />, onClick: () => onCalculate(item.id) }]} />;
+    }
     const a04Reason = item.reviewReason.includes('deal_cancelled')
       || item.reviewReason.includes('contract_deposit_completion_reversed');
     const canResolve = isAdmin
-      && a04Reason
+      && a04Reason && !item.rentCommission
       && item.paymentStatus === 'unpaid'
       && !item.withdrawalRequestedAt
       && Boolean(item.collaboratorId);
@@ -230,7 +243,7 @@ function CommissionActions({
     && item.status === 'eligible_pending_amount'
     && !item.reviewRequired
     && item.paymentStatus === 'unpaid'
-    && item.commissionAmount === null
+    && (item.commissionAmount === null || (item.commissionAmount === 0 && item.rentReceivedVnd != null))
     && item.collaboratorId) {
     return <CmsRowActions actions={[{id:'action-0',label:"Tính hoa hồng",icon:<Calculator />,onClick:() => onCalculate(item.id)}]} />;
   }
@@ -241,7 +254,10 @@ function CommissionActions({
 
   if (isAdmin && actionable) {
     if (!item.adminApprovedAt) {
-      return <CmsRowActions actions={[{id:'action-0',label:"Quản trị viên duyệt",icon:<Check />,onClick:() => onApproveAdmin(item.id),disabled:adminApprovalPending}]} />;
+      return <CmsRowActions actions={[
+        { id: 'action-0', label: 'Quản trị viên duyệt', icon: <Check />, onClick: () => onApproveAdmin(item.id), disabled: adminApprovalPending },
+        { id: 'edit-rent', label: 'Sửa tiền thuê hoặc tỷ lệ', icon: <Calculator />, hidden: item.rentReceivedVnd == null || !!item.accountantApprovedAt || !!item.withdrawalRequestedAt, onClick: () => onCalculate(item.id) },
+      ]} />;
     }
     if (!item.accountantApprovedAt) {
       return <Typography variant="caption" color="text.secondary">Chờ Kế toán duyệt</Typography>;
@@ -261,9 +277,9 @@ function CommissionActions({
     if (!item.adminApprovedAt) {
       return <Typography variant="caption" color="text.secondary">Chờ Quản trị viên duyệt</Typography>;
     }
-    return <Typography variant="caption" color="text.secondary">
-      {item.payoutDue ? 'Đã đủ duyệt · đến đợt' : `Đã đủ duyệt · đợt ${item.payoutCycleDate || '-'}`}
-    </Typography>;
+    return item.payoutDue
+      ? <CmsRowActions actions={[{ id: 'mark-paid', label: 'Xác nhận đã thanh toán', icon: <BadgeCheck />, onClick: () => onMarkPaid(item.id), disabled: paidPending }]} />
+      : <Typography variant="caption" color="text.secondary">Đợt thanh toán: {item.payoutCycleDate || '-'}</Typography>;
   }
 
   return <Typography variant="caption" color="text.secondary">Chưa có thao tác</Typography>;
@@ -341,7 +357,7 @@ function CommissionRows({
           </Typography>}
         </TableCell>
         <TableCell sx={{ minWidth: 190 }}>
-          <Chip size="small" label={state.label} color={state.color} variant="outlined" />
+          <Chip size="small" label={isAccountant ? commissionRecognition(item) : state.label} color={state.color} variant="outlined" />
           <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.5 }}>
             {state.description}
           </Typography>
@@ -398,7 +414,7 @@ function CommissionMobileRows(props: Parameters<typeof CommissionRows>[0]) {
             <Typography sx={{ fontWeight: 800 }}>{item.customerName || item.customerId}</Typography>
             <Typography variant="caption" color="text.secondary">{item.dealId}</Typography>
           </Box>
-          <Chip size="small" label={state.label} color={state.color} variant="outlined" />
+          <Chip size="small" label={isAccountant ? commissionRecognition(item) : state.label} color={state.color} variant="outlined" />
         </Stack>
         <Typography variant="body2" sx={{ mt: 1.25, fontWeight: 700 }}>
           {item.collaboratorNameSnapshot || 'Chưa có CTV'} · {item.collaboratorTypeNameSnapshot || 'Chưa phân loại'}
@@ -428,14 +444,18 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   const roleCode = String(currentUser?.roleCode || '').toLowerCase();
-  const isCtv = roleCode === 'ctv_sale';
-  const isAdmin = roleCode === 'admin' || roleCode === 'superadmin';
+  const isCtv = isAffiliateRole(roleCode);
+  const isAdmin = roleCode === 'admin' || roleCode === 'superadmin' || roleCode === 'marketing_lead';
   const isAccountant = roleCode === 'commission_accountant';
-  const collaboratorFilter = isAdmin ? searchParams.get('collaborator') || '' : '';
+  const collaboratorFilter = isAdmin || isAccountant ? searchParams.get('collaborator') || '' : '';
 
   const [view, setView] = useState<HistoryView>('actionRequired');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(0);
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [recognition, setRecognition] = useState<'' | 'pending' | 'recorded' | 'paid' | 'cancelled'>('');
+  const dateRangeValid = !fromDate || !toDate || fromDate <= toDate;
   const [pageSize, setPageSize] = useState(10);
   const [statementMonth, setStatementMonth] = useState(currentCommissionMonth);
   const [statementPage, setStatementPage] = useState(0);
@@ -445,7 +465,11 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
   const [paidConfirmId, setPaidConfirmId] = useState('');
   const debouncedSearch = useDebouncedValue(search, 350);
 
-  const collaboratorsQuery = useCommissionCollaboratorsQuery(isAdmin);
+  const collaboratorsQuery = useQuery({
+    queryKey: ['commission-participants', getIdentityScope(currentUser)],
+    enabled: isAdmin || isAccountant,
+    queryFn: async () => await ApiClient.get('/v2/commission-ledger/participants', { bypassCache: true }) as {id: string; name: string}[],
+  });
   const filteredCollaborator = (collaboratorsQuery.data || []).find((item) => item.id === collaboratorFilter);
 
   const workflow = view === 'all' || view === 'monthly' ? '' : view;
@@ -457,11 +481,26 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
     review: '' as const,
     workflow: workflow as '' | 'actionRequired' | 'unpaid' | 'paid',
     collaboratorId: collaboratorFilter,
+    fromDate: fromDate || undefined,
+    toDate: toDate || undefined,
+    recognition: recognition || undefined,
     sort: 'eligibleAt' as const,
     order: 'desc' as const,
-  }), [page, pageSize, debouncedSearch, workflow, collaboratorFilter]);
+  }), [page, pageSize, debouncedSearch, workflow, collaboratorFilter, fromDate, toDate, recognition]);
 
-  const historyQuery = useCommissionHistoryQuery(queryParams, view !== 'monthly');
+  const historyQuery = useCommissionHistoryQuery(queryParams, view !== 'monthly' && dateRangeValid);
+  const exportReport = useMutation({
+    mutationFn: async () => {
+      const filters = view === 'monthly'
+        ? { ...queryParams, search: '', workflow: '', recognition: undefined, fromDate: statementMonth + '-01',
+            toDate: new Date(Date.UTC(Number(statementMonth.slice(0, 4)), Number(statementMonth.slice(5)), 0)).toISOString().slice(0, 10) }
+        : { ...queryParams, search };
+      await exportCommissionCsv(async (page) => commissionHistoryPageSchema.parse(await ApiClient.get(
+        '/v2/commission-ledger/history' + listQueryString({ ...filters, page, pageSize: 100 }), { bypassCache: true },
+      )));
+    },
+    onError: () => toast.error('Không xuất được báo cáo. Vui lòng thử lại.'),
+  });
   const monthlyQuery = useCommissionMonthlyStatementQuery({
     month: statementMonth,
     collaboratorId: collaboratorFilter,
@@ -574,6 +613,27 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
             setPage(0);
           }}
         />}
+        {(isAdmin || isAccountant) && <CmsFilterField select label="Tài khoản" value={collaboratorFilter}
+          onChange={e => { setSearchParams(e.target.value ? { collaborator: e.target.value } : {}); setPage(0); setStatementPage(0); }}>
+          <MenuItem value="">Tất cả tài khoản</MenuItem>
+          {collaboratorFilter && !filteredCollaborator && <MenuItem value={collaboratorFilter}>{collaboratorFilter}</MenuItem>}
+          {(collaboratorsQuery.data ?? []).map(person => <MenuItem key={person.id} value={person.id}>{person.name}</MenuItem>)}
+        </CmsFilterField>}
+        {view !== 'monthly' && (isAccountant || isAdmin) && <>
+          <CmsFilterField type="date" label="Từ ngày" value={fromDate} onChange={e => { setFromDate(e.target.value); setPage(0); }} />
+          <CmsFilterField type="date" label="Đến ngày" value={toDate} error={!dateRangeValid} onChange={e => { setToDate(e.target.value); setPage(0); }} />
+          <CmsFilterField select label="Trạng thái ghi nhận" value={recognition} onChange={e => {
+            setRecognition(e.target.value as typeof recognition); setView('all'); setPage(0);
+          }}>
+            <MenuItem value="">Tất cả trạng thái</MenuItem>
+            <MenuItem value="pending">Chờ ghi nhận</MenuItem><MenuItem value="recorded">Đã ghi nhận</MenuItem>
+            <MenuItem value="paid">Đã thanh toán</MenuItem><MenuItem value="cancelled">Đã hủy</MenuItem>
+          </CmsFilterField>
+        </>}
+        {(isAdmin || isAccountant) && <Button onClick={() => exportReport.mutate()}
+          disabled={exportReport.isPending || (view === 'monthly' ? !statementMonth : !dateRangeValid)}>
+          {exportReport.isPending ? 'Đang xuất…' : 'Xuất CSV (Excel)'}
+        </Button>}
         <CmsFilterField
           select
           label="Nhóm hiển thị"
@@ -595,7 +655,7 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
 
       {view !== 'monthly' ? <>
 
-        {historyQuery.isError ? <Box sx={{ p: 2 }}>
+        {!dateRangeValid ? <Alert severity="warning">Ngày kết thúc phải từ ngày bắt đầu trở đi.</Alert> : historyQuery.isError ? <Box sx={{ p: 2 }}>
           <ErrorState title="Không tải được lịch sử hoa hồng" description="Vui lòng thử lại."
             action={<Button onClick={() => void historyQuery.refetch()}>Thử lại</Button>} />
         </Box> : historyQuery.isPending ? <LoadingState label="Đang tải dữ liệu hoa hồng…" minHeight={300} />

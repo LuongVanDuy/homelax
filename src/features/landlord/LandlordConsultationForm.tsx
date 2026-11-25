@@ -17,8 +17,7 @@ const emptyValues = (role: LandlordRole | ''): Values => ({
 function intakeNeed(values: Values) {
   return [
     `Vai trò: ${values.role ? landlordContact.roles[values.role] : ''}`,
-    // Service titles carry non-breaking spaces for display; store plain text.
-    values.issue && `Vấn đề cần hỗ trợ: ${values.issue.replace(/ /g, ' ')}`,
+    values.issue && `Vấn đề cần hỗ trợ: ${values.issue}`,
     `Khu vực: ${values.ward}`,
     `Loại hình: ${values.propertyType}`,
     values.rooms && `Số lượng phòng/căn: ${values.rooms}`,
@@ -89,6 +88,7 @@ export function LandlordConsultationForm({ role }: { role: LandlordRole | '' }) 
     <TextField select label="Vấn đề cần hỗ trợ" value={values.issue} onChange={event => set('issue')(event.target.value)} disabled={locked} sx={half}>
       <MenuItem value="">-- Chọn nhu cầu chính --</MenuItem>
       {landlordServiceGroups.items.map(item => <MenuItem key={item.title} value={item.title}>{item.title}</MenuItem>)}
+      <MenuItem value={landlordServiceGroups.allOption}>{landlordServiceGroups.allOption}</MenuItem>
     </TextField>
     <TextField label="Họ và tên" required placeholder="Nguyễn Văn A" autoComplete="name" value={values.name} onChange={event => set('name')(event.target.value)}
       error={Boolean(errors.name)} helperText={errors.name} disabled={locked} slotProps={{ htmlInput: { maxLength: 160 } }} sx={half} />

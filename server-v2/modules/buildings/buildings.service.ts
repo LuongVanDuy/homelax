@@ -941,7 +941,7 @@ export class BuildingsService {
 
   async remove(id: string, user: any) {
     if (
-      !['admin', 'superadmin'].includes(
+      !['admin', 'superadmin', 'marketing_lead'].includes(
         String(user?.roleCode || '').toLowerCase(),
       )
     ) {

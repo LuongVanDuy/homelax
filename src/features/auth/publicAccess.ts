@@ -1,3 +1,4 @@
+import { isAffiliateRole } from '@tinyhouse/contracts';
 import type { AppIdentity } from './identityStore.js';
 import { canAccessCms } from './adminAccess.js';
 import { legacyPublicTarget, policyPages, regionalSearchLinks } from '../../app/router/publicDestinations.js';
@@ -28,7 +29,7 @@ export function getPublicLoginUrl(returnTo: string) {
 export function getPublicLoginDestination(user: AppIdentity, search: string) {
   const params = new URLSearchParams(search);
   if (params.has('returnTo')) return getPublicReturnTo(params.get('returnTo')) || '/';
-  if (user?.roleCode === 'ctv_sale' && canAccessCms(user)) return '/cms/my-customers';
+  if (isAffiliateRole(user?.roleCode || '') && canAccessCms(user)) return '/cms/my-customers';
   const ref = params.get('ref');
   return ref ? `/?${new URLSearchParams({ ref })}` : '/';
 }

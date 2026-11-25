@@ -305,11 +305,21 @@ const roomAudienceSnapshotSchema = emailVerificationSnapshotSchema.extend({
   version: z.literal('3.38.0'), schemaVersion: z.literal(39),
 });
 
-const currentSnapshotSchema = roomAudienceSnapshotSchema.extend({
+const inventorySlugSnapshotSchema = roomAudienceSnapshotSchema.extend({
   version: z.literal('3.39.0'), schemaVersion: z.literal(40),
 });
 
+const larkRolesSnapshotSchema = inventorySlugSnapshotSchema.extend({
+  version: z.literal('3.40.0'), schemaVersion: z.literal(41),
+  data: inventorySlugSnapshotSchema.shape.data.extend({ website_settings: rawRowsSchema }),
+});
+
+const currentSnapshotSchema = larkRolesSnapshotSchema.extend({
+  version: z.literal('3.41.0'), schemaVersion: z.literal(42),
+});
+
 export const databaseSnapshotSchema = z.discriminatedUnion('schemaVersion', [
+  inventorySlugSnapshotSchema,
   roomAudienceSnapshotSchema,
   emailVerificationSnapshotSchema,
   blogSnapshotSchema,
@@ -349,6 +359,7 @@ export const databaseSnapshotSchema = z.discriminatedUnion('schemaVersion', [
   roomTypeCatalogSnapshotSchema,
   selfBookingSnapshotSchema,
   customerAccountSnapshotSchema,
+  larkRolesSnapshotSchema,
   currentSnapshotSchema,
 ]);
 

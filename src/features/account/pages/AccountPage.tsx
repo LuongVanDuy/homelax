@@ -4,7 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { Alert, Avatar, Box, Button, Divider, LinearProgress, Paper, Stack, Tab, Tabs, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { ArrowLeft, KeyRound, LockKeyhole, Pencil, Settings2, ShieldCheck, UserRound, UsersRound } from 'lucide-react';
 import { Link as RouterLink, useNavigate } from 'react-router';
-import { CMS_ROLE_SCREENS, type AccountDetail, type UserStatus } from '@tinyhouse/contracts';
+import { CMS_ROLE_SCREENS, isAffiliateOnlyRole, isAffiliateRole, type AccountDetail, type UserStatus } from '@tinyhouse/contracts';
 import type { AppIdentity } from '../../auth/identityStore';
 import { isCmsAdministrator } from '../../cms/navigation';
 import { useRolesQuery } from '../../roles/api/role.queries';
@@ -49,10 +49,10 @@ function AccessPanel({ data }: { data: AccountDetail }) {
   const p = data.permissions;
   const role = data.user.roleCode;
   const labels = new Map<string, string>(CMS_ROLE_SCREENS.map(item => [item.code, item.label]));
-  const screens = role === 'ctv_sale'
+  const screens = isAffiliateOnlyRole(role)
     ? ['Khách của tôi', 'Tạo ảnh bán phòng', 'Lịch sử hoa hồng']
     : role === 'commission_accountant'
-      ? ['Lịch sử hoa hồng · duyệt phần Kế toán']
+      ? ['Lịch sử hoa hồng · duyệt và xác nhận thanh toán']
       : p.allowedScreens.map(code => code === '*' ? 'Toàn quyền quản trị' : labels.get(code) || code);
   const actions = [
     [p.bookingCanAssign, 'Phân lịch'], [p.bookingCanReassign, 'Phân lại lịch'],
@@ -230,7 +230,7 @@ export function AccountPage({ currentUser, userId }: { currentUser: AppIdentity;
       {activity.data && <Pagination page={activityPage} total={activity.data.pagination.total} onPage={setActivityPage} />}
     </Panel>}
 
-    {!userId && user.roleCode === 'ctv_sale' && <Panel title="Không gian làm việc CTV">
+    {!userId && isAffiliateRole(user.roleCode) && <Panel title="Không gian làm việc CTV">
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
         <Button component={RouterLink} to="/cms/my-customers" startIcon={<UsersRound size={17} />}>Khách của tôi</Button>
         <Button component={RouterLink} to="/cms/commission-history" startIcon={<ShieldCheck size={17} />}>Lịch sử hoa hồng</Button>

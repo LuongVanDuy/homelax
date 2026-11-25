@@ -1,33 +1,43 @@
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
-import { bindIdentityQueryCache } from '../features/auth/identityStore';
+import { IdentityStore } from '../features/auth/identityStore';
 
-const PREFIX = 'homelax:cms-filter:';
+const accountPrefix = (id: string) => `homelax:cms-filters:v2:${encodeURIComponent(id)}:`;
 
-function clearCmsFilters() {
+function clearCmsFilters(prefix: string) {
   try {
-    for (const key of Object.keys(sessionStorage)) if (key.startsWith(PREFIX)) sessionStorage.removeItem(key);
+    for (const key of Object.keys(sessionStorage)) if (key.startsWith(prefix)) sessionStorage.removeItem(key);
   } catch { /* Storage unavailable: nothing was persisted. */ }
 }
 
-// A different account (or logout) must not inherit the previous account's list filters.
-if (typeof window !== 'undefined') bindIdentityQueryCache({ clear: clearCmsFilters });
+if (typeof window !== 'undefined') {
+  // Older keys have no account ID, so they cannot be restored safely.
+  clearCmsFilters('homelax:cms-filter:');
+  let accountId = IdentityStore.get()?.id;
+  const unsubscribe = IdentityStore.subscribe(identity => {
+    const nextAccountId = identity?.id;
+    if (accountId && accountId !== nextAccountId) clearCmsFilters(accountPrefix(accountId));
+    accountId = nextAccountId;
+  });
+  if (import.meta.hot) import.meta.hot.dispose(unsubscribe);
+}
 
 /**
- * useState that survives leaving and returning to a CMS list within the same browser tab
- * (Feedback 3: building / room search was reset after switching screens). Values live in
- * sessionStorage only, are cleared when the signed-in account changes, and fall back to
- * plain in-memory state when storage is blocked.
+ * CMS list state for the current account and browser tab. The list is keyed by account ID
+ * in CMSLayout, so changing accounts also resets the mounted component's in-memory state.
  */
 export function useSessionState<T>(key: string, initial: T): [T, Dispatch<SetStateAction<T>>] {
-  const storageKey = PREFIX + key;
+  const accountId = IdentityStore.get()?.id;
+  const storageKey = accountId ? accountPrefix(accountId) + key : null;
   const [value, setValue] = useState<T>(() => {
+    if (!storageKey) return initial;
     try {
       const raw = sessionStorage.getItem(storageKey);
       return raw === null ? initial : JSON.parse(raw) as T;
     } catch { return initial; }
   });
   useEffect(() => {
+    if (!storageKey || IdentityStore.get()?.id !== accountId) return;
     try { sessionStorage.setItem(storageKey, JSON.stringify(value)); } catch { /* Keep in-memory state only. */ }
-  }, [storageKey, value]);
+  }, [accountId, storageKey, value]);
   return [value, setValue];
 }

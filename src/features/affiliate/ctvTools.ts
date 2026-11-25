@@ -1,3 +1,4 @@
+import { isAffiliateRole } from '@tinyhouse/contracts';
 import type { AppIdentity } from '../auth/identityStore';
 import { canAccessCms } from '../auth/adminAccess';
 
@@ -9,7 +10,7 @@ export const ctvToolPaths = {
 
 /** Navigation only. CMS guards and server self-scope remain authoritative. */
 export function canUseCtvTools(user: AppIdentity) {
-  return user?.roleCode === 'ctv_sale' && canAccessCms(user);
+  return isAffiliateRole(user?.roleCode || '') && canAccessCms(user);
 }
 
 export function salesImageHref(buildingId: string, roomId?: string, unitId?: string) {

@@ -263,6 +263,7 @@ export function isPrivilegedBuildingRole(roleCode: string) {
   return [
     'admin',
     'superadmin',
+    'marketing_lead',
     'manager',
     'building_manager',
   ].includes(String(roleCode || '').toLowerCase());

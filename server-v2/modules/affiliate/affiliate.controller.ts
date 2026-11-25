@@ -1,3 +1,4 @@
+import { AFFILIATE_ROLE_CODES } from '@tinyhouse/contracts';
 import { Controller, Get, Query } from '@nestjs/common';
 import {
   ApiBearerAuth,
@@ -28,7 +29,7 @@ export class AffiliateController {
   constructor(private readonly affiliate: AffiliateService) {}
 
   @Get('me')
-  @Roles('ctv_sale')
+  @Roles(...AFFILIATE_ROLE_CODES)
   @ApiOperation({ summary: 'Get the stable affiliate token for the authenticated CTV profile' })
   @ApiZodOk(affiliateReferralSchema, 'Current CTV affiliate referral')
   mine(@CurrentUser() actor: AppIdentity) {
@@ -36,7 +37,7 @@ export class AffiliateController {
   }
 
   @Get('me/customers')
-  @Roles('ctv_sale')
+  @Roles(...AFFILIATE_ROLE_CODES)
   @ApiOperation({
     summary: 'U07.6 strict-self CTV customer journey, deal and commission read model',
   })

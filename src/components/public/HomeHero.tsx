@@ -111,10 +111,10 @@ export function HomeHero({
                 }}
               >
                 <Box component="span" sx={{ display: "block" }}>
-                  Quản gia vận hành
-                </Box>
+                  QUẢN GIA VẬN HÀNH PHÒNG TRỌ/CCMN
+                </Box>{" "}
                 <Box component="span" sx={{ display: "block" }}>
-                  phòng trọ/CCMN
+                  TIÊN PHONG TẠI VIỆT NAM
                 </Box>
               </Typography>
               <Typography sx={{ mt: 1.5, fontSize: { xs: '1.0625rem', sm: '1.25rem' }, fontWeight: 600, color: design.accent }}>

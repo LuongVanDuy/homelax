@@ -91,7 +91,7 @@ Số lượng chi tiết nằm trong `database/manifest.json`. Đây là dữ li
 
 Chỉnh `.env` trên máy chạy, không commit file này:
 
-- Email: `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASS`, `EMAIL_FROM`. Email thông báo form cố định trong code, không cấu hình qua env: form trang CTV (đăng ký/tư vấn CTV) gửi về `b2c.homelax@gmail.com`; các form còn lại (tư vấn Trang chủ, Liên hệ, Chủ nhà, đặt lịch xem) gửi về `mkt@homelax.vn`. Chức năng quên mật khẩu/xác thực email cần SMTP thật và `PUBLIC_APP_URL` đúng.
+- Cấu hình SMTP dùng `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASS` và `EMAIL_FROM`. Mã nguồn định tuyến thông báo đăng ký và tư vấn CTV đến `B2c@homelax.vn`. Thông báo tư vấn Trang chủ, Liên hệ, Chủ nhà và đặt lịch xem đi đến `mkt@homelax.vn`. Chức năng quên mật khẩu và xác thực email cần SMTP thật và `PUBLIC_APP_URL` đúng.
 - Tìm địa chỉ dùng Nominatim: người dùng bấm tìm mới gửi; ứng dụng cache và giới hạn tổng khoảng một lượt/giây qua DB. Đặt `GEOCODING_USER_AGENT` có thông tin liên hệ của bản triển khai, hoặc `GEOCODING_SEARCH_URL` khi dùng máy chủ khác.
 - `WEB_PORT` đổi cổng website; `POSTGRES_PORT` đổi cổng DB trên host. Nếu đổi thông tin DB, sửa đồng bộ `DATABASE_URL` cho Node chạy ngoài Docker. Mật khẩu do setup sinh chỉ có ký tự hex, an toàn khi ghép URL.
 - Trên VPS: đặt reverse proxy HTTPS phía trước `127.0.0.1:8080`, đổi `PUBLIC_APP_URL=https://ten-mien-cua-ban`, đặt `AUTH_COOKIE_SECURE=true` rồi recreate API. Không mở thẳng PostgreSQL ra Internet. Mặc định `AUTH_COOKIE_SECURE=false` dành cho thử localhost HTTP.
@@ -114,6 +114,17 @@ Giữ dump và ảnh ở nơi riêng, không đưa lên GitHub. Khôi phục và
 
 ## Change Log
 
+- 2026-11-25: Giữ từ khóa và bộ lọc CMS khi quay lại tab Tòa nhà hoặc Phòng, kể cả sau khi làm mới phiên của cùng tài khoản.
+- 2026-11-25: Cập nhật trang Chủ nhà theo bảng feedback, gồm ảnh banner, dải khách hàng, bố cục đánh giá và nội dung sáu nhóm dịch vụ dùng chung với form tư vấn.
+- 2026-11-25: Đổi tiêu đề banner Trang chủ thành “QUẢN GIA VẬN HÀNH PHÒNG TRỌ/CCMN” và “TIÊN PHONG TẠI VIỆT NAM”.
+- 2026-11-25: Tính hoa hồng bốn nhóm affiliate theo tiền thuê thực thu, cho đặt tỷ lệ riêng từng giao dịch và để trống kỳ 6 tháng chưa có chính sách.
+
+- 2026-11-25: Cân bố cục Cam kết, mở trực tiếp trang Hợp tác Chủ nhà, cập nhật heading và FAQ CTV ngày 1 và 15. Tạo ảnh giữ lựa chọn nhiều loại phòng và căn lại các cột khi xuất PNG.
+- 2026-11-25: Ghim giá trên bản đồ Tìm phòng có liên kết mở từng căn trống. Khôi phục popup tư vấn Trang chủ và thêm nút tư vấn ở chế độ Bản đồ/Chia đôi. Cập nhật ở local.
+- 2026-11-25: Đổi email nhận thông báo của hai form CTV sang `B2c@homelax.vn` ở local.
+- 2026-11-25: Khối báo chí Trang chủ thay bài mẫu VietNamNet bằng bài VTV về vận hành phòng trọ và chung cư mini. Cập nhật tiêu đề, ảnh và liên kết ở local.
+- Đối chiếu Lark 25/11: bổ sung vai trò Marketing Lead, B2C Lead và bốn nhóm affiliate, quản lý đội ngũ B2C, banner Trang chủ, tra tỷ lệ và chi phí theo phòng, cùng đối soát và xác nhận thanh toán cho Kế toán. Số tiền báo theo phòng chờ cơ sở tính.
+- 2026-11-23: Đã push `a435cb9` và deploy release `20261123-1` lên homelax.vn. Áp dụng migration 53 cho nội dung/chuyên mục tin tức và cập nhật hồ sơ năng lực. Build, TypeScript, restore thử và HTTPS/API đạt.
 - 2026-11-23: Khung Hồ sơ năng lực ở Trang chủ chuyển sang file thật của Homelax ("HSNL Homelax 2111.pdf" trên Google Drive), thay file mẫu. Mới code ở local, chưa deploy.
 - 2026-11-23: Thêm migration 53 cho trang Tin tức: đổi tên chuyên mục thành Cẩm nang thuê nhà / Góc nhìn chủ nhà & chủ thầu / Tin tức Homelax / Tuyển dụng, thay "Tiny Houses" bằng "Homelax" trong bài viết (giữ slug và tên pháp nhân). Chưa áp lên DB local/VPS.
 - 2026-11-21: Đã push các sửa đổi đến `173efe9` và deploy release `20261121-1` lên homelax.vn. Build, TypeScript, 13 kiểm tra mục tiêu, restore thử và API production đạt. Form CTV gửi thông báo về `b2c.homelax@gmail.com`.

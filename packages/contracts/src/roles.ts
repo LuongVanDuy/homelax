@@ -11,8 +11,13 @@ export const CMS_ROLE_SCREENS = [
   { code: 'auditlog', label: 'Nhật ký hoạt động', description: 'Tra cứu lịch sử thao tác hệ thống.' },
 ] as const;
 
-export const ROLE_SYSTEM_CODES = ['admin', 'superadmin'] as const;
-export const ROLE_FIXED_AUTHORITY_CODES = ['ctv_sale', 'commission_accountant', 'customer'] as const;
+export const ROLE_SYSTEM_CODES = ['admin', 'superadmin', 'marketing_lead'] as const;
+export const AFFILIATE_ONLY_ROLE_CODES = ['ctv_sale', 'sale_outsource', 'internal_affiliate', 'independent_affiliate', 'resident_affiliate'] as const;
+export const AFFILIATE_ROLE_CODES = [...AFFILIATE_ONLY_ROLE_CODES, 'building_manager'] as const;
+export const B2C_MANAGEMENT_ROLE_CODES = ['b2c_lead', 'b2c_admin'] as const;
+export const isAffiliateOnlyRole = (code: string) => AFFILIATE_ONLY_ROLE_CODES.some(value => value === code);
+export const isAffiliateRole = (code: string) => AFFILIATE_ROLE_CODES.some(value => value === code);
+export const ROLE_FIXED_AUTHORITY_CODES = [...AFFILIATE_ONLY_ROLE_CODES, 'commission_accountant', 'customer'] as const;
 /** Only configurable CMS roles can be stacked onto an account as extra roles. */
 export function isCombinableRoleCode(code: string) {
   return ![...ROLE_SYSTEM_CODES, ...ROLE_FIXED_AUTHORITY_CODES, 'unassigned'].includes(code as never);
@@ -24,7 +29,7 @@ export const dealScopeSchema = z.enum(DEAL_SCOPES);
 // Existing backend authority codes, canonical booking roles and the identity's unassigned sentinel.
 export const ROLE_RESERVED_CODES = [
   ...ROLE_SYSTEM_CODES,
-  'b2c_admin', 'sale', 'manager', 'building_manager',
+  ...B2C_MANAGEMENT_ROLE_CODES, 'sale', 'manager', 'building_manager',
   ...ROLE_FIXED_AUTHORITY_CODES,
   'unassigned',
 ] as const;

@@ -4,9 +4,15 @@ import {
   COMMISSION_HISTORY_BOUNDARY,
   COMMISSION_LEDGER_BOUNDARY,
   COMMISSION_PAYOUT_BOUNDARY,
+  AFFILIATE_SIX_MONTH_SETTING,
+  affiliateRentRate,
+  commissionFromReceivedRent,
+  parseAffiliateSixMonthRates,
+  ROOM_QUOTE_GROUPS,
   commissionPayoutCycleDateForReadyAt,
   commissionVietnamDate,
   type CommissionCalculationRequest,
+  type CommissionReceivedRentRequest,
   type CommissionExceptionResolutionRequest,
   type CommissionHistoryQuery,
   type CommissionMonthlyStatementQuery,
@@ -111,7 +117,7 @@ function dateOnly(value: unknown) {
   return null;
 }
 
-function mapLedger(row: Record<string, any>) {
+function mapLedger(row: Record<string, any>, personal = false) {
   const paymentStatus = String(row.payment_status || 'unpaid') as CommissionPaymentStatus;
   const adminApprovedAt = iso(row.admin_approved_at);
   const accountantApprovedAt = iso(row.accountant_approved_at);
@@ -135,37 +141,40 @@ function mapLedger(row: Record<string, any>) {
     sourceTypeSnapshot: String(row.source_type_snapshot || ''),
     sourceChannelSnapshot: String(row.source_channel_snapshot || ''),
     sourceRecordedAtSnapshot: iso(row.source_recorded_at_snapshot),
-    grossCommissionX: row.gross_commission_x === null || row.gross_commission_x === undefined ? null : Number(row.gross_commission_x),
-    taxRateSnapshot: row.tax_rate_snapshot === null || row.tax_rate_snapshot === undefined ? null : Number(row.tax_rate_snapshot),
-    taxAmount: row.tax_amount === null || row.tax_amount === undefined ? null : Number(row.tax_amount),
-    allocationPool: row.allocation_pool === null || row.allocation_pool === undefined ? null : Number(row.allocation_pool),
-    allocationSnapshot: mapAllocationSnapshot(row.allocation_snapshot),
+    grossCommissionX: personal ? null : row.gross_commission_x === null || row.gross_commission_x === undefined ? null : Number(row.gross_commission_x),
+    taxRateSnapshot: personal ? null : row.tax_rate_snapshot === null || row.tax_rate_snapshot === undefined ? null : Number(row.tax_rate_snapshot),
+    taxAmount: personal ? null : row.tax_amount === null || row.tax_amount === undefined ? null : Number(row.tax_amount),
+    allocationPool: personal ? null : row.allocation_pool === null || row.allocation_pool === undefined ? null : Number(row.allocation_pool),
+    allocationSnapshot: mapAllocationSnapshot(row.allocation_snapshot).filter(item => !personal || item.isCtv),
     ctvAllocationTargetId: row.ctv_allocation_target_id ? String(row.ctv_allocation_target_id) : null,
     ctvAllocationTargetNameSnapshot: String(row.ctv_allocation_target_name_snapshot || ''),
     ctvPercentageSnapshot: row.ctv_percentage_snapshot === null || row.ctv_percentage_snapshot === undefined ? null : Number(row.ctv_percentage_snapshot),
     ctvBaseAmount: row.ctv_base_amount === null || row.ctv_base_amount === undefined ? null : Number(row.ctv_base_amount),
     ctvBonusAmount: row.ctv_bonus_amount === null || row.ctv_bonus_amount === undefined ? null : Number(row.ctv_bonus_amount),
     commissionAmount: row.commission_amount === null || row.commission_amount === undefined ? null : Number(row.commission_amount),
+    rentReceivedVnd: row.rent_received_vnd == null ? null : Number(row.rent_received_vnd),
+    rentContractMonths: row.rent_received_vnd == null ? null : Number(row.selected_contract_months),
+    rentDefaultPercent: row.rent_default_rate == null ? null : Number(row.rent_default_rate),
     calculatedAt: iso(row.calculated_at),
-    calculatedByUserId: row.calculated_by_user_id ? String(row.calculated_by_user_id) : null,
-    exceptionResolutionCount: Number(row.exception_resolution_count || 0),
-    exceptionResolutionReason: String(row.exception_resolution_reason || ''),
+    calculatedByUserId: personal ? null : row.calculated_by_user_id ? String(row.calculated_by_user_id) : null,
+    exceptionResolutionCount: personal ? 0 : Number(row.exception_resolution_count || 0),
+    exceptionResolutionReason: personal ? '' : String(row.exception_resolution_reason || ''),
     exceptionAllocationSource: (
-      row.exception_allocation_source === 'previous_snapshot'
+      personal ? '' : row.exception_allocation_source === 'previous_snapshot'
         ? 'previous_snapshot'
         : row.exception_allocation_source === 'current_config'
           ? 'current_config'
           : ''
     ) as '' | 'previous_snapshot' | 'current_config',
-    exceptionResolvedAt: iso(row.exception_resolved_at),
-    exceptionResolvedByUserId: row.exception_resolved_by_user_id ? String(row.exception_resolved_by_user_id) : null,
-    exceptionResolutionHistory: mapExceptionHistory(row.exception_resolution_history),
+    exceptionResolvedAt: personal ? null : iso(row.exception_resolved_at),
+    exceptionResolvedByUserId: personal ? null : row.exception_resolved_by_user_id ? String(row.exception_resolved_by_user_id) : null,
+    exceptionResolutionHistory: personal ? [] : mapExceptionHistory(row.exception_resolution_history),
     status: String(row.status || 'blocked_no_collaborator') as CommissionLedgerStatus,
     paymentStatus,
     adminApprovedAt,
-    adminApprovedByUserId: row.admin_approved_by_user_id ? String(row.admin_approved_by_user_id) : null,
+    adminApprovedByUserId: personal ? null : row.admin_approved_by_user_id ? String(row.admin_approved_by_user_id) : null,
     accountantApprovedAt,
-    accountantApprovedByUserId: row.accountant_approved_by_user_id ? String(row.accountant_approved_by_user_id) : null,
+    accountantApprovedByUserId: personal ? null : row.accountant_approved_by_user_id ? String(row.accountant_approved_by_user_id) : null,
     dualApprovalComplete,
     payoutReadyAt: iso(row.payout_ready_at),
     payoutCycleDate,
@@ -173,7 +182,7 @@ function mapLedger(row: Record<string, any>) {
     withdrawalRequestedAt: iso(row.withdrawal_requested_at),
     withdrawalRequestedByUserId: row.withdrawal_requested_by_user_id ? String(row.withdrawal_requested_by_user_id) : null,
     paidAt: iso(row.paid_at),
-    paidByUserId: row.paid_by_user_id ? String(row.paid_by_user_id) : null,
+    paidByUserId: personal ? null : row.paid_by_user_id ? String(row.paid_by_user_id) : null,
     reviewRequired: Boolean(row.review_required),
     reviewReason: String(row.review_reason || ''),
     eligibleAt: iso(row.eligible_at) || new Date(0).toISOString(),
@@ -182,14 +191,29 @@ function mapLedger(row: Record<string, any>) {
   };
 }
 
-function mapHistory(row: Record<string, any>) {
+const rentGroup = (code: string | null | undefined) => code && Object.hasOwn(ROOM_QUOTE_GROUPS, code)
+  ? ROOM_QUOTE_GROUPS[code as keyof typeof ROOM_QUOTE_GROUPS] : null;
+
+function rentPolicy(row: Record<string, any>) {
+  const months = Number(row.rent_received_vnd != null ? row.selected_contract_months : row.contract_months ?? 12);
+  if (row.rent_received_vnd != null) return { months, defaultPercent: Number(row.rent_default_rate) };
+  if (row.commission_amount != null || !rentGroup(row.collaborator_role_code)) return null;
+  return { months, defaultPercent: affiliateRentRate(row.collaborator_role_code, months, parseAffiliateSixMonthRates(row.six_month_rates)) };
+}
+
+const rentPolicyJoins = `LEFT JOIN collaborators lc ON lc.id = l.collaborator_id
+  LEFT JOIN users affiliate_user ON affiliate_user.id = lc.user_id
+  LEFT JOIN website_settings rate_setting ON rate_setting.id = '${AFFILIATE_SIX_MONTH_SETTING}'`;
+
+function mapHistory(row: Record<string, any>, personal: boolean) {
   return {
-    ...mapLedger(row),
+    ...mapLedger(row, personal),
     customerName: String(row.customer_name || ''),
     buildingCode: String(row.building_code || ''),
     buildingName: String(row.building_name || ''),
     roomTypeName: String(row.room_type_name || ''),
     dealLifecycleStatus: row.deal_lifecycle_status === 'cancelled' ? 'cancelled' as const : 'active' as const,
+    rentCommission: rentPolicy(row),
   };
 }
 
@@ -223,7 +247,7 @@ export class CommissionLedgerService {
 
   private async collaboratorScope(identity: AppIdentity) {
     const role = String(identity.roleCode || '').toLowerCase();
-    if (role === 'admin' || role === 'superadmin' || role === 'commission_accountant') {
+    if (role === 'admin' || role === 'superadmin' || role === 'marketing_lead' || role === 'commission_accountant') {
       return { mode: 'all' as const, collaboratorId: '' };
     }
     const result = await this.db.query<{ id: string } & QueryResultRow>(
@@ -262,11 +286,20 @@ export class CommissionLedgerService {
       LEFT JOIN room_units unit ON unit.id = l.room_unit_id
       LEFT JOIN rooms room ON room.id = unit.room_type_id
       LEFT JOIN buildings building ON building.id = unit.building_id
+      ${rentPolicyJoins}
     `;
     const where = `
       WHERE ($1 = 'all' OR l.collaborator_id = $2)
         AND ($3 = '' OR l.collaborator_id = $3)
         AND ($4 = '' OR l.status = $4)
+        AND ($9::date IS NULL OR l.eligible_at >= ($9::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'))
+        AND ($10::date IS NULL OR l.eligible_at < (($10::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'))
+        AND ($11::text IS NULL OR $11 = CASE
+          WHEN l.payment_status = 'paid' THEN 'paid'
+          WHEN d.lifecycle_status = 'cancelled' AND l.rent_received_vnd IS NULL THEN 'cancelled'
+          WHEN l.commission_amount IS NULL OR l.review_required THEN 'pending'
+          ELSE 'recorded'
+        END)
         AND (
           $5 = ''
           OR ($5 = 'required' AND l.review_required = TRUE)
@@ -323,6 +356,9 @@ export class CommissionLedgerService {
       search,
       pattern,
       query.workflow,
+      query.fromDate ?? null,
+      query.toDate ?? null,
+      query.recognition ?? null,
     ];
     const [rows, count] = await Promise.all([
       this.db.query(
@@ -332,11 +368,12 @@ export class CommissionLedgerService {
             COALESCE(building.code, '') AS building_code,
             COALESCE(building.name, '') AS building_name,
             COALESCE(room.type, '') AS room_type_name,
-            d.lifecycle_status AS deal_lifecycle_status
+            d.lifecycle_status AS deal_lifecycle_status, d.contract_months, affiliate_user.role_code AS collaborator_role_code,
+            rate_setting.value AS six_month_rates
           ${joins}
           ${where}
           ORDER BY ${sortColumn} ${order}, l.id DESC
-          LIMIT $9 OFFSET $10
+          LIMIT $12 OFFSET $13
         `,
         [...params, query.pageSize, pageOffset(query.page, query.pageSize)],
       ),
@@ -346,7 +383,7 @@ export class CommissionLedgerService {
       ),
     ]);
     return pageResult(
-      rows.rows.map(mapHistory),
+      rows.rows.map(row => mapHistory(row, scope.mode === 'self')),
       query.page,
       query.pageSize,
       Number(count.rows[0]?.count || 0),
@@ -382,6 +419,7 @@ export class CommissionLedgerService {
       LEFT JOIN room_units unit ON unit.id = l.room_unit_id
       LEFT JOIN rooms room ON room.id = unit.room_type_id
       LEFT JOIN buildings building ON building.id = unit.building_id
+      ${rentPolicyJoins}
     `;
     const requestedCollaboratorId = scope.mode === 'all' ? query.collaboratorId : scope.collaboratorId;
     const where = `
@@ -405,7 +443,8 @@ export class CommissionLedgerService {
             COALESCE(building.code, '') AS building_code,
             COALESCE(building.name, '') AS building_name,
             COALESCE(room.type, '') AS room_type_name,
-            d.lifecycle_status AS deal_lifecycle_status
+            d.lifecycle_status AS deal_lifecycle_status, d.contract_months, affiliate_user.role_code AS collaborator_role_code,
+            rate_setting.value AS six_month_rates
           ${joins}
           ${where}
           ORDER BY l.eligible_at DESC, l.id DESC
@@ -455,7 +494,7 @@ export class CommissionLedgerService {
         unpaidCount: Number(aggregate?.unpaid_count || 0),
         withdrawalRequestedCount: Number(aggregate?.withdrawal_requested_count || 0),
       },
-      ...pageResult(rows.rows.map(mapHistory), query.page, query.pageSize, total),
+      ...pageResult(rows.rows.map(row => mapHistory(row, scope.mode === 'self')), query.page, query.pageSize, total),
     };
   }
 
@@ -474,11 +513,15 @@ export class CommissionLedgerService {
   ) {
     return this.db.transaction(async (client) => {
       const current = await client.query(
-        `SELECT * FROM commission_ledger_entries WHERE id = $1 FOR UPDATE`,
+        `SELECT l.*, affiliate_user.role_code AS collaborator_role_code FROM commission_ledger_entries l
+         ${rentPolicyJoins} WHERE l.id = $1 FOR UPDATE OF l`,
         [ledgerId],
       );
       const row = current.rows[0];
       if (!row) throw new NotFoundException({ error: 'Không tìm thấy khoản hoa hồng.' });
+      if (row.rent_received_vnd != null || (row.commission_amount == null && rentGroup(row.collaborator_role_code))) {
+        throw new ConflictException({ error: 'Hãy tính khoản này theo tiền thuê đã thực thu.' });
+      }
       if (row.payment_status === 'paid') {
         throw new ConflictException({ error: 'Khoản hoa hồng đã thanh toán không thể tính lại ở A03.' });
       }
@@ -587,6 +630,49 @@ export class CommissionLedgerService {
     });
   }
 
+  async recordReceivedRent(actor: AppIdentity, ledgerId: string, data: CommissionReceivedRentRequest) {
+    return this.db.transaction(async client => {
+      // Deal writes acquire the Deal lock before touching the commission ledger.
+      await client.query(`SELECT id FROM deals
+        WHERE id = (SELECT deal_id FROM commission_ledger_entries WHERE id = $1) FOR UPDATE`, [ledgerId]);
+      const { rows: [row] } = await client.query(`
+        SELECT l.*, d.contract_months, d.lifecycle_status, d.contract_signed_at, d.deposit_required_amount,
+          d.deposit_paid_amount, affiliate_user.role_code AS collaborator_role_code, rate_setting.value AS six_month_rates
+        FROM commission_ledger_entries l JOIN deals d ON d.id = l.deal_id
+        ${rentPolicyJoins} WHERE l.id = $1 FOR UPDATE OF l`, [ledgerId]);
+      if (!row) throw new NotFoundException({ error: 'Không tìm thấy khoản hoa hồng.' });
+      const allowedCancelReview = row.lifecycle_status === 'cancelled' && row.review_reason === 'deal_cancelled';
+      if (row.payment_status === 'paid' || row.withdrawal_requested_at || row.admin_approved_at || row.accountant_approved_at
+        || (row.review_required && !allowedCancelReview)) {
+        throw new ConflictException({ error: 'Khoản hoa hồng đã khóa hoặc đang chờ rà soát.' });
+      }
+      if (!row.contract_signed_at || !(Number(row.deposit_required_amount) > 0)
+        || Number(row.deposit_paid_amount) < Number(row.deposit_required_amount)) {
+        throw new ConflictException({ error: 'Giao dịch cần ký hợp đồng và đóng đủ cọc trước khi tính hoa hồng.' });
+      }
+      const policy = rentPolicy(row);
+      if (!policy) throw new ConflictException({ error: 'Giao dịch này không thuộc khoản hoa hồng theo tiền thuê thực thu.' });
+      if (policy.defaultPercent === null) {
+        throw new ConflictException({ error: `Hợp đồng ${policy.months} tháng chưa có tỷ lệ hoa hồng cho nhóm này.` });
+      }
+      if (data.expectedDefaultPercent !== undefined && policy.defaultPercent !== data.expectedDefaultPercent) {
+        throw new ConflictException({ error: 'Tỷ lệ mặc định vừa thay đổi. Vui lòng tải lại khoản hoa hồng.' });
+      }
+      const percent = data.overridePercent ?? policy.defaultPercent;
+      const amount = commissionFromReceivedRent(data.rentReceivedVnd, percent);
+      const groupName = row.rent_received_vnd != null ? row.ctv_allocation_target_name_snapshot : rentGroup(row.collaborator_role_code)?.label;
+      const { rows: [saved] } = await client.query(`
+        UPDATE commission_ledger_entries SET
+          rent_received_vnd = $2, selected_contract_months = $3, rent_default_rate = $4,
+          ctv_percentage_snapshot = $5, ctv_base_amount = $6, commission_amount = $6,
+          ctv_allocation_target_name_snapshot = $7, calculated_by_user_id = $8, calculated_at = NOW(),
+          status = 'eligible_pending_amount', review_required = FALSE, review_reason = '', updated_at = NOW()
+        WHERE id = $1 RETURNING *`,
+      [ledgerId, data.rentReceivedVnd, policy.months, policy.defaultPercent, percent, amount, groupName || '', actor.id]);
+      return mapLedger(saved);
+    });
+  }
+
   async resolveException(
     actor: AppIdentity,
     ledgerId: string,
@@ -594,11 +680,15 @@ export class CommissionLedgerService {
   ) {
     return this.db.transaction(async (client) => {
       const current = await client.query(
-        `SELECT * FROM commission_ledger_entries WHERE id = $1 FOR UPDATE`,
+        `SELECT l.*, affiliate_user.role_code AS collaborator_role_code FROM commission_ledger_entries l
+         ${rentPolicyJoins} WHERE l.id = $1 FOR UPDATE OF l`,
         [ledgerId],
       );
       const row = current.rows[0];
       if (!row) throw new NotFoundException({ error: 'Không tìm thấy khoản hoa hồng.' });
+      if (row.rent_received_vnd != null || (row.commission_amount == null && rentGroup(row.collaborator_role_code))) {
+        throw new ConflictException({ error: 'Khoản này được quản lý theo tiền thuê thực thu.' });
+      }
       if (!row.review_required) {
         throw new ConflictException({ error: 'Khoản hoa hồng này không còn ở trạng thái cần xử lý ngoại lệ.' });
       }
@@ -795,7 +885,7 @@ export class CommissionLedgerService {
     kind: 'admin' | 'accountant',
   ) {
     const role = String(actor.roleCode || '').toLowerCase();
-    if (kind === 'admin' && role !== 'admin' && role !== 'superadmin') {
+    if (kind === 'admin' && role !== 'admin' && role !== 'superadmin' && role !== 'marketing_lead') {
       throw new NotFoundException({ error: 'Không tìm thấy thao tác duyệt phù hợp.' });
     }
     if (kind === 'accountant' && role !== 'commission_accountant') {
@@ -908,7 +998,7 @@ export class CommissionLedgerService {
         throw new ConflictException({ error: 'Khoản hoa hồng chưa có số tiền được xác định.' });
       }
       if (row.withdrawal_requested_at) {
-        return { action: 'unchanged' as const, ledger: mapLedger(row) };
+        return { action: 'unchanged' as const, ledger: mapLedger(row, true) };
       }
 
       const updated = await client.query(
@@ -922,7 +1012,7 @@ export class CommissionLedgerService {
         `,
         [ledgerId, actor.id],
       );
-      return { action: 'requested' as const, ledger: mapLedger(updated.rows[0]) };
+      return { action: 'requested' as const, ledger: mapLedger(updated.rows[0], true) };
     });
   }
 
@@ -1142,7 +1232,7 @@ export class CommissionLedgerService {
             payout_ready_at = CASE WHEN payment_status = 'paid' THEN payout_ready_at ELSE NULL END,
             payout_cycle_date = CASE WHEN payment_status = 'paid' THEN payout_cycle_date ELSE NULL END,
             updated_at = NOW()
-        WHERE deal_id = $1
+        WHERE deal_id = $1 AND ($2 <> 'deal_cancelled' OR rent_received_vnd IS NULL)
         RETURNING *
       `,
       [dealId, reason],

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { affiliateRateSchema } from './lark-operations.js';
 import { listQueryBaseSchema, pagedResponseSchema } from './list.js';
 
 export const COMMISSION_LEDGER_STATUSES = [
@@ -52,7 +53,7 @@ export const commissionPayoutBoundarySchema = z.object({
   withdrawalRequirement: z.literal('optional_compatibility_not_required'),
   withdrawalRequestUnit: z.literal('one_commission_ledger_entry'),
   requestRequires: z.literal('resolved_amount_review_clear_unpaid'),
-  paymentMarking: z.literal('admin_manual_external_confirmation_after_dual_approval_cycle_due'),
+  paymentMarking: z.literal('admin_or_accountant_external_confirmation_after_dual_approval_cycle_due'),
   paymentExecution: z.literal('external_out_of_system'),
   minimumWithdrawal: z.literal('pending_d05'),
   paymentEvidence: z.literal('pending_d05'),
@@ -71,7 +72,7 @@ export const COMMISSION_PAYOUT_BOUNDARY = commissionPayoutBoundarySchema.parse({
   withdrawalRequirement: 'optional_compatibility_not_required',
   withdrawalRequestUnit: 'one_commission_ledger_entry',
   requestRequires: 'resolved_amount_review_clear_unpaid',
-  paymentMarking: 'admin_manual_external_confirmation_after_dual_approval_cycle_due',
+  paymentMarking: 'admin_or_accountant_external_confirmation_after_dual_approval_cycle_due',
   paymentExecution: 'external_out_of_system',
   minimumWithdrawal: 'pending_d05',
   paymentEvidence: 'pending_d05',
@@ -122,6 +123,13 @@ export const commissionCalculationRequestSchema = z.object({
   grossCommissionX: z.number().finite().nonnegative(),
   ctvBonus: z.number().finite().nonnegative().default(0),
 }).strict();
+
+export const commissionReceivedRentRequestSchema = z.strictObject({
+  rentReceivedVnd: z.number().int().min(1).max(2_147_483_647),
+  overridePercent: affiliateRateSchema.optional(),
+  expectedDefaultPercent: affiliateRateSchema.optional(),
+});
+export type CommissionReceivedRentRequest = z.infer<typeof commissionReceivedRentRequestSchema>;
 
 export const commissionExceptionResolutionRequestSchema = z.object({
   grossCommissionX: z.number().finite().nonnegative(),
@@ -188,6 +196,9 @@ export const commissionLedgerSummarySchema = z.object({
   ctvBaseAmount: z.number().nonnegative().nullable(),
   ctvBonusAmount: z.number().nonnegative().nullable(),
   commissionAmount: z.number().nonnegative().nullable(),
+  rentReceivedVnd: z.number().int().positive().nullable().optional(),
+  rentContractMonths: z.number().int().positive().nullable().optional(),
+  rentDefaultPercent: affiliateRateSchema.nullable().optional(),
   calculatedAt: z.string().nullable(),
   calculatedByUserId: z.string().nullable(),
   exceptionResolutionCount: z.number().int().nonnegative(),
@@ -259,6 +270,7 @@ export const commissionHistoryItemSchema = commissionLedgerSummarySchema.extend(
   buildingName: z.string(),
   roomTypeName: z.string(),
   dealLifecycleStatus: z.enum(['active', 'cancelled']),
+  rentCommission: z.object({ months: z.number().int().positive(), defaultPercent: affiliateRateSchema.nullable() }).nullable().optional(),
 }).strict();
 
 export const commissionHistoryQuerySchema = listQueryBaseSchema.extend({
@@ -266,8 +278,12 @@ export const commissionHistoryQuerySchema = listQueryBaseSchema.extend({
   review: z.enum(['', 'required', 'clear']).default(''),
   workflow: z.enum(['', 'actionRequired', 'unpaid', 'paid']).default(''),
   collaboratorId: z.string().trim().max(160).default(''),
+  fromDate: z.iso.date().optional(),
+  toDate: z.iso.date().optional(),
+  recognition: z.enum(['pending', 'recorded', 'paid', 'cancelled']).optional(),
   sort: z.enum(['eligibleAt', 'createdAt', 'roomUnitCode', 'collaboratorName']).default('eligibleAt'),
-});
+}).refine(query => !query.fromDate || !query.toDate || query.fromDate <= query.toDate,
+  { path: ['toDate'], message: 'Ngày kết thúc phải từ ngày bắt đầu trở đi.' });
 
 export const commissionHistoryPageSchema = pagedResponseSchema(commissionHistoryItemSchema);
 

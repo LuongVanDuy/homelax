@@ -1,3 +1,4 @@
+import { isAffiliateOnlyRole } from '@tinyhouse/contracts';
 import {
   ForbiddenException,
   Injectable,
@@ -137,8 +138,8 @@ export class AuthIdentityService {
       `SELECT ${ROLE_AUTHORITY_COLUMNS} FROM roles r WHERE r.code = ANY($1::text[])`, [extraCodes],
     )).rows : [];
     mergeRoleAuthority(row, extraRoles);
-    if (roleCode === 'customer') {
-      row.allowed_screens = [];
+    if (roleCode === 'customer' || isAffiliateOnlyRole(roleCode) || roleCode === 'commission_accountant') {
+      row.allowed_screens = roleCode === 'commission_accountant' ? ['commissionHistory'] : [];
       row.booking_scope = 'none';
       row.deal_scope = 'none';
       row.booking_can_assign = row.booking_can_reassign = row.booking_can_transition = false;
@@ -146,7 +147,13 @@ export class AuthIdentityService {
       row.deal_can_create = row.deal_can_create_direct = row.deal_can_manage_contract_deposit = false;
       row.deal_can_manage_rental_schedule = row.deal_can_manage_lifecycle = false;
     }
-    const systemAdmin = roleCode === 'admin' || roleCode === 'superadmin';
+    if (roleCode === 'building_manager' && ![roleCode, ...extraCodes].some(code => code === 'b2c_admin' || code === 'b2c_lead')) {
+      row.allowed_screens = Array.isArray(row.allowed_screens) ? row.allowed_screens.filter(code => code !== 'bookings') : [];
+      row.booking_scope = 'none';
+      row.booking_can_assign = row.booking_can_reassign = row.booking_can_transition = false;
+      row.booking_can_cancel = row.booking_can_reschedule = false;
+    }
+    const systemAdmin = roleCode === 'admin' || roleCode === 'superadmin' || roleCode === 'marketing_lead';
     const allowedScreens =
       systemAdmin
         ? ['*']

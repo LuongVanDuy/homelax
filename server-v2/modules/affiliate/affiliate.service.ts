@@ -1,3 +1,4 @@
+import { AFFILIATE_ROLE_CODES, isAffiliateRole } from '@tinyhouse/contracts';
 import {
   BadRequestException,
   ForbiddenException,
@@ -52,11 +53,11 @@ export class AffiliateService {
         JOIN users u ON u.id = c.user_id
         WHERE ${whereSql}
           AND c.archived_at IS NULL
-          AND lower(COALESCE(u.role_code, '')) = 'ctv_sale'
+          AND u.role_code = ANY($2::text[])
           AND lower(btrim(COALESCE(u.status, ''))) IN ('hoạt động', 'active', 'approved', 'enabled')
         LIMIT 1
       `,
-      [value],
+      [value, AFFILIATE_ROLE_CODES],
     );
     return result.rows[0] || null;
   }
@@ -71,7 +72,7 @@ export class AffiliateService {
   }
 
   private async requireMine(identity: AppIdentity) {
-    if (String(identity.roleCode || '').toLowerCase() !== 'ctv_sale') {
+    if (!isAffiliateRole(identity.roleCode)) {
       throw new ForbiddenException({
         error: 'Chỉ tài khoản CTV đang hoạt động mới truy cập được dữ liệu này.',
       });

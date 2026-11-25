@@ -22,7 +22,7 @@ function CategoryEditor({category,onClose}:{category?:BlogCategory;onClose:()=>v
   </Stack></DialogContent><DialogActions sx={{p:2}}><Button onClick={onClose} disabled={save.isPending}>Hủy</Button><Button type="submit" variant="contained" disabled={save.isPending}>Lưu chuyên mục</Button></DialogActions></Box></Dialog>;
 }
 
-export function BlogAdminPage() {
+export function BlogAdminPage({ canManageTaxonomy }: { canManageTaxonomy: boolean }) {
   const navigate = useNavigate();
   const [tab,setTab]=useState(0),[page,setPage]=useState(0),[search,setSearch]=useState('');
   const [category,setCategory]=useState(''),[status,setStatus]=useState<''|'draft'|'published'>('');
@@ -31,8 +31,8 @@ export function BlogAdminPage() {
   const categories=useBlogCategories(true), posts=useBlogPosts({page:page+1,pageSize:10,search:useDebouncedValue(search,300),category,status},true),save=useBlogWrite();
   const rows=(posts.data?.items||[]) as BlogAdminPost[];
   return <Stack spacing={3}>
-    <CmsPageHeader title={<> Bài viết & Chuyên mục </>} description={<> Biên tập tin tức và nội dung trên trang web. </>} actions={<><Button variant="contained" startIcon={<Plus size={18}/>} disabled={tab===0&&(!categories.data?.length||categories.isError)} onClick={()=>tab===0?navigate('/cms/blog/new'):setCategoryEditor('new')}>{tab===0?'Thêm bài viết':'Thêm chuyên mục'}</Button></>} />
-    <Tabs value={tab} onChange={(_,value)=>setTab(value)}><Tab label="Bài viết"/><Tab label="Chuyên mục"/></Tabs>
+    <CmsPageHeader title={canManageTaxonomy ? "Bài viết & Chuyên mục" : "Bài viết"} description={<> Biên tập tin tức và nội dung trên trang web. </>} actions={<><Button variant="contained" startIcon={<Plus size={18}/>} disabled={tab===0&&(!categories.data?.length||categories.isError)} onClick={()=>tab===0?navigate('/cms/blog/new'):setCategoryEditor('new')}>{tab===0?'Thêm bài viết':'Thêm chuyên mục'}</Button></>} />
+    <Tabs value={tab} onChange={(_,value)=>setTab(value)}><Tab label="Bài viết"/>{canManageTaxonomy && <Tab label="Chuyên mục"/>}</Tabs>
     {(categories.isError||posts.isError)&&<Alert severity="error" action={<Button onClick={()=>{void categories.refetch();void posts.refetch();}}>Tải lại</Button>}>Không tải được dữ liệu Blog.</Alert>}
     <CmsListCard variant="outlined" sx={{borderRadius:3,overflow:'hidden'}}>
       {tab===0?<>
@@ -46,7 +46,7 @@ export function BlogAdminPage() {
           <TableCell>{post.category.name}</TableCell><TableCell><Chip size="small" color={post.status==='published'?'success':'secondary'} label={post.status==='published'?'Đã xuất bản':'Nháp'}/></TableCell><TableCell sx={{whiteSpace:'nowrap'}}>{post.publishedAt?new Date(post.publishedAt).toLocaleDateString('vi-VN'):'-'}</TableCell>
           <CmsActionsCell><CmsRowActions actions={[{id:'action-0',label:`Mở ${post.title}`,icon:<ExternalLink size={18}/>,href:`/tin-tuc/${post.slug}`,external:true,hidden:!(post.status==='published')},
 {id:'action-1',label:`Sửa ${post.title}`,icon:<Pencil size={18}/>,onClick:()=>navigate(`/cms/blog/${encodeURIComponent(post.id)}/edit`)},
-{id:'action-2',label:`Xóa ${post.title}`,icon:<Trash2 size={18}/>,onClick:()=>setDeleting({path:`posts/${post.id}`,name:post.title,revision:post.revision}),danger:true}]} /></CmsActionsCell>
+{id:'action-2',hidden:!canManageTaxonomy,label:`Xóa ${post.title}`,icon:<Trash2 size={18}/>,onClick:()=>setDeleting({path:`posts/${post.id}`,name:post.title,revision:post.revision}),danger:true}]} /></CmsActionsCell>
         </TableRow>)}</TableBody></Table></TableContainer>}
         {!posts.isPending&&!rows.length&&<Typography sx={{p:3,textAlign:'center'}}>Chưa có bài viết phù hợp.</Typography>}
         <TablePagination component="div" count={posts.data?.pagination.total||0} page={page} rowsPerPage={10} rowsPerPageOptions={[10]} onPageChange={(_,next)=>setPage(next)} labelDisplayedRows={({from,to,count})=>`${from}–${to} / ${count}`}/>

@@ -25,6 +25,6 @@ export function useBuildingDiscovery() {
     filters, updateSearch, query, pending,
     items: pending || query.isError ? [] : query.data?.items || [],
     total: pending || query.isError ? 0 : query.data?.pagination.total || 0,
-    mapQuery, mapPending, mapFilterKey: JSON.stringify(mapParams),
+    mapQuery, mapPending, mapParams, mapFilterKey: JSON.stringify(mapParams),
   };
 }

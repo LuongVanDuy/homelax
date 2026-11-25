@@ -35,7 +35,7 @@ export function BuildingPermissionsDialog({
     order: 'asc',
   });
   const users = (usersQuery.data?.items || []).filter(
-    (user) => !['admin', 'superadmin'].includes(user.roleCode),
+    (user) => !['admin', 'superadmin', 'marketing_lead'].includes(user.roleCode),
   );
 
   const toggle = (id: string) =>

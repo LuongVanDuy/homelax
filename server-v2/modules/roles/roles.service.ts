@@ -1,3 +1,4 @@
+import { isAffiliateOnlyRole } from '@tinyhouse/contracts';
 import {
   BadRequestException,
   ConflictException,
@@ -177,7 +178,7 @@ export class RolesService {
   }
 
   private fixedAuthority(code: string) {
-    if (code === 'ctv_sale' || code === 'customer') {
+    if (isAffiliateOnlyRole(code) || code === 'customer') {
       return {
         allowedScreens: [] as string[],
         bookingScope: 'none' as const,
@@ -380,7 +381,7 @@ export class RolesService {
       if (SYSTEM_CODES.has(role.code)) {
         throw new ForbiddenException({ success: false, error: 'Không thể xóa vai trò quản trị hệ thống.' });
       }
-      if (role.code === 'ctv_sale' || role.code === 'customer') {
+      if (isAffiliateOnlyRole(role.code) || role.code === 'customer') {
         throw new ForbiddenException({ success: false, error: 'Vai trò này đang được dùng cho luồng đăng ký tài khoản.' });
       }
       const users = await client.query<{ count: number }>(

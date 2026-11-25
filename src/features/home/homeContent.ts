@@ -62,17 +62,15 @@ export const homeWhyChoose = {
   ],
 } as const;
 
-// Feedback "Gộp trang chủ + về chúng tôi", vị trí 5 (2026-11-20). Thứ tự khách chốt: VietNamNet → CafeBiz → Kenh14.
-// CafeBiz/Kenh14 là bài thật về Homelax (18/11/2026). VietNamNet là BÀI MẪU về chung cư mini, không nhắc Homelax;
-// thay bằng bài thật của khách trước khi deploy. Ảnh là og:image của chính bài báo (CDN báo, tải không gửi referrer).
+// Feedback "Gộp trang chủ + về chúng tôi", vị trí 5. Ảnh lấy từ og:image của từng bài báo.
 export const homePress = {
   title: 'Homelax qua góc nhìn báo chí',
   articles: [
     {
-      outlet: 'VietNamNet',
-      title: '\'Chung cư mini\' chỉ được cho thuê, không bán',
-      url: 'https://vietnamnet.vn/chung-cu-mini-chi-duoc-cho-thue-khong-ban-2195673.html',
-      image: 'https://static-images.vnncdn.net/files/publish/2023/9/30/chung-cu-mini-chi-duoc-cho-thue-khong-ban-237.jpeg?width=0&s=2ZpEOTWZ_kD4aPLg8_q2UA',
+      outlet: 'VTV',
+      title: 'Gỡ khó bài toán kinh doanh Phòng trọ/CCMN sau những khoản tiền thuê',
+      url: 'https://vtv.vn/go-kho-bai-toan-kinh-doanh-phong-tro-ccmn-sau-nhung-khoan-tien-thue-100261119173251347.htm',
+      image: 'https://cdn-images.vtv.vn/fb_thumb_bn/66349b6076cb4dee98746cf1/2026/11/19/package-media-75845817772523457544332-62134948863509432362638.png',
     },
     {
       outlet: 'CafeBiz',

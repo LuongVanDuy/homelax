@@ -1,9 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   commissionCalculationRequestSchema,
+  commissionReceivedRentRequestSchema,
   commissionExceptionResolutionRequestSchema,
   commissionLedgerNullableSchema,
   type CommissionCalculationRequest,
+  type CommissionReceivedRentRequest,
   type CommissionExceptionResolutionRequest,
 } from '@tinyhouse/contracts';
 import { ApiClient } from '../../../services/apiClient';
@@ -26,10 +28,11 @@ export function useReconcileCommissionLedgerMutation() {
 export function useCalculateCommissionMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ ledgerId, value }: { ledgerId: string; value: CommissionCalculationRequest }) => {
-      const payload = commissionCalculationRequestSchema.parse(value);
+    mutationFn: async ({ ledgerId, value }: { ledgerId: string; value: CommissionCalculationRequest | CommissionReceivedRentRequest }) => {
+      const isReceivedRent = 'rentReceivedVnd' in value;
+      const payload = isReceivedRent ? commissionReceivedRentRequestSchema.parse(value) : commissionCalculationRequestSchema.parse(value);
       return commissionLedgerNullableSchema.parse(await ApiClient.patch(
-        `/v2/commission-ledger/entries/${encodeURIComponent(ledgerId)}/calculation`,
+        `/v2/commission-ledger/entries/${encodeURIComponent(ledgerId)}/${isReceivedRent ? 'received-rent' : 'calculation'}`,
         payload,
       ));
     },

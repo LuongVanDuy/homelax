@@ -1,4 +1,4 @@
-import { isCombinableRoleCode, normalizeAccountPhone } from '@tinyhouse/contracts';
+import { isAffiliateRole, isCombinableRoleCode, normalizeAccountPhone } from '@tinyhouse/contracts';
 import { rethrowAccountContactError } from '../../common/auth/account-contact-error.js';
 import {
   BadRequestException,
@@ -44,8 +44,7 @@ const USER_COLUMNS = `
 function extraRoleCodes(row: UserRow) {
   return Array.isArray(row.extra_role_codes) ? row.extra_role_codes.map(String) : [];
 }
-const ADMIN_ROLES = new Set(['admin', 'superadmin']);
-const CTV_ROLE_CODE = 'ctv_sale';
+const ADMIN_ROLES = new Set(['admin', 'superadmin', 'marketing_lead']);
 // Match AuthIdentityService while existing imported accounts are still supported.
 const ACTIVE_STATUSES = ['hoạt động', 'active', 'approved', 'enabled'];
 
@@ -252,7 +251,7 @@ export class UsersService {
     if (removingAdmin) {
       const result = await client.query<{ count: number }>(
         `SELECT COUNT(*)::int AS count FROM users
-         WHERE role_code IN ('admin', 'superadmin')
+         WHERE role_code IN ('admin', 'superadmin', 'marketing_lead')
            AND lower(trim(status)) = ANY($1::text[]) AND id <> $2`,
         [ACTIVE_STATUSES, current.id],
       );
@@ -267,7 +266,7 @@ export class UsersService {
   }
 
   private async syncCollaboratorProfile(client: PoolClient, user: UserRow) {
-    if (user.role_code === CTV_ROLE_CODE) {
+    if (isAffiliateRole(user.role_code || '')) {
       await client.query(
         `INSERT INTO collaborators (
            id, user_id, name, phone, email, address, notes, archived_at

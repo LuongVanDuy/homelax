@@ -55,6 +55,6 @@ export function HomeSectionHeading({ title, eyebrow, description, id, dark = fal
   return <Box sx={{ minWidth: 0, textAlign: align, ...(center && { maxWidth: 720, mx: 'auto' }) }}>
     <Typography sx={{ ...design.eyebrow, color: design.accent, mb: .75 }}>{eyebrow}</Typography>
     <Typography component="h2" id={id} sx={{ ...design.heading, color: dark ? '#FFF' : design.navy }}>{title}</Typography>
-    {description && <Typography sx={{ ...design.body, color: dark ? '#CAD3DF' : design.muted, mt: 1, ...(!center && { maxWidth: 640 }) }}>{description}</Typography>}
+    {description && <Typography sx={{ ...design.body, color: dark ? '#CAD3DF' : design.muted, mt: 1, ...(center ? { textWrap: 'balance' } : { maxWidth: 640 }) }}>{description}</Typography>}
   </Box>;
 }

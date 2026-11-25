@@ -50,7 +50,7 @@ export function DealDetailsDialog({
   const navigate = useNavigate();
   const query = useDealQuery(dealId);
   const roomHistoryQuery = useDealRoomUnitHistoryQuery(dealId, Boolean(query.data));
-  const canViewCommission = ['admin', 'superadmin'].includes(String(currentUser?.roleCode || '').toLowerCase());
+  const canViewCommission = ['admin', 'superadmin', 'marketing_lead'].includes(String(currentUser?.roleCode || '').toLowerCase());
   const commissionQuery = useCommissionLedgerDealQuery(dealId, canViewCommission && Boolean(query.data));
   const assigneesQuery = useDealAssigneesQuery(Boolean(query.data && currentUser?.dealScope === 'all'));
   const assignMutation = useAssignDealMutation();

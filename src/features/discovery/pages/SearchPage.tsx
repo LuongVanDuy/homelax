@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react';
 import { Box, Button, Chip, Paper, Stack, ThemeProvider, ToggleButton, ToggleButtonGroup, Typography, useMediaQuery } from '@mui/material';
-import { Columns2, ImagePlus, LayoutGrid, Map, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
+import { Columns2, ImagePlus, LayoutGrid, Map, MessageCircle, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
 import { PublicSalesImageDialog } from '../../affiliate/components/PublicSalesImageDialog';
 import { salesImageSearchParams } from '../../affiliate/publicSalesImage';
+import { PublicConsultationDialog } from '../../intake/PublicConsultationDialog';
 import { defaultPublicSearch, selectedSchoolIds } from '../../../app/router/publicSearch';
 import { PublicContainer, PublicSurface } from '../../../components/public';
 import { useDiscoverySelected } from '../catalogs';
@@ -31,13 +32,14 @@ const views = [
 
 export default function SearchPage() {
   const discovery = useBuildingDiscovery();
-  const { filters, updateSearch, total, pending, query, mapQuery, mapPending, mapFilterKey } = discovery;
+  const { filters, updateSearch, total, pending, query, mapQuery, mapPending, mapParams, mapFilterKey } = discovery;
   const cameraRef = useRef<SearchMapCamera | null>(null);
   const displayTotal = filters.view === 'map' ? mapQuery.data?.total || 0 : total;
   const displayPending = filters.view === 'map' ? mapPending : pending;
   const displayError = filters.view === 'map' ? mapQuery.isError : query.isError;
   const [filterOpen, setFilterOpen] = useState(false);
   const [salesImageOpen, setSalesImageOpen] = useState(false);
+  const [consultation, setConsultation] = useState<'idle' | 'open' | 'closed'>('idle');
   const salesImageParams = salesImageSearchParams(filters);
   const desktopSplit = useMediaQuery(discoveryTheme.breakpoints.up('lg'));
 
@@ -117,7 +119,9 @@ export default function SearchPage() {
             <Button size="small" startIcon={<RotateCcw size={16} aria-hidden="true" />} onClick={resetFilters}>Xóa tất cả</Button>
           </Stack>}
 
-          <Stack direction="row" sx={{ mb: 2, justifyContent: 'flex-end' }}>
+          <Stack direction="row" sx={{ mb: 2, justifyContent: 'flex-end', flexWrap: 'wrap', gap: 1 }}>
+            {filters.view !== 'grid' && <Button variant="outlined" startIcon={<MessageCircle size={18} aria-hidden="true" />}
+              aria-haspopup="dialog" onClick={() => setConsultation('open')}>Đăng ký tư vấn</Button>}
             <Button variant="outlined" startIcon={<ImagePlus size={18} />} aria-haspopup="dialog" onClick={() => setSalesImageOpen(true)}>Tạo ảnh gửi khách</Button>
           </Stack>
           <Box data-testid="search-results-layout" sx={{ display: 'grid', gap: 3, minWidth: 0,
@@ -127,7 +131,7 @@ export default function SearchPage() {
               ...(filters.view === 'split' && desktopSplit ? { height: SPLIT_PANEL_HEIGHT } : {}),
             }}>
               <SearchResultMap pending={mapPending} error={mapQuery.isError} data={mapQuery.data}
-                onRetry={() => void mapQuery.refetch()} filterKey={mapFilterKey} region={filters.region}
+                onRetry={() => void mapQuery.refetch()} filterKey={mapFilterKey} region={filters.region} roomFilters={mapParams}
                 getSavedCamera={() => cameraRef.current} onCameraChange={camera => { cameraRef.current = camera; }}
                 onRegionChange={region => updateSearch({ region })}
                 height={filters.view === 'map' ? 660 : desktopSplit ? SPLIT_PANEL_HEIGHT : 500} />
@@ -153,6 +157,7 @@ export default function SearchPage() {
       <SearchFilterDialog open={filterOpen} onClose={() => setFilterOpen(false)} onAfterClose={() => filterButtonRef.current?.focus()} filters={filters}
         onChange={updateSearch} onReset={resetFilters} total={displayTotal} pending={displayPending} error={displayError} />
       {salesImageOpen && <PublicSalesImageDialog key={JSON.stringify(salesImageParams)} searchParams={salesImageParams} onClose={() => setSalesImageOpen(false)} />}
+      {consultation !== 'idle' && <PublicConsultationDialog open={consultation === 'open'} onClose={() => setConsultation('closed')} />}
     </PublicSurface>
   </ThemeProvider>;
 }

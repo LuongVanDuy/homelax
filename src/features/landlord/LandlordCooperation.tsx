@@ -20,7 +20,7 @@ function Values() {
       <Box sx={{ mt: { xs: 4, md: 5 }, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 3 }}>
         {landlordValues.columns.map(column => <Box key={column.label} sx={{ p: { xs: 3, md: 4.5 }, borderRadius: '16px', bgcolor: design.navyRaised, border: '1px solid rgba(255,255,255,.1)' }}>
           <Typography sx={s.eyebrow}>{column.label}</Typography>
-          <Typography component="h3" sx={{ mt: 1.5, fontSize: { xs: '1.25rem', md: '1.5rem' }, fontWeight: 800 }}>{column.title}</Typography>
+          <Typography component="h3" sx={{ mt: 1.5, minHeight: { md: '2.7em', lg: 'auto' }, fontSize: { xs: '1.125rem', md: '1.1875rem', lg: '1.25rem' }, lineHeight: 1.35, fontWeight: 800, '&&': { textWrap: 'pretty' } }}>{column.title}</Typography>
           <Stack component="ul" sx={{ listStyle: 'none', p: 0, m: 0, mt: 3, gap: 3 }}>
             {column.items.map(item => {
               const Icon = valueIcons[item.icon as keyof typeof valueIcons] ?? Home;
@@ -94,9 +94,9 @@ function Contact({ role }: { role: LandlordRole | '' }) {
   return <Box component="section" id="landlord-consultation" aria-labelledby="landlord-form-title" sx={{ ...s.section, bgcolor: '#E9EEF4', scrollMarginTop: 80 }}>
     <PublicContainer>
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: { xs: 3, md: 4 }, alignItems: 'stretch' }}>
-        <Stack sx={{ gap: 3, order: { xs: 2, md: 1 } }}>
+        <Stack sx={{ gap: 3, minWidth: 0, order: { xs: 2, md: 1 } }}>
           <Box sx={{ p: { xs: 3, md: 4 }, bgcolor: '#FFF', borderRadius: '16px', border: `1px solid ${design.border}` }}>
-            <Typography sx={{ ...s.heading, fontSize: { xs: '1.625rem', md: '2rem' }, pb: 2.5, borderBottom: `1px solid ${design.border}` }}>{landlordContact.title}</Typography>
+            <Typography component="h3" sx={{ ...s.heading, fontSize: { xs: '1.625rem', md: '2rem' }, pb: 2.5, borderBottom: `1px solid ${design.border}` }}>{landlordContact.title}</Typography>
             <Stack sx={{ mt: 3, gap: 2.5 }}>
               <ContactItem icon={MapPin} label="Địa chỉ văn phòng">{publicSite.address}</ContactItem>
               <ContactItem icon={Phone} label="Số điện thoại"><Link href={`tel:${TINY_HOUSES_PUBLIC_CONTACT.phone}`} underline="hover" sx={{ fontWeight: 800, color: design.navy }}>{formattedPhone}</Link></ContactItem>
@@ -105,7 +105,7 @@ function Contact({ role }: { role: LandlordRole | '' }) {
             </Stack>
           </Box>
           <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', bgcolor: '#FFF', borderRadius: '16px', border: `1px solid ${design.border}`, overflow: 'hidden' }}>
-            <Stack direction="row" sx={{ px: 2.5, py: 1.75, alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${design.border}` }}>
+            <Stack direction="row" sx={{ px: 2.5, py: 1.75, gap: 1, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', borderBottom: `1px solid ${design.border}` }}>
               <Stack direction="row" sx={{ gap: 1, alignItems: 'center' }}>
                 <MapPin size={18} color={design.accent} aria-hidden="true" />
                 <Typography sx={{ fontWeight: 800, fontSize: { xs: '.8125rem', md: '.875rem' }, letterSpacing: '.06em', textTransform: 'uppercase', whiteSpace: 'nowrap', color: design.navy }}>Bản đồ Google Maps</Typography>
@@ -114,10 +114,10 @@ function Contact({ role }: { role: LandlordRole | '' }) {
                 sx={{ display: 'inline-flex', gap: .5, alignItems: 'center', flexShrink: 0, whiteSpace: 'nowrap', fontSize: '.8125rem', color: design.accent }}>Mở bản đồ <ExternalLink size={14} aria-hidden="true" /></Link>
             </Stack>
             <Box component="iframe" title="Bản đồ văn phòng Homelax" src={`https://maps.google.com/maps?q=${mapQuery}&z=16&hl=vi&output=embed`} loading="lazy" referrerPolicy="no-referrer-when-downgrade"
-              sx={{ display: 'block', flex: 1, width: '100%', minHeight: 320, border: 0 }} />
+              sx={{ display: 'block', flex: 1, width: '100%', minHeight: { xs: 280, md: 240 }, border: 0 }} />
           </Box>
         </Stack>
-        <Box sx={{ order: { xs: 1, md: 2 }, p: { xs: 3, md: 4 }, bgcolor: '#FFF', borderRadius: '16px', border: `1px solid ${design.border}`, boxShadow: '0 20px 48px rgba(16,29,48,.08)' }}>
+        <Box sx={{ minWidth: 0, order: { xs: 1, md: 2 }, p: { xs: 3, md: 4 }, bgcolor: '#FFF', borderRadius: '16px', border: `1px solid ${design.border}`, boxShadow: '0 20px 48px rgba(16,29,48,.08)' }}>
           <Typography id="landlord-form-title" component="h2" sx={{ ...s.heading, fontSize: { xs: '1.625rem', md: '2rem' } }}>{landlordContact.formTitle}</Typography>
           <Typography sx={{ ...s.body, mt: 1.5, pb: 3, mb: 3, borderBottom: `1px solid ${design.border}` }}>{landlordContact.formDescription}</Typography>
           <LandlordConsultationForm role={role} />

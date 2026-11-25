@@ -1,3 +1,4 @@
+import { isAffiliateRole } from '@tinyhouse/contracts';
 import { useMemo, useState } from 'react';
 import type { AppIdentity } from '../../auth/identityStore';
 import { useRolesQuery } from '../../roles/api';
@@ -20,7 +21,7 @@ export function CollaboratorsPage({ currentUser }: { currentUser: AppIdentity })
     order: 'desc',
   }, lookupUser);
   const ctvRoles = useMemo(
-    () => (rolesQuery.data || []).filter((role) => role.code === 'ctv_sale'),
+    () => (rolesQuery.data || []).filter((role) => isAffiliateRole(role.code)),
     [rolesQuery.data],
   );
   const selectedUser = editorUserId && editorUserId !== 'new'
