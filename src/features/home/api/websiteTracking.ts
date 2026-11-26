@@ -6,7 +6,10 @@ const endpoint = '/v2/website-tracking';
 export const websiteTrackingKey = ['website-tracking'];
 
 export async function readWebsiteTracking() {
-  return websiteTrackingSchema.parse(await ApiClient.get(endpoint, { bypassCache: true }));
+  // Public tracking must still initialize when the initial auth refresh ends an anonymous session.
+  const response = await fetch(`/api${endpoint}`, { credentials: 'omit', signal: AbortSignal.timeout(10_000) });
+  if (!response.ok) throw new Error('Không tải được cấu hình theo dõi.');
+  return websiteTrackingSchema.parse(await response.json());
 }
 
 export async function saveWebsiteTracking(settings: WebsiteTrackingSettings) {
