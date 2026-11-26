@@ -1,4 +1,4 @@
-import { Inbox, BadgePercent, Building2, CalendarDays, ContactRound, Database, GraduationCap, History, House, ImagePlus, LayoutDashboard, ReceiptText, ShieldCheck, Sparkles, UserRoundCog, Users } from 'lucide-react';
+import { Inbox, BadgePercent, Building2, CalendarDays, ContactRound, Database, GraduationCap, History, House, ImagePlus, LayoutDashboard, ReceiptText, ScanLine, ShieldCheck, Sparkles, UserRoundCog, Users } from 'lucide-react';
 import { AFFILIATE_ROLE_CODES, isAffiliateOnlyRole, ROLE_SYSTEM_CODES, type CmsRoleScreen } from '@tinyhouse/contracts';
 import type { LucideIcon } from 'lucide-react';
 import type { AppIdentity } from '../auth/identityStore.js';
@@ -27,10 +27,11 @@ export const cmsNavigation = [
   { code: 'affiliate', label: 'Cộng tác viên & hoa hồng', path: '/cms/commission-history', group: 'Quản lý', icon: BadgePercent, desc: 'CTV, khách giới thiệu, công cụ bán phòng và hoa hồng', adminOnly: false, navigationOnly: true },
   { code: 'users', label: 'Người dùng', path: '/cms/users', group: 'Hệ thống', icon: UserRoundCog, desc: 'Tạo, duyệt và quản lý tài khoản hệ thống', adminOnly: true },
   { code: 'permissions', label: 'Vai trò & Phân quyền', path: '/cms/permissions', group: 'Hệ thống', icon: ShieldCheck, desc: 'Quản lý vai trò và quyền truy cập', adminOnly: true },
+  { code: 'websiteTracking', label: 'Mã theo dõi quảng cáo', path: '/cms/website-tracking', group: 'Hệ thống', icon: ScanLine, desc: 'Cấu hình GTM và chuyển đổi Google Ads', adminOnly: true },
   { code: 'database', label: 'Sao lưu dữ liệu', path: '/cms/database', group: 'Hệ thống', icon: Database, desc: 'Sao lưu và khôi phục PostgreSQL', adminOnly: true },
   { code: 'auditlog', label: 'Nhật ký hoạt động', path: '/cms/auditlog', group: 'Hệ thống', icon: History, desc: 'Tra cứu lịch sử thao tác trong hệ thống', adminOnly: false },
 ] as const satisfies ReadonlyArray<{
-  code: CmsRoleScreen | 'homeBanner' | 'b2cTeam' | 'roomQuotes' | 'blog' | 'intake' | 'buildingAmenities' | 'roomTypeCatalog' | 'roomAmenities' | 'schools' | 'customers' | 'ctv' | 'commissionConfig' | 'myCustomers' | 'salesImage' | 'commissionHistory' | 'affiliate' | 'users' | 'permissions' | 'database';
+  code: CmsRoleScreen | 'homeBanner' | 'websiteTracking' | 'b2cTeam' | 'roomQuotes' | 'blog' | 'intake' | 'buildingAmenities' | 'roomTypeCatalog' | 'roomAmenities' | 'schools' | 'customers' | 'ctv' | 'commissionConfig' | 'myCustomers' | 'salesImage' | 'commissionHistory' | 'affiliate' | 'users' | 'permissions' | 'database';
   parentCode?: string;
   permissionCode?: CmsRoleScreen;
   roleCodes?: readonly string[];

@@ -6,7 +6,7 @@ import { PublicIntakeForm } from './PublicIntakeForm';
 export function PublicConsultationDialog({ open, onClose, onSubmitted }: {
   open: boolean;
   onClose: () => void;
-  onSubmitted?: () => void;
+  onSubmitted?: (receiptId: string) => void;
 }) {
   const titleId = useId();
   const title = 'Đăng ký tư vấn';

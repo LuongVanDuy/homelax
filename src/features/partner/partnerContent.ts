@@ -4,7 +4,7 @@ import { phrases } from "../../lib/phrases";
 export const partnerHero = {
   eyebrow: phrases("Hợp tác CTV | sale phòng | Homelax"),
   title: phrases("Giới thiệu | phòng ngay"),
-  highlight: phrases("Hoa hồng | liền tay!"),
+  highlight: phrases("Hoa hồng | liền tay"),
   description:
     "Bạn có khách tìm phòng? Homelax có sẵn kho phòng tại Hà Nội, đội ngũ hỗ trợ dẫn khách và hệ thống theo dõi hoa hồng minh bạch.",
   note: "Thời gian linh hoạt · Link Affiliate riêng · Theo dõi trực tuyến.",

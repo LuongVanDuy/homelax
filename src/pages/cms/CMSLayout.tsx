@@ -2,6 +2,7 @@ import { B2CTeamPage, HomeBannerPage, RoomQuotesPage } from '../../features/affi
 import { BlogPostEditorPage } from '../../features/blog/BlogPostEditorPage';
 import { BlogAdminPage } from '../../features/blog/BlogAdminPage';
 import { IntakePage } from '../../features/intake/IntakePage';
+import { WebsiteTrackingPage } from '../../features/home/pages/WebsiteTrackingPage';
 import type { ReactNode } from 'react';
 import { Button, Stack, Typography } from '@mui/material';
 import { ShieldAlert } from 'lucide-react';
@@ -144,6 +145,9 @@ function renderCmsPage({
 
     case 'homeBanner':
       return isExactCmsPath(pathname, '/cms/home-banner') ? <HomeBannerPage /> : null;
+
+    case 'websiteTracking':
+      return isExactCmsPath(pathname, '/cms/website-tracking') ? <WebsiteTrackingPage /> : null;
 
     case 'b2cTeam':
       return isExactCmsPath(pathname, '/cms/b2c-team') ? <B2CTeamPage currentUser={currentUser} /> : null;

@@ -33,9 +33,9 @@ export function HomeConnect() {
       /* Storage can be disabled. */
     }
   }, []);
-  const onSubmitted = () => {
+  const onSubmitted = (receiptId: string) => {
     rememberConsultation();
-    trackLeadConversion();
+    void trackLeadConversion(receiptId).catch(() => {});
   };
 
   useEffect(() => {

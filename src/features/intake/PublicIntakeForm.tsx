@@ -25,7 +25,7 @@ export function PublicIntakeForm({ kind, consultation = false, collaborator = fa
   /** false keeps the heading for assistive tech only, when the page shows its own heading beside the form. */
   showHeader?: boolean; submitLabel?: string;
   /** Called once after the server confirms the request (e.g. ad conversion tracking). */
-  onSubmitted?: () => void;
+  onSubmitted?: (receiptId: string) => void;
 }) {
   const feature = appearance === 'feature';
   const titleId = useId();
@@ -67,10 +67,10 @@ export function PublicIntakeForm({ kind, consultation = false, collaborator = fa
       </Stack> : <Box component="form" noValidate aria-labelledby={titleId} aria-busy={isSubmitting}
         onSubmit={event => { void handleSubmit(async values => {
           try {
-            await submission.submit(consultationIntake(values, consultation));
+            const receipt = await submission.submit(consultationIntake(values, consultation));
             setReceived(true); setFailure(null);
             toast.success('Homelax đã tiếp nhận yêu cầu của bạn.');
-            try { onSubmitted?.(); } catch { /* Tracking must never affect the confirmed submission. */ }
+            try { onSubmitted?.(receipt.receiptId); } catch { /* Tracking must never affect the confirmed submission. */ }
           } catch (error) {
             const result = error instanceof IntakeSubmitError ? error : new IntakeSubmitError('Chưa thể gửi yêu cầu. Vui lòng thử lại.', true);
             setFailure(result); setRemaining(result.retryAfterSeconds); setRetryAt(result.retryAfterSeconds ? Date.now() + result.retryAfterSeconds * 1000 : 0);

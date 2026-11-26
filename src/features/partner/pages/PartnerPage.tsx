@@ -40,8 +40,11 @@ export default function PartnerPage({ currentUser }: { currentUser: AppIdentity 
       <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1.05fr) minmax(0, .95fr)' }, gap: { xs: 4, md: 8 }, alignItems: 'center' }}>
         <Stack sx={{ gap: 3, alignItems: 'flex-start' }}>
           <Typography sx={{ color: accent, fontWeight: 700, fontSize: '.8125rem', textTransform: 'uppercase', letterSpacing: '.1em' }}>{partnerHero.eyebrow}</Typography>
-          <Typography id="partner-title" component="h1" sx={{ fontSize: { xs: '1.875rem', sm: '2.5rem', lg: '3rem' }, fontWeight: 800, lineHeight: 1.18, letterSpacing: '-.03em', textTransform: 'uppercase', color: navy }}>
-            {partnerHero.title} <Box component="span" sx={{ color: accent }}>{partnerHero.highlight}</Box>
+          <Typography id="partner-title" className="partner-hero-title" component="h1" sx={{
+            fontSize: { xs: 'clamp(1.35rem, 7vw, 1.875rem)', sm: '2.5rem', md: 'clamp(1.5rem, 3.45vw, 3rem)' },
+            fontWeight: 800, lineHeight: 1.36, letterSpacing: '-.03em', textTransform: 'uppercase', color: navy,
+          }}>
+            {partnerHero.title}{' '}<Box component="span" sx={{ display: 'block', color: accent }}>{partnerHero.highlight}</Box>
           </Typography>
           <Typography sx={{ fontSize: '1.0625rem', lineHeight: 1.75, color: muted, maxWidth: 520 }}>{partnerHero.description}</Typography>
           <Stack direction={{ xs: 'column', sm: 'row' }} sx={{ gap: 2.5, alignItems: { sm: 'center' }, width: { xs: '100%', sm: 'auto' } }}>

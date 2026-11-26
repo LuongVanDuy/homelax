@@ -114,6 +114,8 @@ Giữ dump và ảnh ở nơi riêng, không đưa lên GitHub. Khôi phục và
 
 ## Change Log
 
+- 2026-11-26: Thêm mục Hệ thống → Mã theo dõi quảng cáo để cấu hình GTM và nhiều mã chuyển đổi Google Ads cho form tư vấn Trang chủ.
+- 2026-11-26: Tăng khoảng cách giữa hai dòng tiêu đề trang Cộng tác viên và bỏ dấu chấm than.
 - 2026-11-25: Giữ từ khóa và bộ lọc CMS khi quay lại tab Tòa nhà hoặc Phòng, kể cả sau khi làm mới phiên của cùng tài khoản.
 - 2026-11-25: Cập nhật trang Chủ nhà theo bảng feedback, gồm ảnh banner, dải khách hàng, bố cục đánh giá và nội dung sáu nhóm dịch vụ dùng chung với form tư vấn.
 - 2026-11-25: Đổi tiêu đề banner Trang chủ thành “QUẢN GIA VẬN HÀNH PHÒNG TRỌ/CCMN” và “TIÊN PHONG TẠI VIỆT NAM”.

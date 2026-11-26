@@ -18,8 +18,7 @@ import { useHomeBuildingsQuery } from '../api/homeBuildings';
 export default function HomePage() {
   const homeBuildingsQuery = useHomeBuildingsQuery();
   const banner = useQuery({ queryKey: homeBannerKey, queryFn: readHomeBanner });
-  // Client's Google Tag Manager container, requested for the Home page (2026-11-21).
-  useEffect(() => { loadGoogleTagManager(); }, []);
+  useEffect(() => { void loadGoogleTagManager().catch(() => {}); }, []);
 
   return (
     <ThemeProvider theme={homeTheme}><Box sx={{ bgcolor: design.surface, color: design.navy,
