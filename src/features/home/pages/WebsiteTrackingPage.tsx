@@ -1,12 +1,17 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Alert, Box, Button, CircularProgress, Divider, IconButton, Paper, Stack, Typography } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MAX_GOOGLE_ADS_CONVERSIONS, websiteTrackingSchema, type WebsiteTrackingSettings } from '@tinyhouse/contracts';
+import { MAX_GOOGLE_ADS_CONVERSIONS, MAX_TRACKING_SNIPPET_LENGTH, websiteScriptSlots, websiteTrackingSchema, type WebsiteScriptSlot, type WebsiteTrackingSettings } from '@tinyhouse/contracts';
 import { Plus, Trash2 } from 'lucide-react';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { CmsFilterField, CmsPageHeader } from '../../../components/cms';
 import { toast } from '../../../lib/toast';
 import { readWebsiteTracking, saveWebsiteTracking, websiteTrackingKey } from '../api/websiteTracking';
+
+const slotLabels: Record<WebsiteScriptSlot, string> = {
+  header: 'Header Scripts', footer: 'Footer Scripts', bodyTop: 'Body Scripts – Top', bodyBottom: 'Body Scripts – Bottom',
+};
+const emptySlots = { header: '', footer: '', bodyTop: '', bodyBottom: '' };
 
 export function WebsiteTrackingPage() {
   const query = useQuery({ queryKey: websiteTrackingKey, queryFn: readWebsiteTracking });
@@ -25,7 +30,8 @@ export function WebsiteTrackingPage() {
 function TrackingForm({ initialSettings }: { initialSettings: WebsiteTrackingSettings }) {
   const cache = useQueryClient();
   const { register, control, handleSubmit, reset, formState: { errors, isDirty } } = useForm<WebsiteTrackingSettings>({
-    mode: 'onBlur', resolver: zodResolver(websiteTrackingSchema), defaultValues: initialSettings,
+    mode: 'onBlur', resolver: zodResolver(websiteTrackingSchema),
+    defaultValues: { ...initialSettings, scriptSlots: initialSettings.scriptSlots ?? emptySlots },
   });
   const { fields, append, remove } = useFieldArray({ control, name: 'conversions' });
   const save = useMutation({
@@ -39,14 +45,32 @@ function TrackingForm({ initialSettings }: { initialSettings: WebsiteTrackingSet
   });
 
   return <Paper component="form" noValidate variant="outlined" onSubmit={handleSubmit(settings => save.mutate(settings))}
-    sx={{ p: { xs: 2, sm: 3 }, width: '100%', maxWidth: 960, '& .MuiOutlinedInput-root': { height: 44 } }}>
+    sx={{ p: { xs: 2, sm: 3 }, width: '100%', maxWidth: 960, '& .MuiOutlinedInput-root:not(.MuiInputBase-multiline)': { height: 44 } }}>
     <Stack spacing={3}>
+      <Stack spacing={2}>
+        <Stack spacing={0.5}>
+          <Typography component="h2" variant="h6">Dán mã theo vị trí</Typography>
+          <Typography variant="body2" color="text.secondary">
+            Dán đoạn cài GTM hoặc đoạn chuyển đổi Google Ads. GTM dùng vị trí đã chọn trên Trang chủ. Google Ads chạy sau khi form Trang chủ gửi thành công.
+          </Typography>
+        </Stack>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
+          {websiteScriptSlots.map(slot => <Controller key={slot} name={`scriptSlots.${slot}`} control={control}
+            render={({ field: { ref, value, ...field } }) => <CmsFilterField {...field} inputRef={ref} value={value ?? ''}
+              label={slotLabels[slot]} multiline minRows={4} maxRows={10} disabled={save.isPending}
+              error={Boolean(errors.scriptSlots?.[slot])} helperText={errors.scriptSlots?.[slot]?.message}
+              slotProps={{ htmlInput: { maxLength: MAX_TRACKING_SNIPPET_LENGTH, spellCheck: false, autoCapitalize: 'off' } }}
+              sx={{ '& textarea': { fontFamily: 'monospace', fontSize: '0.875rem' } }} />}
+          />)}
+        </Box>
+      </Stack>
+      <Divider />
       <Stack spacing={1.5}>
         <Typography component="h2" variant="h6">Google Tag Manager</Typography>
         <Controller name="gtmId" control={control} render={({ field: { ref, value, onChange, ...field } }) => <CmsFilterField
           {...field} inputRef={ref} value={value ?? ''} onChange={event => onChange(event.target.value || null)}
           label="Mã vùng chứa GTM" placeholder="GTM-XXXXXXX" disabled={save.isPending} error={Boolean(errors.gtmId)}
-          helperText={errors.gtmId?.message ?? 'Để trống và xóa các mã chuyển đổi bên dưới nếu muốn tắt theo dõi.'}
+          helperText={errors.gtmId?.message ?? 'Nếu đã dán đoạn cài GTM ở trên, website sẽ dùng đoạn đó. Xóa mã ở cả hai chỗ để tắt GTM.'}
           sx={{ maxWidth: 490 }} slotProps={{ htmlInput: { maxLength: 32, spellCheck: false, autoCapitalize: 'off' } }} />}
         />
       </Stack>

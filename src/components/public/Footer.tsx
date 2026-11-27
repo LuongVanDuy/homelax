@@ -18,7 +18,7 @@ const linkStyle = {
 export default function Footer({ flush = false }: { flush?: boolean }) {
   const id = useId();
   return (
-    <Box component="footer" aria-label="Thông tin Homelax" sx={{
+    <Box component="footer" id="public-site-footer" aria-label="Thông tin Homelax" sx={{
       bgcolor: tokens.colors.navy[900], color: tokens.colors.neutral[300],
       fontFamily: tokens.typography.fontFamily, mt: flush ? 0 : { xs: 5, md: 7 },
       '& a:focus-visible': { outline: `3px solid ${publicBrand.orange}`, outlineOffset: 3, borderRadius: 1 },

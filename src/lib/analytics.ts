@@ -1,3 +1,4 @@
+import { resolveWebsiteTracking, type WebsiteScriptSlot } from '@tinyhouse/contracts';
 import { readWebsiteTracking } from '../features/home/api/websiteTracking';
 
 declare global {
@@ -20,7 +21,7 @@ function readDocumentSettings() {
   return settingsRequest;
 }
 
-function initializeTagManager(id: string) {
+function initializeTagManager(id: string, slot: WebsiteScriptSlot) {
   if (document.querySelector(`script[data-gtm="${id}"]`)) return;
 
   window.dataLayer = window.dataLayer || [];
@@ -38,21 +39,24 @@ function initializeTagManager(id: string) {
   script.async = true;
   script.src = `https://www.googletagmanager.com/gtm.js?id=${id}`;
   script.dataset.gtm = id;
-  document.head.appendChild(script);
+  if (slot === 'bodyTop') document.body.prepend(script);
+  else if (slot === 'bodyBottom') document.body.appendChild(script);
+  else if (slot === 'footer') (document.getElementById('public-site-footer') ?? document.body).appendChild(script);
+  else document.head.appendChild(script);
 }
 
 export async function loadGoogleTagManager() {
   if (typeof document === 'undefined') return;
-  const { gtmId } = await readDocumentSettings();
-  if (gtmId) initializeTagManager(gtmId);
+  const { gtm } = resolveWebsiteTracking(await readDocumentSettings());
+  if (gtm) initializeTagManager(gtm.id, gtm.slot);
 }
 
 /** Emit one conversion per configured action after the API confirms a Home submission. */
 export async function trackLeadConversion(receiptId: string) {
   if (typeof document === 'undefined') return;
-  const { gtmId, conversions } = await readDocumentSettings();
-  if (!gtmId || !conversions.length || trackedReceipts.has(receiptId)) return;
-  initializeTagManager(gtmId);
+  const { gtm, conversions } = resolveWebsiteTracking(await readDocumentSettings());
+  if (!gtm || !conversions.length || trackedReceipts.has(receiptId)) return;
+  initializeTagManager(gtm.id, gtm.slot);
   trackedReceipts.add(receiptId);
   for (const { sendTo, value, currency } of conversions) {
     window.gtag?.('event', 'conversion', { send_to: sendTo, value, currency, transaction_id: receiptId });
