@@ -1,30 +1,19 @@
 import { homeBannerKey, readHomeBanner } from '../../home/api/homeBanner';
 import { useState } from 'react';
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Stack, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Pencil, Settings2, Upload } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { affiliateSixMonthRatesSchema, b2cTeamPageSchema, ROOM_QUOTE_GROUPS, ROLE_SYSTEM_CODES, roomFeesSchema, roomQuotePageSchema, type AffiliateSixMonthRates } from '@tinyhouse/contracts';
+import { affiliateSixMonthRatesSchema, ROOM_QUOTE_GROUPS, ROLE_SYSTEM_CODES, roomFeesSchema, roomQuotePageSchema, type AffiliateSixMonthRates } from '@tinyhouse/contracts';
 import type { z } from 'zod';
-import { CmsFilterField, CmsPageHeader } from '../../../components/cms';
-import { ConfirmDialog } from '../../../components/ui/dialogs/ConfirmDialog';
+import { CmsActionsCell, CmsFilterBar, CmsFilterField, CmsListCard, CmsPageHeader, CmsRowActions, CmsTable, CmsTablePagination } from '../../../components/cms';
+import { LoadingState } from '../../../components/ui/feedback/LoadingState';
+import { EmptyState } from '../../../components/ui/feedback/EmptyState';
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { ApiClient } from '../../../services/apiClient';
 import { toast } from '../../../lib/toast';
 import type { AppIdentity } from '../../auth/identityStore';
 import { getIdentityScope } from '../../auth/identityStore';
 import { compressImageClientSide } from '../../../utils/imageCompressor';
-
-function usePage() {
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState('');
-  return { page, setPage, search, setSearch, params: new URLSearchParams({ page: String(page), pageSize: '20', search }) };
-}
-
-function PageControls({ page, pages, go }: { page: number; pages: number; go: (page: number) => void }) {
-  return <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
-    <Button onClick={() => go(page - 1)} disabled={page <= 1}>Trang trước</Button>
-    <Typography>{page} / {Math.max(pages, 1)}</Typography>
-    <Button onClick={() => go(page + 1)} disabled={page >= pages}>Trang sau</Button>
-  </Stack>;
-}
 
 const feeLabels = { electricRateVnd: 'Điện (đ/kWh)', waterRateVnd: 'Nước (đ/m³)', serviceFeeVnd: 'Dịch vụ (đ/tháng)' } as const;
 type Fees = z.infer<typeof roomFeesSchema>;
@@ -32,34 +21,82 @@ const feeKeys = Object.keys(feeLabels) as (keyof Fees)[];
 const vnd = (value: number | null) => value == null ? 'Chưa có' : `${value.toLocaleString('vi-VN')} đ`;
 
 export function RoomQuotesPage({ currentUser }: { currentUser: AppIdentity }) {
-  const state = usePage();
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search.trim(), 300);
+  const params = new URLSearchParams({ page: String(page + 1), pageSize: String(pageSize), search: debouncedSearch });
   const cache = useQueryClient();
   const [edit, setEdit] = useState<{ id: string; fees: Fees } | null>(null);
   const [editRates, setEditRates] = useState(false);
   const isAdmin = ROLE_SYSTEM_CODES.some(code => code === currentUser?.roleCode);
   const canEdit = currentUser?.roleCode === 'building_manager' || isAdmin;
-  const query = useQuery({ queryKey: ['room-quotes', getIdentityScope(currentUser), state.params.toString()],
-    queryFn: async () => roomQuotePageSchema.parse(await ApiClient.get(`/v2/affiliate/room-quotes?${state.params}`, { bypassCache: true })) });
+  const query = useQuery({ queryKey: ['room-quotes', getIdentityScope(currentUser), params.toString()],
+    queryFn: async () => roomQuotePageSchema.parse(await ApiClient.get(`/v2/affiliate/room-quotes?${params}`, { bypassCache: true })) });
   const save = useMutation({ mutationFn: (value: NonNullable<typeof edit>) => ApiClient.put(`/v2/affiliate/room-quotes/${encodeURIComponent(value.id)}/fees`, roomFeesSchema.parse(value.fees)),
     onSuccess: () => { setEdit(null); void cache.invalidateQueries({ queryKey: ['room-quotes'] }); toast.success('Đã cập nhật chi phí.'); },
     onError: () => toast.error('Không lưu được chi phí. Kiểm tra lại số tiền.') });
+  const rooms = query.data?.items ?? [];
+  const hasFees = rooms.some(room => room.fees !== null);
+  const canEditFees = canEdit && hasFees;
+  const rateLines = (room: typeof rooms[number], months: number) => {
+    const rates = room.quotes.filter(rate => rate.months === months);
+    return rates.length ? <Stack spacing={0.75}>{rates.map(rate => <Box key={rate.group}>
+      <Typography variant="caption" color="text.secondary">{rate.group}</Typography>
+      <Typography variant="body2" sx={{ fontWeight: rate.percent === null ? 400 : 600 }}>
+        {rate.percent === null ? 'Chưa có tỷ lệ' : `${rate.percent.toLocaleString('vi-VN')}% · ${vnd(rate.amountVnd)}`}
+      </Typography>
+    </Box>)}</Stack> : <Typography variant="body2" color="text.secondary">Chưa có tỷ lệ cho nhóm tài khoản này.</Typography>;
+  };
+  const feeLines = (room: typeof rooms[number]) => room.fees && <Stack spacing={0.5}>
+    {feeKeys.map(key => <Typography key={key} variant="caption" color="text.secondary">{feeLabels[key]} · {vnd(room.fees![key])}</Typography>)}
+  </Stack>;
+  const editAction = (room: typeof rooms[number]) => <CmsRowActions actions={[{
+    id: 'fees', label: 'Sửa chi phí', icon: <Pencil />, onClick: () => setEdit({ id: room.id, fees: room.fees! }),
+  }]} />;
   return <Stack spacing={2}>
     <CmsPageHeader title="Hoa hồng theo phòng" description="Số tiền hiển thị ước tính theo một tháng tiền thuê niêm yết. Giao dịch tính theo tiền thuê thực thu."
-      actions={isAdmin && <Button variant="outlined" onClick={() => setEditRates(true)}>Tỷ lệ hợp đồng 6 tháng</Button>} />
-    <CmsFilterField label="Tìm mã tòa hoặc phòng" value={state.search} onChange={e => { state.setSearch(e.target.value); state.setPage(1); }} />
-    {query.isError && <Alert severity="error">Không tải được danh sách phòng.</Alert>}
-    {query.isPending && <Typography>Đang tải phòng…</Typography>}
-    {query.data?.items.length === 0 && <Typography>Không tìm thấy phòng.</Typography>}
-    {query.data?.items.map(room => <Paper key={room.id} variant="outlined" sx={{ p: 2 }}>
-      <Typography variant="subtitle1">{room.buildingCode} · {room.roomCode}</Typography>
-      {room.quotes.length === 0 && <Typography>Chưa có tỷ lệ hoa hồng cho vai trò này.</Typography>}
-      {room.quotes.map(rate => <Typography key={`${rate.group}-${rate.months}`} variant="body2">
-        {rate.group} · HĐ {rate.months} tháng · {rate.percent === null ? 'Chưa có tỷ lệ' : `${rate.percent.toLocaleString('vi-VN')}% · ${vnd(rate.amountVnd)}`}
-      </Typography>)}
-      {room.fees && <Typography variant="body2" color="text.secondary">{feeKeys.map(key => `${feeLabels[key]} ${vnd(room.fees![key])}`).join(' · ')}</Typography>}
-      {canEdit && room.fees && <Button onClick={() => setEdit({ id: room.id, fees: room.fees! })}>Sửa chi phí</Button>}
-    </Paper>)}
-    <PageControls page={state.page} pages={query.data?.pagination.totalPages ?? 0} go={state.setPage} />
+      actions={isAdmin && <Button variant="outlined" startIcon={<Settings2 size={18} />} onClick={() => setEditRates(true)}>Tỷ lệ hợp đồng 6 tháng</Button>} />
+    <CmsListCard>
+      <CmsFilterBar sx={{ borderBottom: 1, borderColor: 'divider' }}>
+        <CmsFilterField label="Tìm mã tòa hoặc phòng" value={search} sx={{ maxWidth: { sm: 420 } }} onChange={e => { setSearch(e.target.value); setPage(0); }} />
+      </CmsFilterBar>
+      {query.isError ? <Alert severity="error" action={<Button onClick={() => void query.refetch()}>Thử lại</Button>}>Không tải được danh sách phòng.</Alert>
+        : query.isPending ? <LoadingState label="Đang tải hoa hồng theo phòng…" minHeight={240} />
+        : !rooms.length ? <EmptyState title="Không tìm thấy phòng" /> : <>
+          <Box sx={{ display: { xs: 'none', xl: 'block' } }}>
+            <CmsTable aria-label="Hoa hồng theo phòng" sx={{ tableLayout: 'fixed' }}>
+              <TableHead><TableRow>
+                <TableCell sx={{ width: '18%' }}>Tòa / Căn</TableCell><TableCell>HĐ 12 tháng</TableCell><TableCell>HĐ 6 tháng</TableCell>
+                {hasFees && <TableCell sx={{ width: '23%' }}>Chi phí phòng</TableCell>}
+                {canEditFees && <CmsActionsCell sx={{ width: 88 }}>Thao tác</CmsActionsCell>}
+              </TableRow></TableHead>
+              <TableBody>{rooms.map(room => <TableRow key={room.id} hover>
+                <TableCell sx={{ overflowWrap: 'anywhere' }}><Typography variant="body2" sx={{ fontWeight: 700 }}>{room.buildingCode} · {room.roomCode}</Typography></TableCell>
+                <TableCell>{rateLines(room, 12)}</TableCell><TableCell>{rateLines(room, 6)}</TableCell>
+                {hasFees && <TableCell>{feeLines(room)}</TableCell>}
+                {canEditFees && <CmsActionsCell>{room.fees && editAction(room)}</CmsActionsCell>}
+              </TableRow>)}</TableBody>
+            </CmsTable>
+          </Box>
+          <Stack divider={<Divider />} sx={{ display: { xs: 'flex', xl: 'none' } }}>
+            {rooms.map(room => <Box key={room.id} sx={{ p: 2 }}>
+              <Stack direction="row" sx={{ alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
+                <Typography sx={{ fontWeight: 700 }}>{room.buildingCode} · {room.roomCode}</Typography>
+                {canEdit && room.fees && editAction(room)}
+              </Stack>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+                <Box><Typography variant="body2" sx={{ mb: 0.75 }}>HĐ 12 tháng</Typography>{rateLines(room, 12)}</Box>
+                <Box><Typography variant="body2" sx={{ mb: 0.75 }}>HĐ 6 tháng</Typography>{rateLines(room, 6)}</Box>
+              </Box>
+              {room.fees && <Box sx={{ mt: 1.5 }}>{feeLines(room)}</Box>}
+            </Box>)}
+          </Stack>
+        </>}
+      {Boolean(query.data?.pagination.total) && <CmsTablePagination count={query.data!.pagination.total} page={page}
+        rowsPerPage={pageSize} rowsPerPageOptions={[10, 20, 50]} onPageChange={(_, value) => setPage(value)}
+        onRowsPerPageChange={event => { setPageSize(Number(event.target.value)); setPage(0); }} />}
+    </CmsListCard>
     {editRates && <SixMonthRatesDialog identityScope={getIdentityScope(currentUser)} onClose={() => setEditRates(false)} />}
     {edit && <Dialog open onClose={() => !save.isPending && setEdit(null)}>
       <DialogTitle>Chi phí phòng</DialogTitle><DialogContent><Stack spacing={2} sx={{ pt: 1 }}>
@@ -101,49 +138,6 @@ function SixMonthRatesDialog({ identityScope, onClose }: { identityScope: string
   </Dialog>;
 }
 
-export function B2CTeamPage({ currentUser }: { currentUser: AppIdentity }) {
-  const state = usePage();
-  const cache = useQueryClient();
-  const [changeStatus, setChangeStatus] = useState<{ id: string; name: string; status: 'Đã khóa' | 'Hoạt động' } | null>(null);
-  const canAssign = currentUser?.roleCode !== 'b2c_admin';
-  const scope = getIdentityScope(currentUser);
-  const team = useQuery({ queryKey: ['b2c-team', scope, state.params.toString()],
-    queryFn: async () => b2cTeamPageSchema.parse(await ApiClient.get(`/v2/b2c/team?${state.params}`, { bypassCache: true })) });
-  const managers = useQuery({ queryKey: ['b2c-managers', scope], enabled: canAssign,
-    queryFn: async () => await ApiClient.get('/v2/b2c/managers', { bypassCache: true }) as { id: string; name: string }[] });
-  const save = useMutation({ mutationFn: ({ id, ...data }: { id: string; managerId?: string | null; status?: string }) => ApiClient.patch(`/v2/b2c/team/${encodeURIComponent(id)}`, data),
-    onSuccess: () => { setChangeStatus(null); void cache.invalidateQueries({ queryKey: ['b2c-team'] }); void cache.invalidateQueries({ queryKey: ['b2c-managers'] }); toast.success('Đã cập nhật tài khoản.'); },
-    onError: () => toast.error('Không cập nhật được tài khoản.') });
-  return <Stack spacing={2}>
-    <CmsPageHeader title="Đội ngũ B2C và affiliate" description="Phân công và cập nhật trạng thái tài khoản." />
-    <CmsFilterField label="Tìm tên tài khoản" value={state.search} onChange={e => { state.setSearch(e.target.value); state.setPage(1); }} />
-    {(team.isError || managers.isError) && <Alert severity="error">Không tải được dữ liệu tài khoản.</Alert>}
-    {team.isPending && <Typography>Đang tải tài khoản…</Typography>}
-    {team.data?.items.length === 0 && <Typography>Không có tài khoản trong phạm vi quản lý.</Typography>}
-    {team.data?.items.map(member => <Paper key={member.id} variant="outlined" sx={{ p: 2 }}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} sx={{ alignItems: { sm: 'center' } }}>
-        <Typography sx={{ flex: 1 }}>{member.name} · {member.role} · {member.status}</Typography>
-        {canAssign && member.roleCode !== 'b2c_admin' && managers.data && <CmsFilterField select sx={{ minWidth: 185 }} label="Người phụ trách"
-          value={member.managerId ?? ''} disabled={save.isPending} onChange={e => save.mutate({ id: member.id, managerId: e.target.value || null })}>
-          <MenuItem value="">Chưa phân công</MenuItem>
-          {member.managerId && !managers.data.some(manager => manager.id === member.managerId) && <MenuItem value={member.managerId} disabled>Người phụ trách không hoạt động</MenuItem>}
-          {managers.data.map(manager => <MenuItem key={manager.id} value={manager.id}>{manager.name}</MenuItem>)}
-        </CmsFilterField>}
-        <Button disabled={save.isPending} onClick={() => {
-          const status = ['hoạt động', 'active', 'approved', 'enabled'].includes(member.status.toLowerCase()) ? 'Đã khóa' : 'Hoạt động';
-          setChangeStatus({ id: member.id, name: member.name, status });
-        }}>Đổi trạng thái</Button>
-      </Stack>
-    </Paper>)}
-    <PageControls page={state.page} pages={team.data?.pagination.totalPages ?? 0} go={state.setPage} />
-    <ConfirmDialog open={!!changeStatus} title={changeStatus?.status === 'Đã khóa' ? 'Khóa tài khoản?' : 'Kích hoạt tài khoản?'}
-      description={changeStatus?.name} danger={changeStatus?.status === 'Đã khóa'} loading={save.isPending}
-      onClose={() => setChangeStatus(null)} onConfirm={() => {
-        if (changeStatus) save.mutate({ id: changeStatus.id, status: changeStatus.status });
-      }} />
-  </Stack>;
-}
-
 export function HomeBannerPage() {
   const cache = useQueryClient();
   const query = useQuery({ queryKey: homeBannerKey, queryFn: readHomeBanner });
@@ -157,12 +151,16 @@ export function HomeBannerPage() {
     return ApiClient.put('/v2/home-banner', { image });
   }, onSuccess: () => { void cache.invalidateQueries({ queryKey: homeBannerKey }); toast.success('Đã lưu banner.'); },
   onError: () => toast.error('Không lưu được banner.') });
-  return <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
-    <CmsPageHeader title="Banner Trang chủ" description="Cập nhật ảnh đầu Trang chủ." />
-    <img src={query.data?.image || '/images/home-hero-bedroom.png'} alt="Banner Trang chủ" style={{ maxWidth: '100%', maxHeight: 360 }} />
-    <Button component="label" variant="contained" disabled={save.isPending}>Đổi ảnh banner
+  return <Stack spacing={2}>
+    <CmsPageHeader title="Banner Trang chủ" description="Cập nhật ảnh đầu Trang chủ." actions={<>
+    <Button component="label" variant="contained" startIcon={<Upload size={18} />} disabled={save.isPending || query.isPending || query.isError}>Đổi ảnh banner
       <input hidden type="file" accept="image/*" onChange={e => { const file = e.target.files?.[0]; if (file) save.mutate(file); e.target.value = ''; }} />
     </Button>
-    {query.data?.image && <Button disabled={save.isPending} onClick={() => save.mutate(null)}>Dùng ảnh mặc định</Button>}
+    {query.data?.image && <Button variant="outlined" disabled={save.isPending} onClick={() => save.mutate(null)}>Dùng ảnh mặc định</Button>}
+    </>} />
+    <CmsListCard sx={{ p: { xs: 2, sm: 3 } }}>
+      {query.isPending ? <LoadingState label="Đang tải banner…" /> : query.isError ? <Alert severity="error" action={<Button onClick={() => void query.refetch()}>Thử lại</Button>}>Không tải được banner.</Alert>
+        : <Box component="img" src={query.data?.image || '/images/home-hero-bedroom.png'} alt="Banner Trang chủ" sx={{ display: 'block', width: '100%', maxHeight: 440, objectFit: 'contain', borderRadius: 1.5 }} />}
+    </CmsListCard>
   </Stack>;
 }

@@ -114,6 +114,12 @@ Giữ dump và ảnh ở nơi riêng, không đưa lên GitHub. Khôi phục và
 
 ## Change Log
 
+- 2026-12-01: Chuẩn bị phát hành giao diện CMS đồng bộ, nhóm menu Setting, công cụ tra hoa hồng/tạo ảnh CTV và lựa chọn Tư vấn CTV trên Trang chủ. Giữ nguyên dữ liệu vận hành và chính sách tính tiền.
+- 2026-11-30: Thêm lựa chọn “Tư vấn CTV” trong form tư vấn Trang chủ, ghi nhận đúng loại tư vấn CTV ở CMS và dùng email thông báo `B2c@homelax.vn` hiện có. Cập nhật local, chưa deploy.
+- 2026-11-30: Thêm tài liệu HTML riêng cho luồng CTV và hoa hồng, gồm 17 mục tra cứu và 25 ảnh chụp minh họa nhúng sẵn; dùng offline, tìm kiếm theo chức năng, phóng lớn ảnh và in tài liệu.
+- 2026-11-30: Gom bốn mục vận hành vào Setting, đồng bộ nút CMS và đưa Hoa hồng theo phòng về bảng có phân trang chuẩn.
+- 2026-11-30: Đồng bộ bố cục màn Đội ngũ B2C với danh sách CMS và rút gọn tên menu thành “CTV & Hoa hồng”.
+- 2026-11-30: Tìm tòa theo mã hoặc tên trong công cụ tạo ảnh CTV, hiển thị hoa hồng ước tính dưới giá phòng và làm rõ giao dịch đang thiếu CTV giới thiệu.
 - 2026-11-27: Thêm bốn ô dán đoạn cài GTM và đoạn chuyển đổi Google Ads trong CMS theo vị trí trên Trang chủ.
 - 2026-11-26: Thêm mục Hệ thống → Mã theo dõi quảng cáo để cấu hình GTM và nhiều mã chuyển đổi Google Ads cho form tư vấn Trang chủ.
 - 2026-11-26: Tăng khoảng cách giữa hai dòng tiêu đề trang Cộng tác viên và bỏ dấu chấm than.

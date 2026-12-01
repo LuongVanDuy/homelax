@@ -3,7 +3,7 @@ import {
   AFFILIATE_ONLY_ROLE_CODES, AFFILIATE_ROLE_CODES, B2C_MANAGEMENT_ROLE_CODES, ROLE_SYSTEM_CODES,
   ROOM_QUOTE_GROUPS, b2cTeamPageSchema, b2cTeamQuerySchema, b2cTeamWriteSchema, homeBannerSchema, roomFeesSchema, roomQuotePageSchema,
   AFFILIATE_SIX_MONTH_SETTING, affiliateRentRate, affiliateSixMonthRatesSchema, commissionFromReceivedRent,
-  parseAffiliateSixMonthRates, type AffiliateSixMonthRates,
+  parseAffiliateSixMonthRates, roomTypeQuotesQuerySchema, roomTypeQuotesSchema, type AffiliateSixMonthRates,
 } from '@tinyhouse/contracts';
 import { z } from 'zod';
 import { Public, Roles } from '../../common/auth/auth.decorators.js';
@@ -18,6 +18,17 @@ import { AuditService } from '../audit/audit.service.js';
 const MANAGEMENT = [...ROLE_SYSTEM_CODES, ...B2C_MANAGEMENT_ROLE_CODES];
 const EDITORS = [...ROLE_SYSTEM_CODES, 'building_manager'];
 const GROUPS = Object.entries(ROOM_QUOTE_GROUPS);
+
+function visibleRoomRates(roleCode: string, sixMonthRates: AffiliateSixMonthRates) {
+  const canSeeAll = MANAGEMENT.some(role => role === roleCode);
+  return GROUPS.filter(([code]) => canSeeAll || code === roleCode).flatMap(([code, group]) =>
+    group.rates.map(({ months }) => ({ group: group.label, months, percent: affiliateRentRate(code, months, sixMonthRates) })));
+}
+
+function quoteAtPrice(rates: ReturnType<typeof visibleRoomRates>, price: number) {
+  return rates.map(rate => ({ ...rate, amountVnd: rate.percent === null || !(price > 0)
+    ? null : commissionFromReceivedRent(price, rate.percent) }));
+}
 
 @Controller()
 export class AffiliateOperationsController {
@@ -85,16 +96,30 @@ export class AffiliateOperationsController {
       ORDER BY building.code, unit.code, unit.id LIMIT $3 OFFSET $4`, [...params, query.pageSize, pageOffset(query.page, query.pageSize)]),
       this.db.query<{ n: number }>(`SELECT COUNT(*)::int AS n ${scope}`, params), this.readSixMonthRates()]);
     const canSeeAll = MANAGEMENT.some(role => role === actor.roleCode);
-    const rates = GROUPS.filter(([code]) => canSeeAll || code === actor.roleCode).flatMap(([code, group]) =>
-      group.rates.map(({ months }) => ({ group: group.label, months, percent: affiliateRentRate(code, months, sixMonthRates) })));
+    const rates = visibleRoomRates(actor.roleCode, sixMonthRates);
     const showFees = EDITORS.includes(actor.roleCode) || canSeeAll
       || ['sale_outsource', 'independent_affiliate', 'resident_affiliate'].includes(actor.roleCode);
     return pageResult(data.rows.map(row => ({
       id: row.id, buildingCode: row.building, roomCode: row.code,
-      quotes: rates.map(rate => ({ ...rate, amountVnd: rate.percent === null || !(Number(row.price) > 0)
-        ? null : commissionFromReceivedRent(Number(row.price), rate.percent) })),
+      quotes: quoteAtPrice(rates, Number(row.price)),
       fees: showFees ? { electricRateVnd: row.electric_rate_vnd, waterRateVnd: row.water_rate_vnd, serviceFeeVnd: row.service_fee_vnd } : null,
     })), query.page, query.pageSize, count.rows[0]?.n ?? 0);
+  }
+
+  @Get('affiliate/room-type-quotes')
+  @ApiZodOk(roomTypeQuotesSchema)
+  @Roles(...AFFILIATE_ROLE_CODES)
+  async roomTypeQuotes(@CurrentUser() actor: AppIdentity,
+    @Query(new ZodValidationPipe(roomTypeQuotesQuerySchema)) query: z.output<typeof roomTypeQuotesQuerySchema>) {
+    const [rooms, sixMonthRates] = await Promise.all([
+      this.db.query<{ id: string; price: string | number | null }>(`
+        SELECT room.id, room.price FROM rooms room JOIN buildings building ON building.id = room.building_id
+        WHERE room.id = ANY($1::text[]) AND room.deleted_at IS NULL AND room.lifecycle_status = 'active'
+          AND building.deleted_at IS NULL AND building.status = 'active'`, [query.roomTypeIds]),
+      this.readSixMonthRates(),
+    ]);
+    const rates = visibleRoomRates(actor.roleCode, sixMonthRates);
+    return rooms.rows.map(room => ({ id: room.id, priceVnd: Number(room.price), quotes: quoteAtPrice(rates, Number(room.price)) }));
   }
 
   @Put('affiliate/room-quotes/:id/fees')

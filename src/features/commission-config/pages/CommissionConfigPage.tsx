@@ -113,15 +113,15 @@ export function CommissionConfigPage() {
   };
 
   return <Stack spacing={3}>
-    <CmsPageHeader title={<> Cấu hình hoa hồng </>} description={<> Thiết lập tỷ lệ phân bổ hoa hồng và quản lý loại cộng tác viên. </>} actions={<><Button variant="contained" startIcon={<Plus size={18} />} onClick={() => editAllocation()} sx={{ minHeight: 44 }}>
+    <CmsPageHeader title={<> Cấu hình hoa hồng </>} description={<> Thiết lập tỷ lệ phân bổ hoa hồng và quản lý loại cộng tác viên. </>} actions={<><Button variant="contained" startIcon={<Plus size={18} />} onClick={() => editAllocation()}>
         Thêm phòng ban / vị trí
       </Button></>} />
 
-    <CmsListCard variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
+    <CmsListCard>
       <Stack
         direction={{ xs: 'column', sm: 'row' }}
         spacing={1.5}
-        sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, mb: 2 }}
+        sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, p: 2 }}
       >
         <Box>
           <Typography sx={{ fontWeight: 800 }}>Cơ cấu phân bổ</Typography>
@@ -132,7 +132,7 @@ export function CommissionConfigPage() {
         <BadgePercent size={22} />
       </Stack>
 
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25} sx={{ mb: 2, alignItems: { sm: 'center' } }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.25} sx={{ px: 2, pb: 2, alignItems: { sm: 'center' } }}>
         <Chip
           label={`Đang phân bổ: ${allocationStatus?.activePercentageTotal ?? 0}%`}
           color={allocationStatus?.readyForCalculation ? 'success' : 'warning'}
@@ -180,9 +180,9 @@ export function CommissionConfigPage() {
       </TableContainer>
     </CmsListCard>
 
-    <CmsListCard variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
+    <CmsListCard>
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}
-        sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, mb: 2 }}>
+        sx={{ justifyContent: 'space-between', alignItems: { sm: 'center' }, p: 2 }}>
         <Box>
           <Typography sx={{ fontWeight: 800 }}>Loại cộng tác viên</Typography>
           <Typography variant="body2" color="text.secondary">

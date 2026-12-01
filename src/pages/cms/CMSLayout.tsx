@@ -1,4 +1,5 @@
-import { B2CTeamPage, HomeBannerPage, RoomQuotesPage } from '../../features/affiliate/pages/AffiliateOperationsPages';
+import { HomeBannerPage, RoomQuotesPage } from '../../features/affiliate/pages/AffiliateOperationsPages';
+import { B2CTeamPage } from '../../features/affiliate/pages/B2CTeamPage';
 import { BlogPostEditorPage } from '../../features/blog/BlogPostEditorPage';
 import { BlogAdminPage } from '../../features/blog/BlogAdminPage';
 import { IntakePage } from '../../features/intake/IntakePage';

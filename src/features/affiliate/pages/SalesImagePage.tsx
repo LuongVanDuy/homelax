@@ -1,6 +1,6 @@
-import { CmsPageHeader, CmsBadge as Chip } from '../../../components/cms';
+import { CmsFilterField, CmsPageHeader, CmsBadge as Chip } from '../../../components/cms';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Box, Button, CircularProgress, MenuItem, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Alert, Autocomplete, Box, Button, CircularProgress, MenuItem, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { Download, Image as ImageIcon, Phone, RefreshCw } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { PublicLink } from '../../../app/router/PublicLink';
@@ -9,12 +9,24 @@ import { AffiliateShareButton } from '../components/AffiliateShareButton';
 import { canUseCtvTools } from '../ctvTools';
 import type { AppIdentity } from '../../auth/identityStore';
 import { useAffiliateReferralQuery } from '../api';
-import { useBuildingsQuery } from '../../buildings/api';
+import { useBuildingQuery, useBuildingsPageQuery } from '../../buildings/api';
+import type { BuildingRecord } from '../../buildings/building.types';
+import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { useRoomsByBuildingQuery } from '../../rooms/api';
 import { getTransformedImageUrl } from '../../../utils/imageTransformer';
 import { getValidImageUrl } from '../../../utils/roomHierarchy';
 import { toast } from '../../../lib/toast';
 import { SalesImageCollection } from '../components/SalesImageCollection';
+import { SalesRoomCommission } from '../components/SalesRoomCommission';
+import { useAffiliateRoomTypeQuotes } from '../api/affiliate.queries';
+
+const buildingSearchParams = { scope: 'public', status: 'active', page: 1, pageSize: 24, sort: 'updatedAt', order: 'desc' } as const;
+
+function buildingLabel(building: BuildingRecord) {
+  const code = building.code.trim();
+  const name = building.name.trim();
+  return [code, name].filter((value, index) => value && (index === 0 || value.toLocaleLowerCase('vi') !== code.toLocaleLowerCase('vi'))).join(' · ');
+}
 
 function money(value: number) {
   return new Intl.NumberFormat('vi-VN', {
@@ -69,9 +81,13 @@ export function SalesImagePage({ currentUser }: { currentUser: AppIdentity }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const isCtv = canUseCtvTools(currentUser);
   const referralQuery = useAffiliateReferralQuery(isCtv);
-  const buildingsQuery = useBuildingsQuery('public', isCtv);
+  const [buildingSearch, setBuildingSearch] = useState('');
+  const debouncedBuildingSearch = useDebouncedValue(buildingSearch.trim(), 300);
+  const buildingsQuery = useBuildingsPageQuery(buildingSearchParams, isCtv && mode === 'single');
+  const buildingSearchQuery = useBuildingsPageQuery({ ...buildingSearchParams, search: debouncedBuildingSearch },
+    isCtv && mode === 'single' && Boolean(debouncedBuildingSearch));
 
-  const buildings = buildingsQuery.data || [];
+  const buildings = buildingsQuery.data?.items || [];
   const [params, setParams] = useSearchParams();
   const buildingId = params.get('buildingId') || '';
   const roomTypeId = params.get('roomId') || '';
@@ -88,11 +104,17 @@ export function SalesImagePage({ currentUser }: { currentUser: AppIdentity }) {
   const [renderError, setRenderError] = useState('');
   const [renderNonce, setRenderNonce] = useState(0);
 
-  const selectedBuildingId = buildingId && buildings.some((item) => item.id === buildingId)
-    ? buildingId
-    : buildingId ? '' : buildings[0]?.id || '';
-  const building = buildings.find((item) => item.id === selectedBuildingId) || null;
-  const roomsQuery = useRoomsByBuildingQuery(isCtv ? selectedBuildingId || undefined : undefined);
+  const selectedBuildingId = buildingId || buildings[0]?.id || '';
+  const listedBuilding = buildings.find(item => item.id === selectedBuildingId);
+  const selectedBuildingQuery = useBuildingQuery(isCtv && mode === 'single' && !listedBuilding ? buildingId : undefined);
+  const selectedBuilding = listedBuilding || selectedBuildingQuery.data;
+  const building = selectedBuilding?.status === 'active' && selectedBuilding.listingState !== 'withdrawn' ? selectedBuilding : null;
+  const isSearchingBuildings = Boolean(buildingSearch.trim());
+  const buildingMatches = isSearchingBuildings
+    ? buildingSearch.trim() === debouncedBuildingSearch && !buildingSearchQuery.isPlaceholderData ? buildingSearchQuery.data?.items ?? [] : []
+    : buildings;
+  const buildingOptions = building && !buildingMatches.some(item => item.id === building.id) ? [building, ...buildingMatches] : buildingMatches;
+  const roomsQuery = useRoomsByBuildingQuery(isCtv && mode === 'single' ? building?.id : undefined);
   const rooms = roomsQuery.data || [];
 
   const selectedRoomTypeId = roomTypeId
@@ -101,6 +123,7 @@ export function SalesImagePage({ currentUser }: { currentUser: AppIdentity }) {
     : '';
   const room = rooms.find((item) =>
     item.id === selectedRoomTypeId || item.roomTypeId === selectedRoomTypeId) || null;
+  const quotes = useAffiliateRoomTypeQuotes(currentUser, room ? [room.id] : [], isCtv && mode === 'single');
   const roomUnits = useMemo(
     () => (room?.roomUnits || []).filter((unit) => unit.status === 'available'),
     [room],
@@ -122,8 +145,10 @@ export function SalesImagePage({ currentUser }: { currentUser: AppIdentity }) {
   const referral = referralQuery.data;
   const phone = String(referral?.phone || '').trim();
   const selectionInvalid = Boolean((buildingId && !building) || (roomTypeId && !room) || (roomUnitId && !unit));
-  const dataError = referralQuery.isError || buildingsQuery.isError || (Boolean(selectedBuildingId) && roomsQuery.isError);
-  const dataLoading = referralQuery.isPending || buildingsQuery.isPending || (Boolean(selectedBuildingId) && roomsQuery.isPending);
+  const loadingSelectedBuilding = Boolean(buildingId && !listedBuilding && selectedBuildingQuery.isPending);
+  const selectedBuildingError = selectedBuildingQuery.isError && Number((selectedBuildingQuery.error as { status?: number })?.status) !== 404;
+  const dataError = referralQuery.isError || buildingsQuery.isError || selectedBuildingError || (Boolean(building) && roomsQuery.isError);
+  const dataLoading = referralQuery.isPending || buildingsQuery.isPending || loadingSelectedBuilding || (Boolean(building) && roomsQuery.isPending);
   const canRender = mode === 'single' && isCtv && !selectionInvalid && !dataError && !dataLoading;
   const targetHref = room ? `${routeHref.room(room.slug || room.id)}${unit ? `?${new URLSearchParams({ unitId: unit.id })}` : ''}`
     : building ? routeHref.building(building.slug || building.code || building.id) : '';
@@ -193,7 +218,7 @@ export function SalesImagePage({ currentUser }: { currentUser: AppIdentity }) {
           y += titleSize * 1.18;
         }
 
-        const locationParts = [building.code, room?.type, unit?.code].filter(Boolean);
+        const locationParts = [building.code.trim().toLowerCase() === title.trim().toLowerCase() ? '' : building.code, room?.type, unit?.code].filter(Boolean);
         if (locationParts.length) {
           context.font = `600 ${bodySize}px Arial, sans-serif`;
           context.fillStyle = 'rgba(255,255,255,0.95)';
@@ -273,12 +298,13 @@ export function SalesImagePage({ currentUser }: { currentUser: AppIdentity }) {
     </ToggleButtonGroup>
     {mode === 'collection' ? <>
       {referralQuery.isError && <Alert severity="error" action={<Button onClick={() => void referralQuery.refetch()}>Thử lại</Button>}>Chưa tải được hồ sơ CTV.</Alert>}
-      <SalesImageCollection phone={phone} name={referral?.collaboratorName || 'CTV'} ready={isCtv && !referralQuery.isError && !referralQuery.isPending} />
+      <SalesImageCollection phone={phone} name={referral?.collaboratorName || 'CTV'} ready={isCtv && !referralQuery.isError && !referralQuery.isPending} affiliateViewer={currentUser} />
     </> : <>
 
     {dataError && <Alert severity="error" action={<Button color="inherit" onClick={() => {
       void referralQuery.refetch(); void buildingsQuery.refetch();
-      if (selectedBuildingId) void roomsQuery.refetch();
+      if (selectedBuildingError) void selectedBuildingQuery.refetch();
+      if (building) void roomsQuery.refetch();
     }}>Thử lại</Button>}>Chưa tải được dữ liệu để tạo ảnh. Vui lòng thử lại.</Alert>}
     {!loading && !dataError && selectionInvalid && <Alert severity="warning">Tòa, loại phòng hoặc căn trong liên kết không còn phù hợp. Hãy chọn lại dữ liệu bên dưới trước khi tạo ảnh.</Alert>}
     {canRender && targetHref && <Stack direction="row" sx={{ gap: 1, flexWrap: 'wrap' }}>
@@ -299,23 +325,30 @@ export function SalesImagePage({ currentUser }: { currentUser: AppIdentity }) {
         <Paper variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
           <Stack spacing={1.5}>
             <Typography sx={{ fontWeight: 800 }}>1. Chọn dữ liệu</Typography>
-            <TextField
-              select
-              label="Tòa nhà"
-              value={selectedBuildingId}
-              onChange={(event) => {
-                selectData(event.target.value);
+            <Autocomplete
+              options={buildingOptions}
+              value={building}
+              disableClearable={Boolean(building)}
+              getOptionKey={(item) => item.id}
+              getOptionLabel={buildingLabel}
+              isOptionEqualToValue={(option, value) => option.id === value.id}
+              filterOptions={(options) => isSearchingBuildings ? options.filter(item => buildingMatches.some(match => match.id === item.id)) : options}
+              onInputChange={(_, value, reason) => { if (reason === 'input') setBuildingSearch(value); }}
+              onClose={() => setBuildingSearch('')}
+              onChange={(_, item) => {
+                if (!item) return;
+                selectData(item.id);
+                setBuildingSearch('');
                 setImageUrl('');
               }}
-              disabled={loading}
-            >
-              {buildings.map((item) =>
-                <MenuItem key={item.id} value={item.id}>
-                  {[item.code, item.name].filter(Boolean).join(' · ')}
-                </MenuItem>)}
-            </TextField>
+              loading={buildingsQuery.isPending || (isSearchingBuildings && (buildingSearch.trim() !== debouncedBuildingSearch || buildingSearchQuery.isFetching))}
+              loadingText="Đang tìm tòa nhà…"
+              noOptionsText={buildingSearchQuery.isError ? 'Không tải được kết quả. Hãy thử nhập lại.' : 'Không tìm thấy tòa nhà'}
+              renderInput={(input) => <CmsFilterField {...input} label="Tòa nhà" placeholder="Tìm theo mã hoặc tên tòa" />}
+              sx={{ '& .MuiInputBase-root': { minHeight: 44 } }}
+            />
 
-            <TextField
+            <CmsFilterField
               select
               label="Loại phòng (không bắt buộc)"
               value={selectedRoomTypeId}
@@ -323,27 +356,37 @@ export function SalesImagePage({ currentUser }: { currentUser: AppIdentity }) {
                 selectData(selectedBuildingId, event.target.value);
                 setImageUrl('');
               }}
-              disabled={!selectedBuildingId || roomsQuery.isPending}
+              disabled={!building || roomsQuery.isPending}
+              sx={{ '& .MuiInputBase-root': { minHeight: 44 } }}
             >
               <MenuItem value="">Chỉ dùng thông tin tòa</MenuItem>
               {rooms.map((item) =>
                 <MenuItem key={item.id} value={item.id}>
                   {item.type} · {money(item.price)}
                 </MenuItem>)}
-            </TextField>
+            </CmsFilterField>
 
-            <TextField
+            {room && <Box sx={{ p: 1.25, border: 1, borderColor: 'divider', borderRadius: 1.5 }}>
+              <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                {room.price > 0 ? `${money(room.price)} / tháng` : 'Liên hệ giá thuê'}
+              </Typography>
+              <SalesRoomCommission quote={quotes.data?.find(item => item.id === room.id && item.priceVnd === room.price)}
+                loading={quotes.isPending} retry={quotes.isError ? () => void quotes.refetch() : undefined} />
+            </Box>}
+
+            <CmsFilterField
               select
               label="Căn đang trống (không bắt buộc)"
               value={selectedRoomUnitId}
               onChange={(event) => selectData(selectedBuildingId, selectedRoomTypeId, event.target.value)}
               disabled={!room || roomUnits.length === 0}
+              sx={{ '& .MuiInputBase-root': { minHeight: 44 } }}
               helperText={room && roomUnits.length === 0 ? 'Loại phòng này hiện không có căn trống.' : ''}
             >
               <MenuItem value="">Không ghi căn cụ thể</MenuItem>
               {roomUnits.map((item) =>
                 <MenuItem key={item.id} value={item.id}>{item.code}</MenuItem>)}
-            </TextField>
+            </CmsFilterField>
           </Stack>
         </Paper>
 

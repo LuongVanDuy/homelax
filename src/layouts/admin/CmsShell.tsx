@@ -65,6 +65,8 @@ export function CmsShell({ user, navigation, activeSection, onProfile, onLogout,
   return (
     <Box sx={{
       minHeight: '100dvh', minWidth: 0, bgcolor: colors.neutral[50], color: 'text.primary',
+      '& .MuiButton-root': { minHeight: 40, fontSize: 14, lineHeight: 1.5, px: 2, py: 1, whiteSpace: 'normal', flexShrink: 0 },
+      '& .MuiButton-startIcon svg, & .MuiButton-endIcon svg': { width: 18, height: 18 },
       '& a:focus-visible, & button:focus-visible': { outline: `3px solid ${colors.brand[500]}`, outlineOffset: 3 },
       '@media (prefers-reduced-motion: reduce)': { '& *, & *::before, & *::after': { transition: 'none', animation: 'none', scrollBehavior: 'auto' } },
     }}>

@@ -298,6 +298,10 @@ export function DealDetailsDialog({
                 <Typography variant="body2" color="text.secondary">
                   {commissionQuery.isPending
                     ? 'Đang kiểm tra…'
+                    : commissionQuery.isError
+                      ? 'Không tải được thông tin hoa hồng'
+                    : commissionQuery.data?.status === 'blocked_no_collaborator'
+                      ? 'Chưa tính được · Giao dịch chưa ghi nhận CTV giới thiệu'
                     : commissionQuery.data
                       ? commissionQuery.data.reviewRequired
                         ? 'Có bản ghi · cần rà soát'
@@ -305,7 +309,7 @@ export function DealDetailsDialog({
                       : 'Chưa có bản ghi hoa hồng'}
                 </Typography>
               </Box>
-              <Button size="small" onClick={() => navigate('/cms/commission-history')}>Xem hoa hồng</Button>
+              <Button size="small" onClick={() => navigate(`/cms/commission-history?search=${encodeURIComponent(deal.id)}`)}>Xem hoa hồng</Button>
             </Stack>
           </Box>}
 

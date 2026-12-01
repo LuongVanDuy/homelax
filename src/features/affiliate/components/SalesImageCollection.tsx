@@ -7,9 +7,12 @@ import { ApiClient } from '../../../services/apiClient';
 import { toast } from '../../../lib/toast';
 import { PublicImage } from '../../../components/public/PublicImage';
 import { canIncludeSalesRoom, collectionPages, renderSalesCollection, SALES_IMAGE_ROOMS_PER_PAGE, type SalesImageRoom } from '../salesImageCollection';
+import type { AppIdentity } from '../../auth/identityStore';
+import { useAffiliateRoomTypeQuotes } from '../api/affiliate.queries';
+import { SalesRoomCommission } from './SalesRoomCommission';
 
-export function SalesImageCollection({ phone, name, ready, searchParams }: {
-  phone: string; name: string; ready: boolean; searchParams?: Partial<PublicRoomSearchQuery>;
+export function SalesImageCollection({ phone, name, ready, searchParams, affiliateViewer }: {
+  phone: string; name: string; ready: boolean; searchParams?: Partial<PublicRoomSearchQuery>; affiliateViewer?: AppIdentity;
 }) {
   const [search, setSearch] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
@@ -24,6 +27,7 @@ export function SalesImageCollection({ phone, name, ready, searchParams }: {
   const inheritedFilters = usePageFilters ? searchParams : undefined;
   const query = usePublicRoomSearchQuery({ sort: 'updated', order: 'desc', ...inheritedFilters,
     search: appliedSearch || inheritedFilters?.search || '', availability: 'available', page, pageSize: 12 });
+  const quotes = useAffiliateRoomTypeQuotes(affiliateViewer ?? null, query.data?.items.map(room => room.id) ?? [], ready && Boolean(affiliateViewer));
   const key = JSON.stringify([selected.map(room => room.id), columns, pageSize, phone, name, ready, searchParams]);
   const latest = useRef(key);
   useLayoutEffect(() => { latest.current = key; return () => { latest.current = ''; }; }, [key]);
@@ -68,6 +72,9 @@ export function SalesImageCollection({ phone, name, ready, searchParams }: {
     } catch { toast.error('Trình duyệt chưa cho sao chép ảnh. Hãy dùng Tải PNG.'); }
   };
   return <Stack spacing={2}>
+    {affiliateViewer && quotes.isError && <Alert severity="warning" action={<Button onClick={() => void quotes.refetch()}>Thử lại</Button>}>
+      Chưa tải được hoa hồng ước tính.
+    </Alert>}
     <Box component="form" onSubmit={event => { event.preventDefault(); setAppliedSearch(search.trim()); setPage(1); }} sx={{ display: 'flex', gap: 1 }}>
       <TextField fullWidth size="small" sx={{ '& .MuiInputBase-root': { minHeight: 44 } }} label="Tìm tòa hoặc phòng để tạo ảnh" value={search} onChange={event => setSearch(event.target.value)} />
       <Button type="submit" variant="outlined" sx={{ flexShrink: 0, minHeight: 44 }}>Tìm</Button>
@@ -97,6 +104,8 @@ export function SalesImageCollection({ phone, name, ready, searchParams }: {
                 <Box sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                   <Typography variant="body2" sx={{ fontWeight: 700 }}>{room.buildingCode} · {room.type}</Typography>
                   <Typography variant="body2" sx={{ mt: 0.5 }}>{room.price ? `${room.price.toLocaleString('vi-VN')} đ/tháng` : 'Liên hệ giá thuê'}</Typography>
+                  {affiliateViewer && ready && !quotes.isError && <SalesRoomCommission
+                    quote={quotes.data?.find(item => item.id === room.id && item.priceVnd === (room.price ?? 0))} loading={quotes.isPending} />}
                   <Typography variant="caption" color="text.secondary">{room.vacantCount} căn trống</Typography>
                 </Box>
               </Stack>} />

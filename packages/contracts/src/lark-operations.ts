@@ -46,11 +46,22 @@ export const roomFeesSchema = z.object({
   serviceFeeVnd: z.number().int().min(0).max(1_000_000_000).nullable(),
 }).strict();
 
+export const affiliateRoomRatesSchema = z.array(z.object({
+  group: z.string(), months: z.number(), percent: z.number().nullable(), amountVnd: z.number().nullable(),
+}));
+
 export const roomQuotePageSchema = pagedResponseSchema(z.object({
   id: z.string(), buildingCode: z.string(), roomCode: z.string(),
   fees: roomFeesSchema.nullable(),
-  quotes: z.array(z.object({ group: z.string(), months: z.number(), percent: z.number().nullable(), amountVnd: z.number().nullable() })),
+  quotes: affiliateRoomRatesSchema,
 }));
+
+export const roomTypeQuotesQuerySchema = z.object({
+  roomTypeIds: z.string().max(5000).transform(value => [...new Set(value.split(',').map(id => id.trim()))])
+    .pipe(z.array(z.string().min(1).max(200)).min(1).max(24)),
+});
+export const roomTypeQuotesSchema = z.array(z.object({ id: z.string(), priceVnd: z.number(), quotes: affiliateRoomRatesSchema }));
+export type AffiliateRoomTypeQuote = z.infer<typeof roomTypeQuotesSchema>[number];
 
 export const b2cTeamQuerySchema = listQueryBaseSchema;
 export const b2cTeamPageSchema = pagedResponseSchema(z.object({

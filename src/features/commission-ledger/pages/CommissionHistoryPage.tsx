@@ -449,8 +449,9 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
   const isAccountant = roleCode === 'commission_accountant';
   const collaboratorFilter = isAdmin || isAccountant ? searchParams.get('collaborator') || '' : '';
 
-  const [view, setView] = useState<HistoryView>('actionRequired');
-  const [search, setSearch] = useState('');
+  const linkedDealSearch = searchParams.get('search')?.trim().slice(0, 160) || '';
+  const [view, setView] = useState<HistoryView>(() => linkedDealSearch ? 'all' : 'actionRequired');
+  const [search, setSearch] = useState(() => linkedDealSearch);
   const [page, setPage] = useState(0);
   const [fromDate, setFromDate] = useState('');
   const [toDate, setToDate] = useState('');
@@ -582,7 +583,8 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
           ? 'Theo dõi các khoản hoa hồng của bạn, yêu cầu rút tiền và trạng thái thanh toán.'
           : isAccountant
             ? 'Đối soát và duyệt các khoản hoa hồng trước khi vào đợt thanh toán ngày 1/15.'
-            : 'Theo dõi hoa hồng, xử lý dữ liệu, duyệt và xác nhận thanh toán theo đợt 1/15.'} />
+            : 'Theo dõi hoa hồng, xử lý dữ liệu, duyệt và xác nhận thanh toán theo đợt 1/15.'}
+      actions={isAdmin && <Button variant="outlined" startIcon={<Settings2 size={18} />} onClick={() => navigate('/cms/commission-config')}>Quản lý cơ cấu hoa hồng</Button>} />
 
     {collaboratorFilter && isAdmin && <Alert
       severity="info"
@@ -818,10 +820,5 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
       </DialogActions>
     </Dialog>
 
-    {isAdmin && <Box>
-      <Button variant="text" onClick={() => navigate('/cms/commission-config')}>
-        Quản lý cơ cấu hoa hồng
-      </Button>
-    </Box>}
   </Stack>;
 }

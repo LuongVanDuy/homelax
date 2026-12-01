@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { publicIntakeFormSchema, type PublicIntakeValues } from './publicIntake';
 
 export const consultationNeeds = {
-  rent: 'Thuê phòng', fitout: 'Lấp phòng', management: 'Quản lý vận hành',
+  rent: 'Thuê phòng', fitout: 'Lấp phòng', management: 'Quản lý vận hành', collaborator: 'Tư vấn CTV',
 } as const;
 
 /** CTV registration groups from the 2026-11-21 partner page design. */
@@ -12,7 +12,7 @@ export const collaboratorGroups = {
 
 export const intakeFormFieldsSchema = publicIntakeFormSchema.extend({
   address: z.string().trim().max(320).default(''),
-  consultationNeed: z.enum(['', 'rent', 'fitout', 'management']).default(''),
+  consultationNeed: z.enum(['', 'rent', 'fitout', 'management', 'collaborator']).default(''),
   collaboratorGroup: z.enum(['', 'individual', 'broker', 'community', 'other']).default(''),
   channel: z.string().trim().max(200).default(''),
   consent: z.boolean().default(false),
@@ -38,7 +38,8 @@ export function consultationIntake(values: z.output<typeof intakeFormFieldsSchem
   if (!consultation || !consultationNeed) return base;
   return {
     ...base,
-    kind: consultationNeed === 'rent' ? 'general_contact' : 'landlord_consultation',
+    kind: consultationNeed === 'collaborator' ? 'collaborator_consultation'
+      : consultationNeed === 'rent' ? 'general_contact' : 'landlord_consultation',
     need: `Nhu cầu: ${consultationNeeds[consultationNeed]}\nĐịa chỉ / khu vực: ${address}${base.need ? `\nGhi chú: ${base.need}` : ''}`,
   };
 }

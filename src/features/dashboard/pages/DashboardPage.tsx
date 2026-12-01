@@ -78,14 +78,14 @@ function MetricCard({
       </Typography>
 
       {to && actionLabel && (
-        <Button
+        <Box sx={{ mt: 'auto', pt: 2 }}><Button
           component={RouterLink}
           to={to}
           size="small"
-          sx={{ mt: 'auto', pt: 2, alignSelf: 'flex-start' }}
+          variant="text"
         >
           {actionLabel}
-        </Button>
+        </Button></Box>
       )}
     </Paper>
   );

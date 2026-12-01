@@ -3,9 +3,11 @@ import {
   affiliateReferralSchema,
   ctvMyCustomersQuerySchema,
   ctvMyCustomersWorkspaceSchema,
+  roomTypeQuotesSchema,
   type CtvMyCustomersQuery,
 } from '@tinyhouse/contracts';
 import { ApiClient } from '../../../services/apiClient';
+import { getIdentityScope, type AppIdentity } from '../../auth/identityStore';
 
 export const affiliateKeys = {
   me: ['affiliate', 'me'] as const,
@@ -20,6 +22,16 @@ export function useAffiliateReferralQuery(enabled = true) {
     ),
     staleTime: 5 * 60_000,
     enabled,
+  });
+}
+
+export function useAffiliateRoomTypeQuotes(user: AppIdentity, ids: string[], enabled: boolean) {
+  const params = new URLSearchParams({ roomTypeIds: [...new Set(ids)].sort().join(',') });
+  return useQuery({
+    queryKey: ['room-quotes', 'types', getIdentityScope(user), params.toString()],
+    queryFn: async () => roomTypeQuotesSchema.parse(await ApiClient.get(`/v2/affiliate/room-type-quotes?${params}`, { bypassCache: true })),
+    staleTime: 30_000,
+    enabled: enabled && ids.length > 0,
   });
 }
 
