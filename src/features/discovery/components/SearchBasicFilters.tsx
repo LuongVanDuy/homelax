@@ -1,3 +1,4 @@
+import { useRef, useState, type CompositionEvent } from 'react';
 import { Box, Checkbox, FormControlLabel, MenuItem, Stack, TextField } from '@mui/material';
 import { selectedSchoolIds, type PublicSearch } from '../../../app/router/publicSearch';
 import { PublicPriceFilter } from '../../../components/public/PublicPriceFilter';
@@ -11,6 +12,21 @@ import { AddressSearch } from '../../locations/components/AddressSearch';
 export function SearchBasicFilters({ filters, onChange }: {
   filters: PublicSearch; onChange: (patch: Partial<PublicSearch>, replace?: boolean) => void;
 }) {
+  const [keyword, setKeyword] = useState(filters.q);
+  const [appliedKeyword, setAppliedKeyword] = useState(filters.q);
+  const composing = useRef(false);
+  if (appliedKeyword !== filters.q) {
+    setAppliedKeyword(filters.q);
+    setKeyword(filters.q);
+  }
+
+  const finishComposition = (event: CompositionEvent<HTMLInputElement>) => {
+    composing.current = false;
+    const value = event.currentTarget.value;
+    setKeyword(value);
+    onChange({ q: value }, true);
+  };
+
   return <Stack sx={{ gap: 1.5 }}>
     <FormControlLabel control={<Checkbox checked={filters.nearSchool === 'any'} onChange={event => onChange({ nearSchool: event.target.checked ? 'any' : '' })} />} label="Chỉ xem tòa gần trường đại học" />
     <Box data-testid="search-filter-fields" sx={{
@@ -24,8 +40,17 @@ export function SearchBasicFilters({ filters, onChange }: {
       '& .MuiInputLabel-root': { fontSize: 14 },
       '& .MuiInputBase-input, & .MuiSelect-select': { fontSize: 14 },
     }}>
-      <TextField autoFocus label="Tìm theo từ khóa" placeholder="Tên tòa, mã tòa, địa chỉ…" value={filters.q}
-        slotProps={{ htmlInput: { maxLength: 200 } }} onChange={event => onChange({ q: event.target.value }, true)} />
+      <TextField autoFocus label="Tìm theo từ khóa" placeholder="Tên tòa, mã tòa, địa chỉ…" value={keyword}
+        slotProps={{ htmlInput: {
+          maxLength: 200,
+          onCompositionStart: () => { composing.current = true; },
+          onCompositionEnd: finishComposition,
+        } }} onChange={event => {
+          const value = event.target.value;
+          // Updating the URL during composition makes the browser lose its active IME range.
+          setKeyword(value);
+          if (!composing.current) onChange({ q: value }, true);
+        }} />
       <TextField select label="Sắp xếp theo" value={filters.sort} onChange={event => onChange({ sort: event.target.value })}>
         {discoverySortOptions.map(option => <MenuItem key={option.value} value={option.value} disabled={option.value === 'distance' && !filters.origin} sx={{ fontSize: 14 }}>{option.label}</MenuItem>)}
       </TextField>
