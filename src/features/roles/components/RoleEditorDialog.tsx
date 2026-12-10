@@ -1,6 +1,6 @@
 import { CmsBadge as Chip } from '../../../components/cms';
 import { Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, FormHelperText, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { CMS_ROLE_SCREENS, ROLE_RESERVED_CODES, roleWriteSchema, type RoleSummary, type RoleWrite } from '@tinyhouse/contracts';
+import { CMS_ROLE_SCREENS, COMMISSION_HISTORY_ROLE_CODES, ROLE_RESERVED_CODES, roleWriteSchema, type RoleSummary, type RoleWrite } from '@tinyhouse/contracts';
 import { Controller, useForm, z, zodResolver } from '../../../app/forms';
 import { toast } from '../../../lib/toast';
 import { useSaveRoleMutation, useUpdateRoleMutation } from '../api';
@@ -15,6 +15,7 @@ const formSchema = roleWriteSchema.safeExtend({
   allowedScreens: z.array(z.enum(CMS_ROLE_SCREENS.map((screen) => screen.code))),
 });
 type Values = z.infer<typeof formSchema>;
+const configurableScreens = CMS_ROLE_SCREENS.filter(screen => screen.code !== 'commissionHistory');
 const screenGroups = [
   { name: 'Tổng quan', codes: ['dashboard'] },
   { name: 'Vận hành', codes: ['buildings', 'rooms', 'bookings', 'deals'] },
@@ -29,6 +30,7 @@ export function RoleEditorDialog({ role, duplicate = false, onClose }: Props) {
   const system = Boolean(editing && role && isSystemRole(role.code));
   const fixedAuthority = Boolean(editing && role && isFixedAuthorityRole(role.code));
   const authorityLocked = system || fixedAuthority;
+  const hasCommissionHistory = editing && COMMISSION_HISTORY_ROLE_CODES.some(code => code === role?.code);
   const fixedScreens = role?.code === 'commission_accountant' ? ['commissionHistory'] as const : [] as const;
   const unsupported = role && editing ? unsupportedRoleScreens(role) : [];
   const schema = formSchema.superRefine((values, context) => {
@@ -117,17 +119,18 @@ export function RoleEditorDialog({ role, duplicate = false, onClose }: Props) {
                 {fixedAuthority && <Chip label="Quyền nghiệp vụ cố định" size="small" color="info" variant="outlined" />}
               </Stack>
               <Controller name="allowedScreens" control={control} render={({ field }) => {
-                const selected = field.value;
+                const selected = field.value.filter(code => code !== 'commissionHistory');
                 return <>
                   <FormControlLabel label="Chọn tất cả" control={<Checkbox disabled={isSubmitting || authorityLocked}
-                    checked={selected.length === CMS_ROLE_SCREENS.length} indeterminate={selected.length > 0 && selected.length < CMS_ROLE_SCREENS.length}
-                    onChange={(_, checked) => field.onChange(checked ? CMS_ROLE_SCREENS.map((screen) => screen.code) : [])} />} />
+                    checked={selected.length === configurableScreens.length} indeterminate={selected.length > 0 && selected.length < configurableScreens.length}
+                    onChange={(_, checked) => field.onChange(checked ? configurableScreens.map(screen => screen.code) : [])} />} />
                   <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
                     {screenGroups.map((group) => <Box component="fieldset" key={group.name} sx={{ m: 0, px: 2, py: 1, border: 1, borderColor: 'divider', borderRadius: 2, minWidth: 0 }}>
                       <Typography component="legend" variant="body2" sx={{ px: 0.75, fontWeight: 700 }}>{group.name}</Typography>
                       <Stack>{CMS_ROLE_SCREENS.filter((screen) => group.codes.includes(screen.code)).map((screen) => (
-                        <FormControlLabel key={screen.code} label={screen.label} control={<Checkbox name={`${field.name}.${screen.code}`}
-                          checked={selected.includes(screen.code)} disabled={isSubmitting || authorityLocked} onBlur={field.onBlur}
+                        <FormControlLabel key={screen.code} label={screen.code === 'commissionHistory' ? 'Lịch sử hoa hồng (theo vai trò)' : screen.label} control={<Checkbox name={`${field.name}.${screen.code}`}
+                          checked={screen.code === 'commissionHistory' ? hasCommissionHistory : selected.includes(screen.code)}
+                          disabled={isSubmitting || authorityLocked || screen.code === 'commissionHistory'} onBlur={field.onBlur}
                           onChange={(_, checked) => field.onChange(checked ? [...selected, screen.code] : selected.filter((code) => code !== screen.code))} />} />
                       ))}</Stack>
                     </Box>)}

@@ -4,6 +4,7 @@ import { BlogPostEditorPage } from '../../features/blog/BlogPostEditorPage';
 import { BlogAdminPage } from '../../features/blog/BlogAdminPage';
 import { IntakePage } from '../../features/intake/IntakePage';
 import { WebsiteTrackingPage } from '../../features/home/pages/WebsiteTrackingPage';
+import { WebsiteAppearancePage } from '../../features/home/pages/WebsiteAppearancePage';
 import type { ReactNode } from 'react';
 import { Button, Stack, Typography } from '@mui/material';
 import { ShieldAlert } from 'lucide-react';
@@ -97,8 +98,8 @@ function renderCmsPage({
     case 'buildings': {
       const route = matchCmsEditorRoute(pathname, '/cms/buildings');
       if (route.mode === 'list') return <BuildingsPage key={currentUser?.id} currentUser={currentUser} />;
-      if (route.mode === 'create') return <BuildingEditorPage />;
-      if (route.mode === 'edit') return <BuildingEditorPage buildingId={route.id} />;
+      if (route.mode === 'create') return <BuildingEditorPage key={`${identityScope}:new`} />;
+      if (route.mode === 'edit') return <BuildingEditorPage key={`${identityScope}:${route.id}`} buildingId={route.id} />;
       return null;
     }
 
@@ -113,8 +114,8 @@ function renderCmsPage({
     case 'rooms': {
       const route = matchCmsEditorRoute(pathname, '/cms/rooms');
       if (route.mode === 'list') return <RoomsPage key={currentUser?.id} currentUser={currentUser} />;
-      if (route.mode === 'create') return <RoomEditorPage />;
-      if (route.mode === 'edit') return <RoomEditorPage roomTypeId={route.id} />;
+      if (route.mode === 'create') return <RoomEditorPage key={`${identityScope}:new`} />;
+      if (route.mode === 'edit') return <RoomEditorPage key={`${identityScope}:${route.id}`} roomTypeId={route.id} />;
       return null;
     }
 
@@ -146,6 +147,9 @@ function renderCmsPage({
 
     case 'homeBanner':
       return isExactCmsPath(pathname, '/cms/home-banner') ? <HomeBannerPage /> : null;
+
+    case 'websiteAppearance':
+      return isExactCmsPath(pathname, '/cms/website-appearance') ? <WebsiteAppearancePage key={identityScope} /> : null;
 
     case 'websiteTracking':
       return isExactCmsPath(pathname, '/cms/website-tracking') ? <WebsiteTrackingPage /> : null;
@@ -186,7 +190,7 @@ function renderCmsPage({
 
     case 'commissionHistory':
       return isExactCmsPath(pathname, '/cms/commission-history')
-        ? <CommissionHistoryPage currentUser={currentUser} />
+        ? <CommissionHistoryPage key={identityScope} currentUser={currentUser} />
         : null;
 
     case 'account':
@@ -238,7 +242,7 @@ export default function CMSLayout({ currentUser, onLogout }: CMSLayoutProps) {
       })
     : null;
   const shellUser = currentUser || {
-    name: 'Unknown',
+    name: 'Tài khoản',
     roleCode: 'unassigned',
     roleName: 'Chưa phân quyền',
     allowedScreens: [],

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { CustomerSummary } from '@tinyhouse/contracts';
-import { Autocomplete, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Autocomplete, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { DatePickerField } from '../../../components/ui/forms/DatePickerField';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { updateAutocompleteSearch, useStableAutocompleteOptions } from '../../../hooks/useStableAutocompleteOptions';
@@ -78,6 +78,7 @@ export function BookingCreateDialog({
   );
   const customers = customerAutocomplete.options;
   const selectedCustomer = customers.find((item) => item.id === customerId) || null;
+  const customerLookupForbidden = (customersQuery.error as { status?: number } | null)?.status === 403;
 
   const buildingAutocomplete = useStableAutocompleteOptions(
     buildingsQuery.data?.items || [],
@@ -139,11 +140,17 @@ export function BookingCreateDialog({
           </Typography>
         </Box>
 
+        {customersQuery.isError && <Alert severity="warning" action={customerLookupForbidden ? undefined :
+          <Button color="inherit" onClick={() => void customersQuery.refetch()}>Thử lại</Button>}>
+          {customerLookupForbidden
+            ? 'Tài khoản này cần nhờ quản trị viên tạo lịch từ hồ sơ khách hàng. Lịch khách đã gửi vẫn xử lý ở danh sách Lịch xem phòng.'
+            : 'Chưa tải được khách hàng. Tải lại trước khi tạo lịch.'}
+        </Alert>}
         <Autocomplete
           options={customers}
           value={selectedCustomer}
           loading={customersQuery.isFetching}
-          disabled={Boolean(initialCustomerId)}
+          disabled={Boolean(initialCustomerId) || customerLookupForbidden}
           onChange={(_, item) => {
             customerAutocomplete.rememberOption(item);
             setCustomerId(item?.id || '');
@@ -151,8 +158,8 @@ export function BookingCreateDialog({
           onInputChange={(_, value, reason) => updateAutocompleteSearch(setCustomerSearch, value, reason)}
           getOptionLabel={(item) => `${item.name} · ${item.phone || item.email || item.id}`}
           isOptionEqualToValue={(option, value) => option.id === value.id}
-          noOptionsText={customersQuery.isFetching ? 'Đang tải…' : 'Không có khách hàng phù hợp'}
-          renderInput={(params) => <TextField {...params} label="Khách hàng" />}
+          noOptionsText={customersQuery.isFetching ? 'Đang tải…' : customersQuery.isError ? 'Chưa tải được khách hàng' : 'Không có khách hàng phù hợp'}
+          renderInput={(params) => <TextField {...params} label="Khách hàng" placeholder="Tìm tên, số điện thoại hoặc mã hồ sơ" />}
         />
 
         {selectedCustomer && <Box sx={{
@@ -267,7 +274,7 @@ export function BookingCreateDialog({
       <Button
         variant="contained"
         onClick={() => void submit()}
-        disabled={createMutation.isPending || !customerId || !buildingId || !roomUnitId || !appointmentDate || !appointmentTime}
+        disabled={createMutation.isPending || !selectedCustomer || !buildingId || !roomUnitId || !appointmentDate || !appointmentTime}
       >
         {createMutation.isPending ? 'Đang tạo…' : 'Tạo lịch xem'}
       </Button>

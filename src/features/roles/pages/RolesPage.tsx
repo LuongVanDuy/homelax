@@ -1,10 +1,11 @@
 import { CmsFilterField, CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCard, CmsFilterBar, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
+import { useCmsPageBounds } from '../../cms/useCmsPageBounds';
 
 import { useState } from 'react';
 import { Box, Button, Divider, InputAdornment, LinearProgress, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from '@mui/material';
 import { Copy, Pencil, Plus, Search, ShieldCheck, Trash2, Users } from 'lucide-react';
 import { Link as RouterLink } from 'react-router';
-import { CMS_ROLE_SCREENS, type RoleSummary } from '@tinyhouse/contracts';
+import { CMS_ROLE_SCREENS, COMMISSION_HISTORY_ROLE_CODES, type RoleSummary } from '@tinyhouse/contracts';
 import { ConfirmDialog } from '../../../components/ui/dialogs/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/feedback/EmptyState';
 import { ErrorState } from '../../../components/ui/feedback/ErrorState';
@@ -19,9 +20,13 @@ import { editableRoleScreens, isSystemRole, roleCanBeDeleted, roleDeleteReason, 
 type Editor = { role?: RoleSummary; duplicate?: boolean };
 
 function RolePermissions({ role }: { role: RoleSummary }) {
-  if (isSystemRole(role.code)) return <Chip label="Toàn quyền" size="small" color="primary" variant="outlined" />;
+  if (isSystemRole(role.code)) return <Tooltip title="Admin, Quản trị cấp cao và Marketing Lead có quyền quản trị hệ thống tương đương.">
+    <Chip label="Toàn quyền" size="small" color="primary" variant="outlined" tabIndex={0} />
+  </Tooltip>;
   const screens = editableRoleScreens(role);
-  const labels = CMS_ROLE_SCREENS.filter((screen) => screens.includes(screen.code)).map((screen) => screen.label);
+  const labels = CMS_ROLE_SCREENS.filter(screen => screen.code === 'commissionHistory'
+    ? COMMISSION_HISTORY_ROLE_CODES.some(code => code === role.code)
+    : screens.includes(screen.code)).map(screen => screen.label);
   const unsupported = unsupportedRoleScreens(role);
   return <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap' }}>
     {labels.length === 0 && <Typography variant="body2" color="text.secondary">Chưa có quyền CMS</Typography>}
@@ -50,6 +55,8 @@ export function RolesPage({ currentUser }: { currentUser: AppIdentity }) {
   const fetching = rolesQuery.isFetching;
   const visibleRoles = rolesQuery.data?.items || [];
   const totalRoles = rolesQuery.data?.pagination.total || 0;
+  const { correcting, canShowPagination } = useCmsPageBounds(page, rowsPerPage, rolesQuery, setPage);
+  const hasSearch = Boolean(search.trim());
   const countFor = (role: RoleSummary & { userCount?: number }) => role.userCount ?? 0;
   
 
@@ -78,9 +85,9 @@ export function RolesPage({ currentUser }: { currentUser: AppIdentity }) {
             sx={{ minWidth: 0 }} slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search size={18} /></InputAdornment> } }} />
         </CmsFilterBar>
 
-        {rolesQuery.isPending ? <LoadingState label="Đang tải vai trò…" minHeight={250} /> : !rolesQuery.data && rolesQuery.isError ? null : !visibleRoles.length ? (
-          <EmptyState icon={<ShieldCheck size={36} />} title={totalRoles ? 'Không tìm thấy vai trò' : 'Chưa có vai trò'}
-            action={totalRoles ? <Button onClick={() => { setSearch(''); setPage(0); }}>Xóa tìm kiếm</Button> : <Button onClick={() => setEditor({})}>Tạo vai trò</Button>} />
+        {rolesQuery.isPending || correcting ? <LoadingState label="Đang tải vai trò…" minHeight={250} /> : !rolesQuery.data ? null : !visibleRoles.length ? (
+          <EmptyState icon={<ShieldCheck size={36} />} title={hasSearch ? 'Không tìm thấy vai trò' : 'Chưa có vai trò'}
+            action={hasSearch ? <Button onClick={() => { setSearch(''); setPage(0); }}>Xóa tìm kiếm</Button> : <Button onClick={() => setEditor({})}>Tạo vai trò</Button>} />
         ) : <>
           <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
             <Table aria-label="Danh sách vai trò">
@@ -125,7 +132,7 @@ export function RolesPage({ currentUser }: { currentUser: AppIdentity }) {
           </Stack>
         </>}
 
-        {rolesQuery.data && <TablePagination component="div" count={totalRoles} page={page} rowsPerPage={rowsPerPage}
+        {canShowPagination && <TablePagination component="div" count={totalRoles} page={page} rowsPerPage={rowsPerPage}
           rowsPerPageOptions={[10, 25, 50]} labelRowsPerPage="Số dòng:" labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
           getItemAriaLabel={(type) => type === 'next' ? 'Trang tiếp theo' : type === 'previous' ? 'Trang trước' : type === 'first' ? 'Trang đầu' : 'Trang cuối'}
           onPageChange={(_, value) => setPage(value)} onRowsPerPageChange={(event) => { setRowsPerPage(Number(event.target.value)); setPage(0); }}

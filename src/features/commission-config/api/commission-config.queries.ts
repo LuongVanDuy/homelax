@@ -4,28 +4,16 @@ import {
   commissionAllocationStatusSchema,
   commissionAllocationTargetListSchema,
   commissionCollaboratorListSchema,
-  commissionConfigBoundarySchema,
 } from '@tinyhouse/contracts';
 import { ApiClient } from '../../../services/apiClient';
 
 export const commissionConfigKeys = {
   all: ['commission-config'] as const,
-  boundary: ['commission-config', 'boundary'] as const,
   types: ['commission-config', 'types'] as const,
   collaborators: ['commission-config', 'collaborators'] as const,
   allocationTargets: ['commission-config', 'allocation-targets'] as const,
   allocationStatus: ['commission-config', 'allocation-status'] as const,
 };
-
-export function useCommissionConfigBoundaryQuery() {
-  return useQuery({
-    queryKey: commissionConfigKeys.boundary,
-    queryFn: async () => commissionConfigBoundarySchema.parse(
-      await ApiClient.get('/v2/commission-config/boundary', { bypassCache: true }),
-    ),
-    staleTime: 5 * 60_000,
-  });
-}
 
 export function useCollaboratorTypesQuery(enabled = true) {
   return useQuery({

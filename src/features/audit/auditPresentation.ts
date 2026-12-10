@@ -41,7 +41,7 @@ export function auditActor(log: Pick<AuditSummary, 'userName' | 'userEmail' | 'u
 }
 export function auditTimestamp(value: string | null) {
   const date = value ? new Date(value) : null;
-  if (!date || Number.isNaN(date.getTime())) return { date: '-', time: '', iso: undefined };
+  if (!date || Number.isNaN(date.getTime())) return { date: '—', time: '', iso: undefined };
   return {
     date: new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(date),
     time: new Intl.DateTimeFormat('vi-VN', { timeStyle: 'medium', timeZone: 'Asia/Ho_Chi_Minh' }).format(date),

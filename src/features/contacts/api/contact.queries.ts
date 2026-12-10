@@ -1,7 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   collaboratorPageSchema,
+  collaboratorSummarySchema,
   customerPageSchema,
+  customerSummarySchema,
   type ContactListQuery,
 } from '@tinyhouse/contracts';
 import { ApiClient } from '../../../services/apiClient';
@@ -9,6 +11,17 @@ import { listQueryString } from '../../../lib/api/listQuery';
 import { contactKeys, type ContactKind } from './contact.keys';
 
 export type { CustomerSummary, CollaboratorSummary } from '@tinyhouse/contracts';
+
+export function useContactQuery(kind: ContactKind, id: string | null) {
+  return useQuery({
+    queryKey: [...contactKeys.resource(kind), 'detail', id],
+    queryFn: async () => {
+      const result = await ApiClient.get(`/v2/${kind}/${encodeURIComponent(id ?? '')}`, { bypassCache: true });
+      return kind === 'customers' ? customerSummarySchema.parse(result) : collaboratorSummarySchema.parse(result);
+    },
+    enabled: Boolean(id),
+  });
+}
 
 async function fetchContactsPage(kind: ContactKind, params: Partial<ContactListQuery>) {
   const result = await ApiClient.get(`/v2/${kind}${listQueryString(params)}`, { bypassCache: true });

@@ -1,9 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import {
-  commissionHistoryBoundarySchema,
   commissionHistoryPageSchema,
   commissionMonthlyStatementSchema,
-  commissionLedgerBoundarySchema,
   commissionLedgerNullableSchema,
   type CommissionHistoryQuery,
   type CommissionMonthlyStatementQuery,
@@ -13,34 +11,10 @@ import { ApiClient } from '../../../services/apiClient';
 
 export const commissionLedgerKeys = {
   all: ['commission-ledger'] as const,
-  boundary: ['commission-ledger', 'boundary'] as const,
-  historyBoundary: ['commission-ledger', 'history-boundary'] as const,
   history: (params: Partial<CommissionHistoryQuery>) => ['commission-ledger', 'history', params] as const,
   monthlyStatement: (params: Partial<CommissionMonthlyStatementQuery>) => ['commission-ledger', 'monthly-statement', params] as const,
   deal: (dealId: string) => ['commission-ledger', 'deal', dealId] as const,
 };
-
-export function useCommissionLedgerBoundaryQuery(enabled = true) {
-  return useQuery({
-    queryKey: commissionLedgerKeys.boundary,
-    queryFn: async () => commissionLedgerBoundarySchema.parse(
-      await ApiClient.get('/v2/commission-ledger/boundary', { bypassCache: true }),
-    ),
-    staleTime: 5 * 60_000,
-    enabled,
-  });
-}
-
-export function useCommissionHistoryBoundaryQuery(enabled = true) {
-  return useQuery({
-    queryKey: commissionLedgerKeys.historyBoundary,
-    queryFn: async () => commissionHistoryBoundarySchema.parse(
-      await ApiClient.get('/v2/commission-ledger/history-boundary', { bypassCache: true }),
-    ),
-    staleTime: 5 * 60_000,
-    enabled,
-  });
-}
 
 export function useCommissionHistoryQuery(
   params: Partial<CommissionHistoryQuery>,

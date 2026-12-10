@@ -1,4 +1,4 @@
-import { AFFILIATE_ROLE_CODES } from '@tinyhouse/contracts';
+import { AFFILIATE_ROLE_CODES, COMMISSION_HISTORY_ROLE_CODES, COMMISSION_PARTICIPANT_ROLE_CODES } from '@tinyhouse/contracts';
 import { Body, Controller, Get, HttpCode, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import {
@@ -56,18 +56,13 @@ export class CommissionLedgerController {
   }
 
   @Get('participants')
-  @Roles('admin', 'superadmin', 'marketing_lead', 'commission_accountant')
-  async participants() {
-    const { rows } = await this.db.query(`
-      SELECT l.collaborator_id AS id, MAX(l.collaborator_name_snapshot) AS name
-      FROM commission_ledger_entries l WHERE l.collaborator_id IS NOT NULL
-      GROUP BY l.collaborator_id ORDER BY name, id
-    `);
-    return rows;
+  @Roles(...COMMISSION_PARTICIPANT_ROLE_CODES)
+  participants(@CurrentUser() actor: AppIdentity) {
+    return this.ledger.participants(actor);
   }
 
   @Get('history')
-  @Roles('admin', 'superadmin', 'marketing_lead', 'commission_accountant', ...AFFILIATE_ROLE_CODES)
+  @Roles(...COMMISSION_HISTORY_ROLE_CODES)
   @ApiZodOk(commissionHistoryPageSchema, 'Paged commission and closed-room history')
   history(
     @CurrentUser() actor: AppIdentity,
@@ -77,7 +72,7 @@ export class CommissionLedgerController {
   }
 
   @Get('monthly-statement')
-  @Roles('admin', 'superadmin', 'marketing_lead', 'commission_accountant', ...AFFILIATE_ROLE_CODES)
+  @Roles(...COMMISSION_HISTORY_ROLE_CODES)
   @ApiQuery({ name: 'month', required: true, schema: { type: 'string', pattern: '^\\d{4}-(0[1-9]|1[0-2])$' } })
   @ApiZodOk(commissionMonthlyStatementSchema, 'Monthly commission statement using canonical D09 month axis')
   monthlyStatement(

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Avatar, Box, Breadcrumbs, Button, ButtonBase, Divider, IconButton, ListItemIcon, Menu, MenuItem, Stack, Typography, useMediaQuery } from '@mui/material';
 import { ChevronDown, ChevronRight, ExternalLink, LogOut, Menu as MenuIcon, UserRound } from 'lucide-react';
 import { Link } from 'react-router';
@@ -15,11 +15,12 @@ type CmsHeaderProps = {
   onProfile: () => void;
   onLogout: () => Promise<void>;
   loggingOut: boolean;
+  help?: ReactNode;
 };
 
 const { colors, layout, zIndex } = designTokens;
 
-export function CmsHeader({ user, title, group, sidebarWidth, mobileOpen, onOpenMenu, onProfile, onLogout, loggingOut }: CmsHeaderProps) {
+export function CmsHeader({ user, title, group, sidebarWidth, mobileOpen, onOpenMenu, onProfile, onLogout, loggingOut, help }: CmsHeaderProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
   const menuId = useId();
@@ -43,6 +44,7 @@ export function CmsHeader({ user, title, group, sidebarWidth, mobileOpen, onOpen
         <Typography component="span" variant="body2" color="text.secondary" sx={{ display: { xs: 'none', sm: 'inline' }, whiteSpace: 'nowrap' }}>{group}</Typography>
         <Typography component="p" noWrap sx={{ fontSize: { xs: 15, sm: 17 }, fontWeight: 700, color: colors.navy[900], m: 0 }}>{title}</Typography>
       </Breadcrumbs>
+      {help}
       <Button component={Link} to="/" color="secondary" startIcon={<ExternalLink size={16} aria-hidden="true" />}
         sx={{ display: { xs: 'none', md: 'inline-flex' }, flexShrink: 0, minHeight: 44, px: 1.5, fontSize: 12.5 }}>Về trang web</Button>
       <Divider orientation="vertical" flexItem sx={{ display: { xs: 'none', md: 'block' }, my: 2.5 }} />

@@ -4,7 +4,6 @@ export {
   useCommissionAllocationStatusQuery,
   useCommissionAllocationTargetsQuery,
   useCommissionCollaboratorsQuery,
-  useCommissionConfigBoundaryQuery,
 } from './commission-config.queries';
 export {
   useAssignCollaboratorTypeMutation,

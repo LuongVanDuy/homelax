@@ -2,7 +2,8 @@ import { useId, type ReactNode } from 'react';
 import { Box, Button, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { ArrowUpRight, CalendarCheck, Compass, FileText, Gem, KeyRound, ReceiptText, Target, UserSearch, Wrench } from 'lucide-react';
-import { homeAbout as content } from '../homeContent';
+import { homeAbout as content, homeAppearanceCopy } from '../homeContent';
+import type { DeviceText } from '../homeAppearance';
 import { homeDesign as design } from '../homeDesign';
 import { HomeSection, HomeSectionHeading } from './HomeSectionHeading';
 
@@ -11,7 +12,7 @@ const founded = content.stats[0];
 const target = content.stats[1];
 
 /** Home position 3: brand story, vision, mission, core values and capability profile. */
-export function HomeAbout() {
+export function HomeAbout({ purposeSettings }: { purposeSettings?: DeviceText }) {
   const titleId = useId();
   const purposeId = useId();
   const driveId = content.capabilityProfileDriveId;
@@ -50,7 +51,7 @@ export function HomeAbout() {
     </Box>
 
     <Box sx={{ mt: { xs: 8, md: 12 } }}>
-      <HomeSectionHeading eyebrow="Định hướng phát triển" title="Tầm nhìn – Sứ mệnh – Giá trị cốt lõi" id={purposeId} align="center" />
+      <HomeSectionHeading eyebrow="Định hướng phát triển" title={homeAppearanceCopy.purposeTitle} id={purposeId} align="center" balance titleSettings={purposeSettings} />
       <Box role="group" aria-labelledby={purposeId} sx={{ mt: design.headingGap, display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(3, minmax(0, 1fr))' }, gap: 3 }}>
         {[{ title: 'Tầm nhìn', Icon: Compass, body: content.vision }, { title: 'Sứ mệnh', Icon: Target, body: content.mission }].map(({ title, Icon, body }, index) =>
           <PurposeCard key={title} index={index + 1} title={title} icon={<Icon size={24} aria-hidden="true" />}>

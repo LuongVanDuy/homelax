@@ -114,6 +114,16 @@ Giữ dump và ảnh ở nơi riêng, không đưa lên GitHub. Khôi phục và
 
 ## Change Log
 
+- 2026-12-10: Thêm hướng dẫn thao tác trong CMS và lối tắt theo quyền ở Tổng quan. Sửa liên kết mở lịch xem, giao dịch, hồ sơ, hoa hồng và danh sách tài khoản chờ duyệt. Bổ sung xử lý lỗi tải, lọc rỗng và trang vượt phạm vi.
+
+- 2026-12-10: Thêm Cài đặt → Giao diện website để quản lý video review Trang chủ và CSS chữ riêng cho PC, Tablet, Mobile.
+
+- 2026-12-10: Sửa quyền đọc Lịch sử hoa hồng và bảng kê tháng cho hai cấp B2C, đồng bộ bộ lọc CTV với phạm vi được phân công.
+
+- 2026-12-03: Sửa lỗi lặp chữ/dấu tiếng Việt trong ô từ khóa bộ lọc tìm phòng; đã push `31fd4b5` và deploy `20261203-1` lên homelax.vn. Tái sử dụng backend, giữ DB/ảnh, dọn gói tạm và bản cũ sau kiểm chứng.
+
+- 2026-12-02: Dọn các bản triển khai, backup và image Homelax cũ trên VPS sau khi xác minh backup local; giữ bản đang chạy, dữ liệu và cấu hình, giới hạn backup tự động còn một bản.
+- 2026-12-01: Bổ sung hướng dẫn HTML theo một luồng 14 bước từ đăng ký CTV đến thanh toán; tách rõ vai trò, nguồn giới thiệu, tiền thực thu, cơ chế X cũ, hai phía duyệt và kỳ chi.
 - 2026-12-01: Chuẩn bị phát hành giao diện CMS đồng bộ, nhóm menu Setting, công cụ tra hoa hồng/tạo ảnh CTV và lựa chọn Tư vấn CTV trên Trang chủ. Giữ nguyên dữ liệu vận hành và chính sách tính tiền.
 - 2026-11-30: Thêm lựa chọn “Tư vấn CTV” trong form tư vấn Trang chủ, ghi nhận đúng loại tư vấn CTV ở CMS và dùng email thông báo `B2c@homelax.vn` hiện có. Cập nhật local, chưa deploy.
 - 2026-11-30: Thêm tài liệu HTML riêng cho luồng CTV và hoa hồng, gồm 17 mục tra cứu và 25 ảnh chụp minh họa nhúng sẵn; dùng offline, tìm kiếm theo chức năng, phóng lớn ảnh và in tài liệu.

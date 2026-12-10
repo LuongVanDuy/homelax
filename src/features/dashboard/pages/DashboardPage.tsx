@@ -99,10 +99,18 @@ export function DashboardPage({ currentUser }: { currentUser: AppIdentity }) {
 
   const buildings = useBuildingStatsQuery(authenticated);
   const rooms = useRoomStatsQuery(authenticated);
-  const bookings = useBookingStatsQuery(authenticated);
+  const showBookings = canOpen('bookings');
+  const bookings = useBookingStatsQuery(authenticated && showBookings);
   const users = useUserStatsQuery(authenticated && admin);
 
-  const hasError = buildings.isError || rooms.isError || bookings.isError || (admin && users.isError);
+  const hasError = buildings.isError || rooms.isError || (showBookings && bookings.isError) || (admin && users.isError);
+  const quickLinks = [
+    { code: 'bookings', label: 'Xác nhận lịch xem', to: '/cms/bookings' },
+    { code: 'deals', label: 'Xử lý giao dịch thuê', to: '/cms/deals' },
+    { code: 'commissionHistory', label: 'Theo dõi hoa hồng', to: '/cms/commission-history' },
+    { code: 'intake', label: 'Tiếp nhận yêu cầu tư vấn', to: '/cms/intake' },
+    { code: 'users', label: 'Duyệt tài khoản', to: '/cms/users?review=pending' },
+  ].filter(link => canOpen(link.code));
 
   if (!authenticated) {
     return <Alert severity="error">Không có phiên đăng nhập hợp lệ để tải tổng quan.</Alert>;
@@ -136,15 +144,15 @@ export function DashboardPage({ currentUser }: { currentUser: AppIdentity }) {
       to: canOpen('rooms') ? '/cms/rooms' : undefined,
       actionLabel: canOpen('rooms') ? 'Kiểm tra tồn phòng' : undefined,
     },
-    {
+    ...(showBookings ? [{
       title: 'Lịch xem chờ xác nhận',
       value: bookings.data?.pending,
       helper: bookings.data ? `Tổng ${formatCount(bookings.data.total)} lịch trong phạm vi tài khoản hiện tại` : 'Dữ liệu theo phạm vi tài khoản hiện tại',
       icon: CalendarClock,
       loading: bookings.isLoading,
-      to: canOpen('bookings') ? '/cms/bookings' : undefined,
-      actionLabel: canOpen('bookings') ? 'Mở lịch xem phòng' : undefined,
-    },
+      to: '/cms/bookings',
+      actionLabel: 'Mở lịch xem phòng',
+    }] : []),
   ];
 
   if (admin) {
@@ -182,6 +190,14 @@ export function DashboardPage({ currentUser }: { currentUser: AppIdentity }) {
       >
         {cards.map((card) => <MetricCard key={card.title} {...card} />)}
       </Box>
+      {quickLinks.length > 0 && <Paper variant="outlined" sx={{ p: 2.5 }}>
+        <Stack spacing={1.25}>
+          <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 700 }}>Việc thường làm</Typography>
+          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+            {quickLinks.map(link => <Button key={link.code} component={RouterLink} to={link.to} variant="outlined" size="small">{link.label}</Button>)}
+          </Stack>
+        </Stack>
+      </Paper>}
 
     </Stack>
   );

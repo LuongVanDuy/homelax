@@ -13,11 +13,14 @@ import { HomeAvailableBuildings } from '../components/HomeAvailableBuildings';
 import { HomeImpact } from '../components/HomeImpactAndPartnership';
 import { HomeConnect } from '../components/HomeConsultation';
 import { useHomeBuildingsQuery } from '../api/homeBuildings';
+import { readWebsiteAppearance, websiteAppearanceKey } from '../api/websiteAppearance';
 
 // Section tones alternate surface → canvas down the page; the navy footer closes it.
 export default function HomePage() {
   const homeBuildingsQuery = useHomeBuildingsQuery();
   const banner = useQuery({ queryKey: homeBannerKey, queryFn: readHomeBanner });
+  const appearance = useQuery({ queryKey: websiteAppearanceKey, queryFn: () => readWebsiteAppearance() });
+  const text = appearance.data?.responsiveText;
   useEffect(() => { void loadGoogleTagManager().catch(() => {}); }, []);
 
   return (
@@ -29,13 +32,13 @@ export default function HomePage() {
       '& :is(a,button):focus-visible': { outline: `3px solid ${design.accent}`, outlineOffset: 3 },
       '@media (prefers-reduced-motion: reduce)': { '& *, & *::before, & *::after': { animation: 'none !important', transition: 'none !important' } },
     }}>
-      <HomeHero imageSrc={banner.data?.image || '/images/home-hero-bedroom.png'}><HomeImpact /></HomeHero>
-      <HomeAbout />
+      <HomeHero imageSrc={banner.data?.image || '/images/home-hero-bedroom.png'} titleSettings={text?.heroTitle}><HomeImpact /></HomeHero>
+      <HomeAbout purposeSettings={text?.purposeTitle} />
       <HomeWhyChoose />
       <HomePress />
-      <HomeKocVideos />
+      <HomeKocVideos videos={appearance.data?.homeReviewVideos ?? undefined} />
       <HomeAvailableBuildings query={homeBuildingsQuery} />
-      <HomeConnect />
+      <HomeConnect titleSettings={text?.supportTitle} descriptionSettings={text?.supportDescription} />
     </Box></ThemeProvider>
   );
 }

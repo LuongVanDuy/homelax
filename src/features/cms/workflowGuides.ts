@@ -1,0 +1,55 @@
+import type { CmsSection } from './navigation';
+
+type GuideSection = CmsSection | 'account';
+type WorkflowGuide = { steps: readonly string[]; related?: readonly CmsSection[] };
+
+export const workflowGuides: Partial<Record<GuideSection, WorkflowGuide>> = {
+  dashboard: {
+    steps: ['Mở lịch xem chờ xác nhận để xử lý khách mới.', 'Khi khách quyết định thuê, mở giao dịch để theo dõi hợp đồng, cọc và lịch thuê.', 'Vào Lịch sử hoa hồng để xem những khoản cần xử lý theo quyền của bạn.'],
+    related: ['intake', 'bookings', 'deals', 'commissionHistory'],
+  },
+  buildings: {
+    steps: ['Chọn Thêm tòa nhà và lưu mã tòa, địa chỉ, vị trí bản đồ.', 'Mở danh sách phòng của tòa để thêm loại phòng và mã từng căn.', 'Dùng Lưu trữ khi tòa ngừng khai thác và cần giữ lịch sử.'],
+    related: ['rooms', 'buildingAmenities', 'schools'],
+  },
+  rooms: {
+    steps: ['Tìm tòa nhà hoặc mã phòng. Nếu chưa có tòa, tạo tòa nhà trước.', 'Chọn Thêm loại phòng, nhập giá, diện tích, ảnh và mã từng căn.', 'Cập nhật trạng thái từng căn khi tình trạng trống thay đổi.'],
+    related: ['buildings', 'roomTypeCatalog', 'roomAmenities'],
+  },
+  buildingAmenities: { steps: ['Thêm mục vào danh mục tiện ích.', 'Mở tòa nhà và chọn các tiện ích mà tòa có.'], related: ['buildings'] },
+  schools: { steps: ['Tìm theo trường hoặc cơ sở trước khi thêm.', 'Kiểm tra tọa độ và bán kính dùng để tìm phòng gần trường.'], related: ['buildings'] },
+  roomTypeCatalog: { steps: ['Thêm hoặc chỉnh tên phân loại dùng chung.', 'Mở Quản lý phòng và chọn phân loại cho loại phòng cụ thể ở từng tòa.'], related: ['rooms'] },
+  roomAmenities: { steps: ['Bổ sung tên tiện ích vào danh mục.', 'Mở loại phòng và chọn các tiện ích của phòng đó.'], related: ['rooms'] },
+  bookings: {
+    steps: ['Mở lịch cần xác nhận, kiểm tra số điện thoại, giờ xem và căn khách muốn xem.', 'Xác nhận lịch, phân người dẫn nếu có quyền, rồi cập nhật kết quả sau buổi xem.', 'Khi khách quyết định thuê, chọn Tạo giao dịch thuê từ chi tiết lịch xem nếu nút này hiển thị.'],
+    related: ['deals', 'customers'],
+  },
+  deals: {
+    steps: ['Mở giao dịch và xem mục Việc tiếp theo.', 'Kiểm tra căn thuê, thông tin hợp đồng, cọc và lịch thuê.', 'Nếu có khách do CTV giới thiệu, kiểm tra CTV được ghi nhận trước khi đối soát hoa hồng.'],
+    related: ['bookings', 'commissionHistory'],
+  },
+  intake: {
+    steps: ['Mở yêu cầu mới và kiểm tra nhu cầu, số điện thoại trước khi liên hệ.', 'Chọn trạng thái theo kết quả liên hệ, ghi chú nếu cần rồi bấm Lưu xử lý.', 'Với đăng ký CTV đã xác minh, vào Người dùng để tạo hoặc gán tài khoản.'],
+    related: ['users', 'b2cTeam'],
+  },
+  customers: { steps: ['Tìm theo tên hoặc số điện thoại trước khi thêm hồ sơ.', 'Mở chi tiết khách để xem lịch hẹn, giao dịch và nguồn giới thiệu.'], related: ['bookings', 'deals'] },
+  ctv: { steps: ['Tìm hồ sơ CTV và kiểm tra tài khoản đã liên kết.', 'Dùng Đội ngũ B2C để phân người phụ trách. Xem khoản đã phát sinh ở Lịch sử hoa hồng.'], related: ['users', 'b2cTeam', 'commissionHistory'] },
+  b2cTeam: { steps: ['Tìm tài khoản theo tên.', 'B2C Lead có thể chọn người phụ trách. Admin B2C xử lý tài khoản thuộc đội mình.'], related: ['commissionHistory', 'roomQuotes'] },
+  roomQuotes: { steps: ['Tìm theo tòa hoặc phòng rồi đối chiếu nhóm CTV và kỳ hợp đồng.', 'Mức theo phòng là tiền ước tính. Xem khoản ghi nhận thực tế ở Lịch sử hoa hồng.'], related: ['commissionHistory'] },
+  commissionHistory: {
+    steps: ['Tìm theo tên CTV hoặc mã giao dịch. Chọn Tất cả để kiểm tra cả khoản đã ghi nhận và đã thanh toán.', 'Nếu có quyền xử lý, đọc cột Việc cần làm để bổ sung thông tin, tính tiền hoặc duyệt.', 'Xác nhận đã thanh toán sau khi tiền đã chuyển và khoản đủ điều kiện chi.'],
+    related: ['roomQuotes', 'b2cTeam', 'deals'],
+  },
+  commissionConfig: { steps: ['Kiểm tra tỷ lệ của các vị trí đang hoạt động và vị trí nhận phần CTV.', 'Kiểm tra tổng phân bổ bằng 100% trước khi dùng cho cách tính theo cơ cấu.'], related: ['commissionHistory'] },
+  myCustomers: { steps: ['Dùng liên kết giới thiệu để khách đặt lịch.', 'Mở Khách của tôi để theo dõi tiến độ và mở Lịch sử hoa hồng khi khoản đã được ghi nhận.'], related: ['commissionHistory', 'salesImage'] },
+  salesImage: { steps: ['Chọn ảnh một phòng hoặc ảnh danh sách phòng.', 'Tìm mã tòa, chọn phòng, kiểm tra số liên hệ và ảnh xem trước rồi tải ảnh.'], related: ['roomQuotes', 'myCustomers'] },
+  blog: { steps: ['Tạo bài viết, điền tiêu đề, nội dung, ảnh và chuyên mục.', 'Lưu nháp để hoàn thiện. Chọn trạng thái xuất bản khi bài đã sẵn sàng.'] },
+  homeBanner: { steps: ['Chọn Đổi ảnh banner và tải ảnh lên.', 'Mở Trang chủ để đối chiếu cách cắt ảnh trên máy tính và điện thoại.'], related: ['websiteAppearance'] },
+  websiteAppearance: { steps: ['Vào Video review để dán link, chỉnh ảnh bìa, sắp xếp và lưu video.', 'Vào CSS theo thiết bị, chọn vùng chữ và PC, Tablet hoặc Mobile. Xem trước rồi bấm Lưu CSS.'], related: ['homeBanner'] },
+  websiteTracking: { steps: ['Chọn vị trí hoặc mã cần chỉnh rồi lưu.', 'Kiểm tra thẻ trên Trang chủ. Thử riêng sự kiện chuyển đổi khi có lượt gửi biểu mẫu thành công.'] },
+  users: { steps: ['Tìm tài khoản trước khi tạo mới. Nếu đang duyệt đăng ký, chọn nhóm Chờ duyệt.', 'Chọn đúng vai trò và lưu trạng thái tài khoản. Với CTV, kiểm tra tiếp người phụ trách trong Đội ngũ B2C.'], related: ['permissions', 'b2cTeam'] },
+  permissions: { steps: ['Mở vai trò cần chỉnh và kiểm tra phạm vi dữ liệu lịch xem, giao dịch.', 'Các quyền nghiệp vụ cố định như Lịch sử hoa hồng đi theo vai trò. Kiểm tra lại bằng tài khoản thuộc vai trò đó.'], related: ['users'] },
+  database: { steps: ['Tải bản sao lưu để giữ một bản trước khi phục hồi.', 'Chọn tệp và chạy kiểm tra trước. Đọc kết quả đối chiếu trước khi xác nhận phục hồi.'], related: ['auditlog'] },
+  auditlog: { steps: ['Lọc theo thời gian, tài khoản hoặc thao tác.', 'Mở chi tiết bản ghi để xem đối tượng và thay đổi đã ghi nhận.'] },
+  account: { steps: ['Mở Thông tin cá nhân để kiểm tra tên và số liên hệ.', 'Lưu thay đổi. Dùng mục đổi mật khẩu nếu cần cập nhật thông tin đăng nhập.'] },
+};

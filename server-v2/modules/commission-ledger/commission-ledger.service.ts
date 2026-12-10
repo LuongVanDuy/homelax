@@ -4,6 +4,7 @@ import {
   COMMISSION_HISTORY_BOUNDARY,
   COMMISSION_LEDGER_BOUNDARY,
   COMMISSION_PAYOUT_BOUNDARY,
+  AFFILIATE_ONLY_ROLE_CODES,
   AFFILIATE_SIX_MONTH_SETTING,
   affiliateRentRate,
   commissionFromReceivedRent,
@@ -201,9 +202,20 @@ function rentPolicy(row: Record<string, any>) {
   return { months, defaultPercent: affiliateRentRate(row.collaborator_role_code, months, parseAffiliateSixMonthRates(row.six_month_rates)) };
 }
 
-const rentPolicyJoins = `LEFT JOIN collaborators lc ON lc.id = l.collaborator_id
-  LEFT JOIN users affiliate_user ON affiliate_user.id = lc.user_id
+const collaboratorJoins = `LEFT JOIN collaborators lc ON lc.id = l.collaborator_id
+  LEFT JOIN users affiliate_user ON affiliate_user.id = lc.user_id`;
+
+const rentPolicyJoins = `${collaboratorJoins}
   LEFT JOIN website_settings rate_setting ON rate_setting.id = '${AFFILIATE_SIX_MONTH_SETTING}'`;
+
+// Use the ledger's recorded CTV and the current B2C team assignment.
+const ledgerReadScopeSql = `(
+  $1 = 'all'
+  OR ($1 = 'lead' AND l.collaborator_id IS NOT NULL)
+  OR ($1 = 'managed' AND affiliate_user.b2c_manager_id = $2
+    AND affiliate_user.role_code IN (${AFFILIATE_ONLY_ROLE_CODES.map(code => `'${code}'`).join(', ')}))
+  OR ($1 = 'self' AND l.collaborator_id = $2)
+)`;
 
 function mapHistory(row: Record<string, any>, personal: boolean) {
   return {
@@ -263,9 +275,28 @@ export class CommissionLedgerService {
     return { mode: 'self' as const, collaboratorId: String(result.rows[0]?.id || '') };
   }
 
-  async history(identity: AppIdentity, query: CommissionHistoryQuery) {
+  private async readScope(identity: AppIdentity) {
+    if (identity.roleCode === 'b2c_lead') return { mode: 'lead' as const, subjectId: '' };
+    if (identity.roleCode === 'b2c_admin') return { mode: 'managed' as const, subjectId: identity.id };
     const scope = await this.collaboratorScope(identity);
-    if (scope.mode === 'self' && !scope.collaboratorId) {
+    return { mode: scope.mode, subjectId: scope.collaboratorId };
+  }
+
+  async participants(identity: AppIdentity) {
+    const scope = await this.readScope(identity);
+    const { rows } = await this.db.query<{ id: string; name: string }>(`
+      SELECT l.collaborator_id AS id, COALESCE(NULLIF(MAX(l.collaborator_name_snapshot), ''), MAX(lc.name), l.collaborator_id) AS name
+      FROM commission_ledger_entries l
+      ${collaboratorJoins}
+      WHERE ${ledgerReadScopeSql} AND l.collaborator_id IS NOT NULL
+      GROUP BY l.collaborator_id ORDER BY name, id
+    `, [scope.mode, scope.subjectId]);
+    return rows;
+  }
+
+  async history(identity: AppIdentity, query: CommissionHistoryQuery) {
+    const scope = await this.readScope(identity);
+    if (scope.mode === 'self' && !scope.subjectId) {
       return pageResult([], query.page, query.pageSize, 0);
     }
 
@@ -278,7 +309,7 @@ export class CommissionLedgerService {
       collaboratorName: 'lower(l.collaborator_name_snapshot)',
     }[query.sort] || 'l.eligible_at';
     const order = query.order === 'asc' ? 'ASC' : 'DESC';
-    const requestedCollaboratorId = scope.mode === 'all' ? query.collaboratorId : scope.collaboratorId;
+    const requestedCollaboratorId = scope.mode === 'self' ? scope.subjectId : query.collaboratorId;
     const joins = `
       FROM commission_ledger_entries l
       JOIN deals d ON d.id = l.deal_id
@@ -289,7 +320,7 @@ export class CommissionLedgerService {
       ${rentPolicyJoins}
     `;
     const where = `
-      WHERE ($1 = 'all' OR l.collaborator_id = $2)
+      WHERE ${ledgerReadScopeSql}
         AND ($3 = '' OR l.collaborator_id = $3)
         AND ($4 = '' OR l.status = $4)
         AND ($9::date IS NULL OR l.eligible_at >= ($9::date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh'))
@@ -349,7 +380,7 @@ export class CommissionLedgerService {
     `;
     const params = [
       scope.mode,
-      scope.collaboratorId,
+      scope.subjectId,
       requestedCollaboratorId,
       query.status,
       query.review,
@@ -383,7 +414,7 @@ export class CommissionLedgerService {
       ),
     ]);
     return pageResult(
-      rows.rows.map(row => mapHistory(row, scope.mode === 'self')),
+      rows.rows.map(row => mapHistory(row, scope.mode !== 'all')),
       query.page,
       query.pageSize,
       Number(count.rows[0]?.count || 0),
@@ -391,9 +422,9 @@ export class CommissionLedgerService {
   }
 
   async monthlyStatement(identity: AppIdentity, query: CommissionMonthlyStatementQuery) {
-    const scope = await this.collaboratorScope(identity);
+    const scope = await this.readScope(identity);
     const bounds = monthBounds(query.month);
-    if (scope.mode === 'self' && !scope.collaboratorId) {
+    if (scope.mode === 'self' && !scope.subjectId) {
       return {
         month: query.month,
         timezone: 'Asia/Ho_Chi_Minh' as const,
@@ -421,16 +452,16 @@ export class CommissionLedgerService {
       LEFT JOIN buildings building ON building.id = unit.building_id
       ${rentPolicyJoins}
     `;
-    const requestedCollaboratorId = scope.mode === 'all' ? query.collaboratorId : scope.collaboratorId;
+    const requestedCollaboratorId = scope.mode === 'self' ? scope.subjectId : query.collaboratorId;
     const where = `
-      WHERE ($1 = 'all' OR l.collaborator_id = $2)
+      WHERE ${ledgerReadScopeSql}
         AND ($3 = '' OR l.collaborator_id = $3)
         AND (l.eligible_at AT TIME ZONE 'Asia/Ho_Chi_Minh') >= $4::timestamp
         AND (l.eligible_at AT TIME ZONE 'Asia/Ho_Chi_Minh') < $5::timestamp
     `;
     const params = [
       scope.mode,
-      scope.collaboratorId,
+      scope.subjectId,
       requestedCollaboratorId,
       bounds.monthStartLocal,
       bounds.nextMonthStartLocal,
@@ -494,7 +525,7 @@ export class CommissionLedgerService {
         unpaidCount: Number(aggregate?.unpaid_count || 0),
         withdrawalRequestedCount: Number(aggregate?.withdrawal_requested_count || 0),
       },
-      ...pageResult(rows.rows.map(row => mapHistory(row, scope.mode === 'self')), query.page, query.pageSize, total),
+      ...pageResult(rows.rows.map(row => mapHistory(row, scope.mode !== 'all')), query.page, query.pageSize, total),
     };
   }
 

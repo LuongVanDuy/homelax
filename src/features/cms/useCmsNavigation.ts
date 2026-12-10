@@ -20,16 +20,17 @@ export function useCmsNavigation(user: AppIdentity) {
     .sort((a, b) => b.path.length - a.path.length)[0];
   const requested = exactRequested || nestedRequested;
   const selected = isIndex ? navigation.find((item) => item.code === 'dashboard') || navigation[0] : navigation.find((item) => item.code === requested?.code);
+  const isGroup = Boolean(requested && 'navigationOnly' in requested && requested.navigationOnly);
 
   useEffect(() => {
     if (path !== normalizedPath) {
       navigate(`${normalizedPath}${location.search}${location.hash}`, { replace: true });
       return;
     }
-    if (isIndex && selected && selected.path !== '/cms') {
+    if ((isIndex || isGroup) && selected && selected.path !== normalizedPath) {
       navigate(`${selected.path}${location.search}${location.hash}`, { replace: true });
     }
-  }, [path, normalizedPath, isIndex, selected, navigate, location.search, location.hash]);
+  }, [path, normalizedPath, isIndex, isGroup, selected, navigate, location.search, location.hash]);
 
   return {
     navigation,

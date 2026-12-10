@@ -4,7 +4,8 @@ import { CmsRowActions, CmsActionsCell, CmsFilterField, CmsPageHeader, CmsListCa
 import { useState } from 'react';
 import { Autocomplete, Box, Button, Divider, InputAdornment, LinearProgress, MenuItem, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 
-import { useSearchParams } from 'react-router';
+import { useCmsRecordDialog } from '../../cms/useCmsRecordDialog';
+import { useCmsPageBounds } from '../../cms/useCmsPageBounds';
 import type { BookingStatus, BookingSummary } from '@tinyhouse/contracts';
 import type { AppIdentity } from '../../auth/identityStore';
 import { DatePickerField } from '../../../components/ui/forms/DatePickerField';
@@ -52,7 +53,7 @@ function nextAction(booking: BookingSummary) {
 }
 
 export function BookingsPage({ currentUser }: { currentUser: AppIdentity }) {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const dialogs = useCmsRecordDialog('booking', ['createForCustomer']);
   const [search, setSearch] = useState('');
   const [workflow, setWorkflow] = useState<BookingWorkflow>('pending');
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -64,13 +65,13 @@ export function BookingsPage({ currentUser }: { currentUser: AppIdentity }) {
   const [sort, setSort] = useState('appointment-asc');
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [selectedId, setSelectedId] = useState<string | null>(searchParams.get('booking'));
-  const [createOpen, setCreateOpen] = useState(Boolean(searchParams.get('createForCustomer')));
-  const createForCustomer = searchParams.get('createForCustomer') || undefined;
+  const { selectedId, createOpen, openDetails: openBooking } = dialogs;
+  const createForCustomer = dialogs.params.get('createForCustomer') || undefined;
   const debouncedSearch = useDebouncedValue(search, 350);
   const debouncedBuildingSearch = useDebouncedValue(buildingSearch, 300);
   const canFilterAssignee = currentUser?.bookingScope === 'all';
   const canCreateBooking = currentUser?.bookingScope === 'all';
+  const hasCmsInventory = currentUser?.allowedScreens?.some(code => ['*', 'dashboard', 'buildings', 'rooms'].includes(code));
 
   const sortParams = sort === 'appointment-desc'
     ? { sort: 'appointmentDate' as const, order: 'desc' as const }
@@ -93,44 +94,25 @@ export function BookingsPage({ currentUser }: { currentUser: AppIdentity }) {
   const stats = useBookingStatsQuery();
   const assigneesQuery = useBookingAssigneesQuery('', canFilterAssignee && advancedOpen);
   const buildingsQuery = useBuildingsPageQuery({
-    scope: 'cms',
+    scope: hasCmsInventory ? 'cms' : 'public',
     page: 1,
     pageSize: 200,
     search: debouncedBuildingSearch,
     status: '',
     sort: 'name',
     order: 'asc',
-  });
+  }, advancedOpen);
 
   const bookings = query.data?.items || [];
   const total = query.data?.pagination.total || 0;
+  const { correcting, canShowPagination } = useCmsPageBounds(page, rowsPerPage, query, setPage);
+  const hasFilters = Boolean(search.trim() || building || dateFrom || dateTo || (canFilterAssignee && assignee));
   const buildingAutocomplete = useStableAutocompleteOptions(
     buildingsQuery.data?.items || [],
     building ? [building] : [],
     (item) => item.id,
   );
   const buildingOptions = buildingAutocomplete.options;
-
-  const openBooking = (id: string) => {
-    setSelectedId(id);
-    const next = new URLSearchParams(searchParams);
-    next.set('booking', id);
-    setSearchParams(next, { replace: true });
-  };
-
-  const closeBooking = () => {
-    setSelectedId(null);
-    const next = new URLSearchParams(searchParams);
-    next.delete('booking');
-    setSearchParams(next, { replace: true });
-  };
-
-  const closeCreate = () => {
-    setCreateOpen(false);
-    const next = new URLSearchParams(searchParams);
-    next.delete('createForCustomer');
-    setSearchParams(next, { replace: true });
-  };
 
   const clearAdvanced = () => {
     setBuilding('');
@@ -144,12 +126,12 @@ export function BookingsPage({ currentUser }: { currentUser: AppIdentity }) {
 
   return <Stack spacing={3}>
     <CmsPageHeader title={<> Lịch xem phòng </>} description={<> Xác nhận lịch, phân người dẫn, ghi nhận khách đã xem và chuyển sang giao dịch khi khách muốn thuê. </>} actions={<><Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-        <Chip label={`Tổng: ${stats.data?.total ?? total}`} variant="outlined" />
-        <Chip label={`Cần xác nhận: ${stats.data?.pending ?? 0}`} color="warning" variant="outlined" />
+        <Chip label={`Tổng: ${stats.data?.total ?? '—'}`} variant="outlined" />
+        <Chip label={`Cần xác nhận: ${stats.data?.pending ?? '—'}`} color="warning" variant="outlined" />
         {canCreateBooking && <Button
           variant="contained"
           startIcon={<Plus size={17} />}
-          onClick={() => setCreateOpen(true)}
+          onClick={dialogs.openCreate}
         >
           Tạo lịch xem
         </Button>}
@@ -241,13 +223,19 @@ export function BookingsPage({ currentUser }: { currentUser: AppIdentity }) {
         action={<Button onClick={() => void query.refetch()}>Thử lại</Button>}
       />}
 
-      {query.isPending ? <LoadingState label="Đang tải lịch xem…" minHeight={320} /> :
+      {query.isPending || correcting ? <LoadingState label="Đang tải lịch xem…" minHeight={320} /> :
+        !query.data ? null :
         !bookings.length ? <EmptyState
           icon={<CalendarDays size={36} />}
-          title="Không có lịch trong nhóm này"
-          description={workflow === 'pending'
+          title={hasFilters ? 'Không tìm thấy lịch phù hợp' : 'Không có lịch trong nhóm này'}
+          description={workflow === 'pending' && !hasFilters
             ? 'Các lịch khách mới gửi và đang chờ xác nhận sẽ xuất hiện tại đây.'
             : 'Thử nhóm khác hoặc thay đổi bộ lọc.'}
+          action={hasFilters || workflow !== 'all' ? <Button onClick={() => {
+            if (!hasFilters) setWorkflow('all');
+            setSearch('');
+            clearAdvanced();
+          }}>{hasFilters ? 'Xóa bộ lọc' : 'Xem tất cả lịch'}</Button> : undefined}
         /> : <>
           <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
             <Table aria-label="Danh sách lịch xem phòng">
@@ -321,7 +309,7 @@ export function BookingsPage({ currentUser }: { currentUser: AppIdentity }) {
           </Stack>
         </>}
 
-      {query.data && <TablePagination
+      {canShowPagination && <TablePagination
         component="div"
         count={total}
         page={page}
@@ -337,18 +325,19 @@ export function BookingsPage({ currentUser }: { currentUser: AppIdentity }) {
 
     {createOpen && canCreateBooking && <BookingCreateDialog
       initialCustomerId={createForCustomer}
-      onClose={closeCreate}
+      key={createForCustomer}
+      onClose={dialogs.close}
       onCreated={(id) => {
-        closeCreate();
         openBooking(id);
         void query.refetch();
       }}
     />}
 
     {selectedId && <BookingDetailsDialog
+      key={selectedId}
       bookingId={selectedId}
       currentUser={currentUser}
-      onClose={closeBooking}
+      onClose={dialogs.close}
     />}
   </Stack>;
 }

@@ -1,9 +1,7 @@
 export {
   commissionLedgerKeys,
-  useCommissionHistoryBoundaryQuery,
   useCommissionHistoryQuery,
   useCommissionMonthlyStatementQuery,
-  useCommissionLedgerBoundaryQuery,
   useCommissionLedgerDealQuery,
 } from './commission-ledger.queries';
 export {

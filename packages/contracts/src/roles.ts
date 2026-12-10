@@ -15,6 +15,10 @@ export const ROLE_SYSTEM_CODES = ['admin', 'superadmin', 'marketing_lead'] as co
 export const AFFILIATE_ONLY_ROLE_CODES = ['ctv_sale', 'sale_outsource', 'internal_affiliate', 'independent_affiliate', 'resident_affiliate'] as const;
 export const AFFILIATE_ROLE_CODES = [...AFFILIATE_ONLY_ROLE_CODES, 'building_manager'] as const;
 export const B2C_MANAGEMENT_ROLE_CODES = ['b2c_lead', 'b2c_admin'] as const;
+export const COMMISSION_PARTICIPANT_ROLE_CODES = [
+  ...ROLE_SYSTEM_CODES, 'commission_accountant', ...B2C_MANAGEMENT_ROLE_CODES,
+] as const;
+export const COMMISSION_HISTORY_ROLE_CODES = [...COMMISSION_PARTICIPANT_ROLE_CODES, ...AFFILIATE_ROLE_CODES] as const;
 export const isAffiliateOnlyRole = (code: string) => AFFILIATE_ONLY_ROLE_CODES.some(value => value === code);
 export const isAffiliateRole = (code: string) => AFFILIATE_ROLE_CODES.some(value => value === code);
 export const ROLE_FIXED_AUTHORITY_CODES = [...AFFILIATE_ONLY_ROLE_CODES, 'commission_accountant', 'customer'] as const;

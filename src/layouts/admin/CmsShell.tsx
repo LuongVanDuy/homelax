@@ -4,6 +4,7 @@ import type { LucideIcon } from 'lucide-react';
 import { designTokens } from '../../app/theme/tokens';
 import { CmsHeader } from './CmsHeader';
 import { CmsSidebar } from './CmsSidebar';
+import { CmsWorkflowHelp } from '../../features/cms/CmsWorkflowHelp';
 
 export type CmsShellUser = {
   name?: unknown;
@@ -42,6 +43,7 @@ export function CmsShell({ user, navigation, activeSection, onProfile, onLogout,
   const [loggingOut, setLoggingOut] = useState(false);
   const sidebarWidth = collapsed ? 80 : layout.sidebarWidth;
   const activeItem = navigation.find((item) => item.code === activeSection);
+  const title = activeSection === 'account' ? 'Tài khoản của tôi' : activeItem?.label || 'Quản trị';
 
   useEffect(() => {
     const desktopQuery = window.matchMedia(`(min-width: ${theme.breakpoints.values.lg}px)`);
@@ -99,7 +101,8 @@ export function CmsShell({ user, navigation, activeSection, onProfile, onLogout,
           onClose={() => setMobileOpen(false)} navigationId="cms-mobile-navigation" />
       </Drawer>
 
-      <CmsHeader user={user} title={activeSection === 'account' ? 'Tài khoản của tôi' : activeItem?.label || 'Quản trị'} group={activeSection === 'account' ? 'Cá nhân' : activeItem?.group || 'Hệ thống'}
+      <CmsHeader user={user} title={title} group={activeSection === 'account' ? 'Cá nhân' : activeItem?.group || 'Hệ thống'}
+        help={<CmsWorkflowHelp key={activeSection} section={activeSection} title={title} navigation={navigation} roleCode={String(user.roleCode || '')} />}
         sidebarWidth={sidebarWidth} mobileOpen={mobileOpen} onOpenMenu={() => setMobileOpen(true)}
         onProfile={onProfile} onLogout={handleLogout} loggingOut={loggingOut} />
 

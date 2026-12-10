@@ -87,12 +87,17 @@ export const homePress = {
   ],
 } as const;
 
-// Feedback "Gộp trang chủ + về chúng tôi", vị trí 6 (2026-11-20). KHÁCH CHƯA GỬI VIDEO KOC.
-// Bốn YouTube Shorts dưới đây là VIDEO MẪU công khai về phòng trọ Hà Nội, không nhắc Homelax;
-// thay bằng video KOC thật trước khi deploy. Tiêu đề rút gọn từ tiêu đề gốc (bỏ hashtag), tên kênh giữ nguyên.
+// Danh sách mặc định cho Trang chủ khi CMS chưa lưu video review.
 const youtubeShort = (id: string, title: string, creator: string) => ({
-  title, creator, url: `https://www.youtube.com/shorts/${id}`, cover: `https://i.ytimg.com/vi/${id}/oar2.jpg`,
+  title, creator, url: `https://www.youtube.com/shorts/${id}`, cover: `https://i.ytimg.com/vi/${id}/oar2.jpg`, enabled: true,
 });
+
+export const homeAppearanceCopy = {
+  heroTitle: 'QUẢN GIA VẬN HÀNH PHÒNG TRỌ/CCMN\nTIÊN PHONG TẠI VIỆT NAM',
+  purposeTitle: 'Tầm nhìn – Sứ mệnh – Giá trị cốt lõi',
+  supportTitle: 'Chọn quản gia\nTrọn thảnh thơi.',
+  supportDescription: 'Thuê phòng, lấp phòng hoặc quản lý vận hành Homelax luôn sẵn sàng đồng hành.',
+} as const;
 
 export const homeKocVideos = {
   title: 'Homelax qua trải nghiệm của KOC',

@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import {
   dealAssigneeListSchema,
-  dealFinanceBoundarySchema,
   dealPageSchema,
   dealRoomUnitHistorySchema,
   dealSummarySchema,
@@ -33,18 +32,6 @@ export function useDealAssigneesQuery(enabled = true) {
       { bypassCache: true },
     )),
     staleTime: 60_000,
-    enabled,
-  });
-}
-
-export function useDealFinanceBoundaryQuery(enabled = true) {
-  return useQuery({
-    queryKey: dealKeys.financeBoundary(),
-    queryFn: async () => dealFinanceBoundarySchema.parse(await ApiClient.get(
-      '/v2/deals/finance-boundary',
-      { bypassCache: true },
-    )),
-    staleTime: 5 * 60_000,
     enabled,
   });
 }

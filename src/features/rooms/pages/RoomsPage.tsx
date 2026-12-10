@@ -1,5 +1,6 @@
 import { useSessionState } from '../../../hooks/useSessionState';
 import { CmsFilterField, CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCard, CmsFilterBar, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
+import { useCmsPageBounds } from '../../cms/useCmsPageBounds';
 
 import { useState } from 'react';
 import { Autocomplete, Avatar, Box, Button, Divider, InputAdornment, LinearProgress, MenuItem, Paper, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
@@ -77,6 +78,21 @@ export function RoomsPage({ currentUser }: { currentUser: AppIdentity }) {
   );
   const buildingOptions = buildingAutocomplete.options;
   const totalRooms = roomsQuery.data?.pagination.total || 0;
+  const { correcting, canShowPagination } = useCmsPageBounds(page, rowsPerPage, roomsQuery, setPage);
+  const hasFilters = Boolean(search.trim() || buildingCode || availability || statusFilter !== 'active');
+  const resetFilters = () => {
+    setSearch('');
+    setStatusFilter('active');
+    setBuildingCode('');
+    setBuildingSearch('');
+    setAvailability('');
+    setPage(0);
+    setSearchParams(current => {
+      const next = new URLSearchParams(current);
+      next.delete('building');
+      return next;
+    }, { replace: true });
+  };
   const stats = statsQuery.data;
 
   const hardDelete = ['admin', 'superadmin', 'marketing_lead'].includes(
@@ -179,8 +195,11 @@ export function RoomsPage({ currentUser }: { currentUser: AppIdentity }) {
         </CmsFilterField>
       </CmsFilterBar>
 
-      {roomsQuery.isPending ? <LoadingState label="Đang tải loại phòng…" minHeight={280} /> :
-        !visible.length ? <EmptyState icon={<DoorOpen size={34} />} title="Không có loại phòng phù hợp" description="Thử thay đổi bộ lọc hoặc thêm loại phòng mới." action={<Button onClick={() => navigate('/cms/rooms/new')}>Thêm loại phòng</Button>} /> :
+      {roomsQuery.isPending || correcting ? <LoadingState label="Đang tải loại phòng…" minHeight={280} /> :
+        !roomsQuery.data ? null : !visible.length ? <EmptyState icon={<DoorOpen size={34} />}
+          title={hasFilters ? 'Không có loại phòng phù hợp' : 'Chưa có loại phòng đang hoạt động'}
+          description={hasFilters ? 'Thử thay đổi từ khóa hoặc bộ lọc.' : 'Thêm loại phòng hoặc chọn trạng thái Lưu trữ để tìm loại phòng đã lưu trữ.'}
+          action={hasFilters ? <Button onClick={resetFilters}>Xóa bộ lọc</Button> : <Button onClick={() => navigate('/cms/rooms/new')}>Thêm loại phòng</Button>} /> :
           <>
             <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
               <Table>
@@ -241,7 +260,7 @@ export function RoomsPage({ currentUser }: { currentUser: AppIdentity }) {
             </Stack>
           </>}
 
-      {roomsQuery.data && <TablePagination component="div" count={totalRooms} page={page} rowsPerPage={rowsPerPage}
+      {canShowPagination && <TablePagination component="div" count={totalRooms} page={page} rowsPerPage={rowsPerPage}
         rowsPerPageOptions={[10, 25, 50]} labelRowsPerPage="Số dòng:" labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
         onPageChange={(_, nextPage) => setPage(nextPage)} onRowsPerPageChange={(event) => { setRowsPerPage(Number(event.target.value)); setPage(0); }}
         sx={{ borderTop: 1, borderColor: 'divider' }} />}

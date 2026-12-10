@@ -1,5 +1,6 @@
 import { useSessionState } from '../../../hooks/useSessionState';
 import { CmsFilterField, CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCard, CmsFilterBar, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
+import { useCmsPageBounds } from '../../cms/useCmsPageBounds';
 
 import { useState } from 'react';
 import { Avatar, Box, Button, Checkbox, Divider, InputAdornment, LinearProgress, MenuItem, Paper, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
@@ -80,6 +81,8 @@ export function BuildingsPage({ currentUser }: { currentUser: AppIdentity }) {
   const statsQuery = useBuildingStatsQuery();
   const buildings = (buildingsQuery.data?.items || []) as BuildingRecord[];
   const totalBuildings = buildingsQuery.data?.pagination.total || 0;
+  const { correcting, canShowPagination } = useCmsPageBounds(page, rowsPerPage, buildingsQuery, setPage);
+  const hasFilters = Boolean(search.trim() || ownerFilter || locationFilter || statusFilter !== 'active');
   const stats = statsQuery.data;
   const busy = bulkRunning || archiveMutation.isPending || restoreMutation.isPending || deleteMutation.isPending;
   const isSelected = (building: BuildingRecord) => selected.some((item) => item.id === building.id);
@@ -183,10 +186,10 @@ export function BuildingsPage({ currentUser }: { currentUser: AppIdentity }) {
         <Button size="small" color="inherit" startIcon={<X size={16} />} disabled={busy} onClick={() => setSelected([])} sx={{ ml: 'auto' }}>Bỏ chọn</Button>
       </Stack>}
 
-      {buildingsQuery.isPending ? <LoadingState label="Đang tải tòa nhà…" minHeight={280} /> : !visible.length ? <EmptyState
-        icon={<Building2 size={36} />} title={totalBuildings ? 'Không tìm thấy tòa nhà' : 'Chưa có tòa nhà'}
-        description={totalBuildings ? 'Thử thay đổi từ khóa hoặc bộ lọc.' : 'Tạo tòa nhà đầu tiên để bắt đầu quản lý inventory.'}
-        action={totalBuildings
+      {buildingsQuery.isPending || correcting ? <LoadingState label="Đang tải tòa nhà…" minHeight={280} /> : !buildingsQuery.data ? null : !visible.length ? <EmptyState
+        icon={<Building2 size={36} />} title={hasFilters ? 'Không tìm thấy tòa nhà' : 'Chưa có tòa nhà đang hoạt động'}
+        description={hasFilters ? 'Thử thay đổi từ khóa hoặc bộ lọc.' : 'Thêm tòa nhà hoặc chọn trạng thái Lưu trữ để tìm tòa đã lưu trữ.'}
+        action={hasFilters
           ? <Button onClick={() => { setSearch(''); setStatusFilter('active'); setOwnerFilter(''); setLocationFilter(''); setPage(0); }}>Xóa bộ lọc</Button>
           : <Button onClick={() => navigate('/cms/buildings/new')}>Thêm tòa nhà</Button>} /> : <>
         <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
@@ -242,7 +245,7 @@ export function BuildingsPage({ currentUser }: { currentUser: AppIdentity }) {
         </Stack>
       </>}
 
-      {buildingsQuery.data && <TablePagination component="div" count={totalBuildings} page={page} rowsPerPage={rowsPerPage}
+      {canShowPagination && <TablePagination component="div" count={totalBuildings} page={page} rowsPerPage={rowsPerPage}
         rowsPerPageOptions={[10, 25, 50]} labelRowsPerPage="Số dòng:" labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
         onPageChange={(_, nextPage) => setPage(nextPage)} onRowsPerPageChange={(event) => { setRowsPerPage(Number(event.target.value)); setPage(0); }}
         sx={{ borderTop: 1, borderColor: 'divider', '& .MuiTablePagination-toolbar': { flexWrap: 'wrap', justifyContent: 'end', pl: 2 }, '& .MuiTablePagination-spacer': { display: 'none' } }} />}

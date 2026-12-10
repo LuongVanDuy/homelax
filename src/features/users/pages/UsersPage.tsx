@@ -3,7 +3,7 @@ import { CmsFilterField, CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCa
 import { useState } from 'react';
 import { Avatar, Box, Button, Divider, InputAdornment, LinearProgress, MenuItem, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Eye, Check, CircleX, KeyRound, LockKeyhole, Pencil, Plus, Search, ShieldCheck, Trash2, Users } from 'lucide-react';
-import { Link as RouterLink, useNavigate } from 'react-router';
+import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
 import { USER_STATUSES, type UserStatus, type UserSummary } from '@tinyhouse/contracts';
 import { designTokens } from '../../../app/theme/tokens';
 import { ConfirmDialog } from '../../../components/ui/dialogs/ConfirmDialog';
@@ -13,6 +13,7 @@ import { LoadingState } from '../../../components/ui/feedback/LoadingState';
 import { toast } from '../../../lib/toast';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import type { AppIdentity } from '../../auth/identityStore';
+import { useCmsPageBounds } from '../../cms/useCmsPageBounds';
 import { useRolesQuery } from '../../roles/api/role.queries';
 import { useDeleteUserMutation, useUsersPageQuery, useUserStatusMutation } from '../api';
 import { ResetUserPasswordDialog } from '../components/ResetUserPasswordDialog';
@@ -33,7 +34,8 @@ export function UsersPage({ currentUser }: { currentUser: AppIdentity }) {
   const rolesQuery = useRolesQuery();
   const statusMutation = useUserStatusMutation();
   const deleteMutation = useDeleteUserMutation();
-  const [reviewFilter, setReviewFilter] = useState<'' | 'pending'>('');
+  const [params, setParams] = useSearchParams();
+  const reviewFilter = params.get('review') === 'pending' ? 'pending' : '';
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -65,7 +67,19 @@ export function UsersPage({ currentUser }: { currentUser: AppIdentity }) {
 
   const visibleUsers = users;
   const totalUsers = usersQuery.data?.pagination.total || 0;
-  const resetFilters = () => { setSearch(''); setRoleFilter(''); setStatusFilter(''); setReviewFilter(''); setPage(0); };
+  const { correcting, canShowPagination } = useCmsPageBounds(page, rowsPerPage, usersQuery, setPage);
+  const hasFilters = Boolean(search.trim() || roleFilter || statusFilter || reviewFilter);
+  const pendingOnly = Boolean(reviewFilter && !search.trim() && !roleFilter && !statusFilter);
+  const changeReviewFilter = (value: string) => {
+    setParams(current => {
+      const next = new URLSearchParams(current);
+      if (value === 'pending') next.set('review', value);
+      else next.delete('review');
+      return next;
+    }, { replace: true });
+    setPage(0);
+  };
+  const resetFilters = () => { setSearch(''); setRoleFilter(''); setStatusFilter(''); changeReviewFilter(''); };
 
   const beginStatus = (user: UserSummary, status: UserStatus) => {
     
@@ -115,7 +129,7 @@ export function UsersPage({ currentUser }: { currentUser: AppIdentity }) {
         <CmsFilterBar>
           <CmsFilterField label="Tìm tài khoản" placeholder="Họ tên, email hoặc số điện thoại" value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }}
             fullWidth sx={{ minWidth: 0 }} slotProps={{ inputLabel: { shrink: true }, input: { startAdornment: <InputAdornment position="start"><Search size={18} /></InputAdornment> } }} />
-          <CmsFilterField label="Xét duyệt" value={reviewFilter} select onChange={(event) => { setReviewFilter(event.target.value as '' | 'pending'); setPage(0); }}
+          <CmsFilterField label="Xét duyệt" value={reviewFilter} select onChange={(event) => changeReviewFilter(event.target.value)}
             fullWidth sx={{ minWidth: 0 }} slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}>
             <MenuItem value="">Tất cả</MenuItem>
             <MenuItem value="pending">Chờ duyệt</MenuItem>
@@ -132,10 +146,10 @@ export function UsersPage({ currentUser }: { currentUser: AppIdentity }) {
           </CmsFilterField>
         </CmsFilterBar>
 
-        {usersQuery.isPending ? <LoadingState label="Đang tải tài khoản…" minHeight={260} /> : !usersQuery.data && usersQuery.isError ? null : !visibleUsers.length ? (
-          <EmptyState icon={<Users size={36} />} title={totalUsers ? 'Không tìm thấy tài khoản' : 'Chưa có tài khoản'}
-            description={totalUsers ? 'Thử thay đổi từ khóa hoặc bộ lọc.' : 'Tạo tài khoản để bắt đầu quản lý người dùng.'}
-            action={totalUsers ? <Button onClick={resetFilters}>Xóa bộ lọc</Button> : <Button onClick={() => setEditor({})} disabled={!editorReady}>Tạo tài khoản</Button>} />
+        {usersQuery.isPending || correcting ? <LoadingState label="Đang tải tài khoản…" minHeight={260} /> : !usersQuery.data ? null : !visibleUsers.length ? (
+          <EmptyState icon={<Users size={36} />} title={pendingOnly ? 'Không có tài khoản chờ duyệt' : hasFilters ? 'Không tìm thấy tài khoản' : 'Chưa có tài khoản'}
+            description={pendingOnly ? 'Các tài khoản mới cần xét duyệt sẽ xuất hiện tại đây.' : hasFilters ? 'Thử thay đổi từ khóa hoặc bộ lọc.' : 'Tạo tài khoản để bắt đầu quản lý người dùng.'}
+            action={hasFilters ? <Button onClick={resetFilters}>{pendingOnly ? 'Xem tất cả tài khoản' : 'Xóa bộ lọc'}</Button> : <Button onClick={() => setEditor({})} disabled={!editorReady}>Tạo tài khoản</Button>} />
         ) : (
           <>
             <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
@@ -190,7 +204,7 @@ export function UsersPage({ currentUser }: { currentUser: AppIdentity }) {
             </Stack>
           </>
         )}
-        {usersQuery.data && <TablePagination component="div" count={totalUsers} page={page} rowsPerPage={rowsPerPage}
+        {canShowPagination && <TablePagination component="div" count={totalUsers} page={page} rowsPerPage={rowsPerPage}
           rowsPerPageOptions={[10, 25, 50]} labelRowsPerPage="Số dòng:" labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`}
           getItemAriaLabel={(type) => type === 'next' ? 'Trang tiếp theo' : type === 'previous' ? 'Trang trước' : type === 'first' ? 'Trang đầu' : 'Trang cuối'}
           onPageChange={(_, nextPage) => setPage(nextPage)} onRowsPerPageChange={(event) => { setRowsPerPage(Number(event.target.value)); setPage(0); }}

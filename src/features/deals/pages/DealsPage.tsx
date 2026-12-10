@@ -5,7 +5,8 @@ import { useState } from 'react';
 import type { AppIdentity } from '../../auth/identityStore';
 import { Box, Button, Divider, InputAdornment, LinearProgress, MenuItem, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 
-import { useSearchParams } from 'react-router';
+import { useCmsRecordDialog } from '../../cms/useCmsRecordDialog';
+import { useCmsPageBounds } from '../../cms/useCmsPageBounds';
 import { EmptyState } from '../../../components/ui/feedback/EmptyState';
 import { ErrorState } from '../../../components/ui/feedback/ErrorState';
 import { LoadingState } from '../../../components/ui/feedback/LoadingState';
@@ -17,16 +18,13 @@ import { DealDetailsDialog } from '../components/DealDetailsDialog';
 import { RentalScheduleTimeline } from '../components/RentalScheduleTimeline';
 
 export function DealsPage({ currentUser }: { currentUser: AppIdentity }) {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const dialogs = useCmsRecordDialog('deal', ['createFromBooking', 'createDirectFor']);
+  const { params: searchParams, selectedId, createOpen, openDetails: openDeal } = dialogs;
   const [search, setSearch] = useState('');
   const [view, setView] = useState<'list' | 'schedule'>('list');
   const [sort, setSort] = useState('created-desc');
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [selectedId, setSelectedId] = useState<string | null>(searchParams.get('deal'));
-  const [createOpen, setCreateOpen] = useState(Boolean(
-    searchParams.get('createFromBooking') || searchParams.get('createDirectFor'),
-  ));
   const canCreate = Boolean(currentUser?.dealCanCreate);
   const canCreateDirect = Boolean(currentUser?.dealCanCreateDirect);
   const debouncedSearch = useDebouncedValue(search, 350);
@@ -53,33 +51,10 @@ export function DealsPage({ currentUser }: { currentUser: AppIdentity }) {
   });
   const deals = query.data?.items || [];
   const total = query.data?.pagination.total || 0;
-
-  const openDeal = (id: string) => {
-    setSelectedId(id);
-    const next = new URLSearchParams(searchParams);
-    next.delete('createFromBooking');
-    next.delete('createDirectFor');
-    next.set('deal', id);
-    setSearchParams(next, { replace: true });
-  };
-
-  const closeDeal = () => {
-    setSelectedId(null);
-    const next = new URLSearchParams(searchParams);
-    next.delete('deal');
-    setSearchParams(next, { replace: true });
-  };
-
-  const closeCreate = () => {
-    setCreateOpen(false);
-    const next = new URLSearchParams(searchParams);
-    next.delete('createFromBooking');
-    next.delete('createDirectFor');
-    setSearchParams(next, { replace: true });
-  };
+  const { correcting, canShowPagination } = useCmsPageBounds(view === 'list' ? page : 0, rowsPerPage, query, setPage);
 
   return <Stack spacing={3}>
-    <CmsPageHeader title={<> Giao dịch thuê </>} description={<> Theo dõi khách đã quyết định thuê: căn thực tế, hợp đồng, tiền cọc, lịch thuê và người phụ trách. </>} actions={<>{canCreate && <Button variant="contained" startIcon={<Plus size={18} />} onClick={() => setCreateOpen(true)}>
+    <CmsPageHeader title={<> Giao dịch thuê </>} description={<> Theo dõi khách đã quyết định thuê: căn thực tế, hợp đồng, tiền cọc, lịch thuê và người phụ trách. </>} actions={<>{canCreate && <Button variant="contained" startIcon={<Plus size={18} />} onClick={dialogs.openCreate}>
         Tạo giao dịch
       </Button>}</>} />
 
@@ -115,16 +90,18 @@ export function DealsPage({ currentUser }: { currentUser: AppIdentity }) {
         action={<Button onClick={() => void query.refetch()}>Thử lại</Button>}
       />}
 
-      {query.isPending ? <LoadingState
+      {query.isPending || correcting ? <LoadingState
         label={view === 'schedule' ? 'Đang tải lịch thuê…' : 'Đang tải giao dịch…'}
         minHeight={320}
-      /> : !deals.length ? <EmptyState
+      /> : !query.data ? null : !deals.length ? <EmptyState
         icon={<ReceiptText size={36} />}
-        title={total ? 'Không có giao dịch phù hợp' : 'Chưa có giao dịch thuê'}
-        description={canCreate
+        title={search.trim() ? 'Không có giao dịch phù hợp' : view === 'schedule' ? 'Chưa có lịch thuê' : 'Chưa có giao dịch thuê'}
+        description={search.trim() ? 'Thử từ khóa khác hoặc xóa tìm kiếm.' : view === 'schedule' ? 'Lịch thuê xuất hiện khi giao dịch đã có thời gian thuê.' : canCreate
           ? 'Khi khách quyết định thuê, tạo giao dịch từ lịch xem hoặc tạo trực tiếp.'
           : 'Chưa có giao dịch nào trong phạm vi được phân cho bạn.'}
-        action={canCreate ? <Button variant="contained" onClick={() => setCreateOpen(true)}>Tạo giao dịch</Button> : undefined}
+        action={search.trim() ? <Button onClick={() => { setSearch(''); setPage(0); }}>Xóa tìm kiếm</Button>
+          : view === 'schedule' ? <Button onClick={() => { setView('list'); setPage(0); }}>Xem danh sách giao dịch</Button>
+          : canCreate ? <Button variant="contained" onClick={dialogs.openCreate}>Tạo giao dịch</Button> : undefined}
       /> : view === 'schedule' ? <>
         <RentalScheduleTimeline deals={deals} onSelect={openDeal} />
         {total > deals.length && <Typography variant="caption" color="warning.main" sx={{ px: 2, pb: 2 }}>
@@ -235,7 +212,7 @@ export function DealsPage({ currentUser }: { currentUser: AppIdentity }) {
         </Stack>
       </>}
 
-      {view === 'list' && query.data && <TablePagination
+      {view === 'list' && canShowPagination && <TablePagination
         component="div"
         count={total}
         page={page}
@@ -250,21 +227,22 @@ export function DealsPage({ currentUser }: { currentUser: AppIdentity }) {
     </CmsListCard>
 
     {createOpen && canCreate && <DealCreateDialog
+      key={searchParams.get('createFromBooking') || searchParams.get('createDirectFor') || 'new'}
       canCreateDirect={canCreateDirect}
       initialBookingId={searchParams.get('createFromBooking') || undefined}
       initialCustomerId={searchParams.get('createDirectFor') || undefined}
-      onClose={closeCreate}
+      onClose={dialogs.close}
       onCreated={(id) => {
-        closeCreate();
         openDeal(id);
         void query.refetch();
       }}
     />}
 
     {selectedId && <DealDetailsDialog
+      key={selectedId}
       dealId={selectedId}
       currentUser={currentUser}
-      onClose={closeDeal}
+      onClose={dialogs.close}
     />}
   </Stack>;
 }

@@ -14,7 +14,7 @@ const tableLabels: Record<string, string> = {
 
 export function databaseTableLabel(key: string) { return tableLabels[key] || key; }
 export function databaseNumber(value: number | undefined) {
-  return value === undefined ? '-' : new Intl.NumberFormat('vi-VN').format(value);
+  return value === undefined ? '—' : new Intl.NumberFormat('vi-VN').format(value);
 }
 export function databaseTime(value: string) {
   const date = new Date(value);

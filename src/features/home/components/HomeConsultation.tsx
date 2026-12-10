@@ -13,7 +13,9 @@ import { publicSite } from "../../../components/public/publicSite";
 import { PublicIntakeForm } from "../../intake/PublicIntakeForm";
 import { PublicConsultationDialog } from "../../intake/PublicConsultationDialog";
 import { trackLeadConversion } from "../../../lib/analytics";
-import { homeConnect as content } from "../homeContent";
+import { homeAppearanceCopy, homeConnect as content } from "../homeContent";
+import { deviceTextSx, type DeviceText } from "../homeAppearance";
+import { DeviceTextContent } from "./DeviceTextContent";
 import { homeDesign as design } from "../homeDesign";
 import { HomeSection, HomeSectionHeading } from "./HomeSectionHeading";
 
@@ -21,7 +23,7 @@ const icons = [Search, Building2, UsersRound];
 const consultationSessionKey = "homelax:home-consultation";
 
 /** Home position 7: audience links and quick-support form. */
-export function HomeConnect() {
+export function HomeConnect({ titleSettings, descriptionSettings }: { titleSettings?: DeviceText; descriptionSettings?: DeviceText } = {}) {
   const titleId = useId();
   const [popup, setPopup] = useState<"idle" | "open" | "closed">("idle");
   const consultationSeen = useRef(false);
@@ -252,22 +254,21 @@ export function HomeConnect() {
           <Box>
             <Typography
               component="p"
-              sx={{
+              sx={[{
                 fontSize: { xs: 28, md: 36 },
                 fontWeight: 700,
                 lineHeight: 1.25,
                 letterSpacing: "-.02em",
-              }}
+              }, deviceTextSx(titleSettings)]}
             >
-              Chọn quản gia
-              <br />
-              Trọn thảnh thơi.
+              <DeviceTextContent settings={titleSettings}>
+                <Box component="span" sx={{ whiteSpace: "pre-line" }}>{homeAppearanceCopy.supportTitle}</Box>
+              </DeviceTextContent>
             </Typography>
             <Typography
-              sx={{ mt: 1.5, color: "#DCE3EC", maxWidth: 320, lineHeight: 1.7 }}
+              sx={[{ mt: 1.5, color: "#DCE3EC", maxWidth: 320, lineHeight: 1.7 }, deviceTextSx(descriptionSettings)]}
             >
-              Thuê phòng, lấp phòng hoặc quản lý vận hành Homelax luôn sẵn sàng
-              đồng hành.
+              <DeviceTextContent settings={descriptionSettings}>{homeAppearanceCopy.supportDescription}</DeviceTextContent>
             </Typography>
             <Button
               component="a"

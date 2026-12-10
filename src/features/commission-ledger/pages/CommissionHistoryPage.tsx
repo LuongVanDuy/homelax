@@ -1,13 +1,14 @@
-import { isAffiliateRole } from '@tinyhouse/contracts';
+import { B2C_MANAGEMENT_ROLE_CODES, COMMISSION_PARTICIPANT_ROLE_CODES, isAffiliateRole } from '@tinyhouse/contracts';
 import { CmsFilterBar, CmsFilterField, CmsRowActions, CmsActionsCell, CmsPageHeader, CmsListCard, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
 import { CircleAlert, Eye, Users, Settings2, Calculator, Wallet, Check, BadgeCheck } from 'lucide-react';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Divider, LinearProgress, Paper, Stack, MenuItem, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import type { CommissionHistoryItem } from '@tinyhouse/contracts';
 import type { AppIdentity } from '../../auth/identityStore';
 import { useNavigate, useSearchParams } from 'react-router';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
+import { useCmsPageBounds } from '../../cms/useCmsPageBounds';
 import { useApproveCommissionAccountantMutation, useApproveCommissionAdminMutation, useCommissionHistoryQuery, useCommissionMonthlyStatementQuery, useMarkCommissionPaidMutation, useRequestCommissionWithdrawalMutation } from '../api';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { commissionHistoryPageSchema } from '@tinyhouse/contracts';
@@ -447,10 +448,12 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
   const isCtv = isAffiliateRole(roleCode);
   const isAdmin = roleCode === 'admin' || roleCode === 'superadmin' || roleCode === 'marketing_lead';
   const isAccountant = roleCode === 'commission_accountant';
-  const collaboratorFilter = isAdmin || isAccountant ? searchParams.get('collaborator') || '' : '';
+  const isB2c = B2C_MANAGEMENT_ROLE_CODES.some(code => code === roleCode);
+  const canFilterAccounts = COMMISSION_PARTICIPANT_ROLE_CODES.some(code => code === roleCode);
+  const collaboratorFilter = canFilterAccounts ? searchParams.get('collaborator') || '' : '';
 
   const linkedDealSearch = searchParams.get('search')?.trim().slice(0, 160) || '';
-  const [view, setView] = useState<HistoryView>(() => linkedDealSearch ? 'all' : 'actionRequired');
+  const [view, setView] = useState<HistoryView>(() => linkedDealSearch || isB2c ? 'all' : 'actionRequired');
   const [search, setSearch] = useState(() => linkedDealSearch);
   const [page, setPage] = useState(0);
   const [fromDate, setFromDate] = useState('');
@@ -464,11 +467,20 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
   const [calculationId, setCalculationId] = useState('');
   const [exceptionResolutionId, setExceptionResolutionId] = useState('');
   const [paidConfirmId, setPaidConfirmId] = useState('');
+  useEffect(() => {
+    if (!linkedDealSearch) return;
+    setView('all');
+    setSearch(linkedDealSearch);
+    setPage(0);
+    setFromDate('');
+    setToDate('');
+    setRecognition('');
+  }, [linkedDealSearch]);
   const debouncedSearch = useDebouncedValue(search, 350);
 
   const collaboratorsQuery = useQuery({
     queryKey: ['commission-participants', getIdentityScope(currentUser)],
-    enabled: isAdmin || isAccountant,
+    enabled: canFilterAccounts,
     queryFn: async () => await ApiClient.get('/v2/commission-ledger/participants', { bypassCache: true }) as {id: string; name: string}[],
   });
   const filteredCollaborator = (collaboratorsQuery.data || []).find((item) => item.id === collaboratorFilter);
@@ -507,13 +519,15 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
     collaboratorId: collaboratorFilter,
     page: statementPage + 1,
     pageSize: statementPageSize,
-  }, view === 'monthly');
+  }, view === 'monthly' && Boolean(statementMonth));
 
   const items = historyQuery.data?.items || [];
   const total = historyQuery.data?.pagination.total || 0;
   const monthlyItems = monthlyQuery.data?.items || [];
   const monthlyTotal = monthlyQuery.data?.pagination.total || 0;
   const monthlySummary = monthlyQuery.data?.summary;
+  const historyBounds = useCmsPageBounds(page, pageSize, historyQuery, setPage);
+  const monthlyBounds = useCmsPageBounds(statementPage, statementPageSize, monthlyQuery, setStatementPage);
 
   const requestWithdrawalMutation = useRequestCommissionWithdrawalMutation();
   const approveAdminMutation = useApproveCommissionAdminMutation();
@@ -583,7 +597,11 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
           ? 'Theo dõi các khoản hoa hồng của bạn, yêu cầu rút tiền và trạng thái thanh toán.'
           : isAccountant
             ? 'Đối soát và duyệt các khoản hoa hồng trước khi vào đợt thanh toán ngày 1/15.'
-            : 'Theo dõi hoa hồng, xử lý dữ liệu, duyệt và xác nhận thanh toán theo đợt 1/15.'}
+            : roleCode === 'b2c_lead'
+              ? 'Theo dõi các khoản hoa hồng của toàn bộ CTV.'
+              : isB2c
+                ? 'Theo dõi các khoản hoa hồng của CTV được phân công cho bạn.'
+                : 'Theo dõi hoa hồng, xử lý dữ liệu, duyệt và xác nhận thanh toán theo đợt 1/15.'}
       actions={isAdmin && <Button variant="outlined" startIcon={<Settings2 size={18} />} onClick={() => navigate('/cms/commission-config')}>Quản lý cơ cấu hoa hồng</Button>} />
 
     {collaboratorFilter && isAdmin && <Alert
@@ -613,15 +631,27 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
           onChange={(event) => {
             setSearch(event.target.value);
             setPage(0);
+            if (linkedDealSearch) {
+              const next = new URLSearchParams(searchParams);
+              next.delete('search');
+              setSearchParams(next, { replace: true });
+            }
           }}
         />}
-        {(isAdmin || isAccountant) && <CmsFilterField select label="Tài khoản" value={collaboratorFilter}
-          onChange={e => { setSearchParams(e.target.value ? { collaborator: e.target.value } : {}); setPage(0); setStatementPage(0); }}>
+        {canFilterAccounts && <CmsFilterField select label="Tài khoản" value={collaboratorFilter}
+          onChange={e => {
+            const next = new URLSearchParams(searchParams);
+            if (e.target.value) next.set('collaborator', e.target.value);
+            else next.delete('collaborator');
+            setSearchParams(next, { replace: true });
+            setPage(0);
+            setStatementPage(0);
+          }}>
           <MenuItem value="">Tất cả tài khoản</MenuItem>
           {collaboratorFilter && !filteredCollaborator && <MenuItem value={collaboratorFilter}>{collaboratorFilter}</MenuItem>}
           {(collaboratorsQuery.data ?? []).map(person => <MenuItem key={person.id} value={person.id}>{person.name}</MenuItem>)}
         </CmsFilterField>}
-        {view !== 'monthly' && (isAccountant || isAdmin) && <>
+        {view !== 'monthly' && canFilterAccounts && <>
           <CmsFilterField type="date" label="Từ ngày" value={fromDate} onChange={e => { setFromDate(e.target.value); setPage(0); }} />
           <CmsFilterField type="date" label="Đến ngày" value={toDate} error={!dateRangeValid} onChange={e => { setToDate(e.target.value); setPage(0); }} />
           <CmsFilterField select label="Trạng thái ghi nhận" value={recognition} onChange={e => {
@@ -660,7 +690,7 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
         {!dateRangeValid ? <Alert severity="warning">Ngày kết thúc phải từ ngày bắt đầu trở đi.</Alert> : historyQuery.isError ? <Box sx={{ p: 2 }}>
           <ErrorState title="Không tải được lịch sử hoa hồng" description="Vui lòng thử lại."
             action={<Button onClick={() => void historyQuery.refetch()}>Thử lại</Button>} />
-        </Box> : historyQuery.isPending ? <LoadingState label="Đang tải dữ liệu hoa hồng…" minHeight={300} />
+        </Box> : historyQuery.isPending || historyBounds.correcting ? <LoadingState label="Đang tải dữ liệu hoa hồng…" minHeight={300} />
           : !items.length ? <EmptyState
             title={view === 'actionRequired' ? 'Không có khoản hoa hồng nào cần xử lý' : view === 'unpaid' ? 'Không có khoản hoa hồng nào đang chờ thanh toán' : view === 'paid' ? 'Chưa có khoản hoa hồng đã thanh toán' : 'Chưa có dữ liệu hoa hồng'}
             description={search ? 'Thử thay đổi từ khóa tìm kiếm.' : undefined}
@@ -691,7 +721,7 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
             />
           </>}
 
-        {!historyQuery.isPending && !historyQuery.isError && historyQuery.data && <TablePagination
+        {dateRangeValid && !historyQuery.isError && historyBounds.canShowPagination && <TablePagination
           component="div" count={total} page={page} onPageChange={(_, nextPage) => setPage(nextPage)}
           rowsPerPage={pageSize} onRowsPerPageChange={(event) => { setPageSize(Number(event.target.value)); setPage(0); }}
           rowsPerPageOptions={[10, 25, 50]} labelRowsPerPage="Số dòng:"
@@ -706,7 +736,7 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
         </Box>
         <Divider />
 
-        {!monthlyQuery.isPending && !monthlyQuery.isError && monthlySummary && <Box sx={{
+        {statementMonth && !monthlyQuery.isPending && !monthlyQuery.isError && monthlySummary && <Box sx={{
           display: 'grid', gap: 1.5, p: { xs: 2, sm: 2.5 },
           gridTemplateColumns: { xs: '1fr 1fr', lg: 'repeat(4, minmax(0, 1fr))' },
         }}>
@@ -724,12 +754,12 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
             <Typography variant="h6" sx={{ mt: 0.5, fontWeight: 800 }}>{value}</Typography>
           </Paper>)}
         </Box>}
-        {!monthlyQuery.isPending && !monthlyQuery.isError && monthlySummary && <Divider />}
+        {statementMonth && !monthlyQuery.isPending && !monthlyQuery.isError && monthlySummary && <Divider />}
 
-        {monthlyQuery.isError ? <Box sx={{ p: 2 }}>
+        {!statementMonth ? <Alert severity="info">Chọn tháng để xem bảng kê hoa hồng.</Alert> : monthlyQuery.isError ? <Box sx={{ p: 2 }}>
           <ErrorState title="Không tải được bảng kê hoa hồng" description="Vui lòng thử lại."
             action={<Button onClick={() => void monthlyQuery.refetch()}>Thử lại</Button>} />
-        </Box> : monthlyQuery.isPending ? <LoadingState label="Đang tải bảng kê tháng…" minHeight={300} />
+        </Box> : monthlyQuery.isPending || monthlyBounds.correcting ? <LoadingState label="Đang tải bảng kê tháng…" minHeight={300} />
           : !monthlyItems.length ? <EmptyState title="Chưa có khoản hoa hồng trong tháng này"
             description="Chọn tháng khác để đối chiếu dữ liệu hoa hồng." /> : <>
             <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
@@ -758,7 +788,7 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
             />
           </>}
 
-        {!monthlyQuery.isPending && !monthlyQuery.isError && monthlyQuery.data && <TablePagination
+        {statementMonth && !monthlyQuery.isError && monthlyBounds.canShowPagination && <TablePagination
           component="div" count={monthlyTotal} page={statementPage}
           onPageChange={(_, nextPage) => setStatementPage(nextPage)}
           rowsPerPage={statementPageSize}

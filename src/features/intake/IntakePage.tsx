@@ -3,18 +3,18 @@ import { CmsFilterField, CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCa
 import { useState } from 'react';
 import { Alert, Box, Button, InputAdornment, LinearProgress, MenuItem, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Eye, Inbox, Search } from 'lucide-react';
-import { useSearchParams } from 'react-router';
 import type { IntakeListQuery } from '@tinyhouse/contracts';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { EmptyState } from '../../components/ui/feedback/EmptyState';
 import { LoadingState } from '../../components/ui/feedback/LoadingState';
+import { useCmsPageBounds } from '../cms/useCmsPageBounds';
+import { useCmsRecordDialog } from '../cms/useCmsRecordDialog';
 import { useIntakeList } from './intake.api';
 import { intakeColors, intakeDate, intakeKinds, intakeStatuses } from './intakePresentation';
 import { IntakeDetailDialog } from './IntakeDetailDialog';
 
 export function IntakePage() {
-  const [params,setParams] = useSearchParams();
-  const selected = params.get('request');
+  const { selectedId, openDetails, close } = useCmsRecordDialog('request', []);
   const [search,setSearch] = useState('');
   const [kind,setKind] = useState('');
   const [status,setStatus] = useState('');
@@ -24,8 +24,9 @@ export function IntakePage() {
   const debounced = useDebouncedValue(search,350);
   const query = useIntakeList({ search: debounced, kind: kind as IntakeListQuery['kind'] || undefined,
     status: status as IntakeListQuery['status'] || undefined, order, sort: 'createdAt', page: page+1, pageSize });
-  const select = (id?: string) => { const next = new URLSearchParams(params); if (id) next.set('request',id); else next.delete('request'); setParams(next,{replace:true}); };
   const count = query.data?.pagination.total || 0;
+  const { correcting, canShowPagination } = useCmsPageBounds(page, pageSize, query, setPage);
+  const hasFilters = Boolean(search.trim() || kind || status);
   return <Stack spacing={3}>
     <CmsPageHeader title={<> Yêu cầu tư vấn / hợp tác </>} description={<> Tiếp nhận, liên hệ và theo dõi kết quả xử lý. </>} />
     {query.isError && <Alert severity="error" action={<Button onClick={()=>void query.refetch()} color="inherit">Thử lại</Button>}>Không tải được danh sách yêu cầu.</Alert>}
@@ -44,7 +45,10 @@ export function IntakePage() {
           <MenuItem value="desc">Mới nhất</MenuItem><MenuItem value="asc">Cũ nhất</MenuItem>
         </CmsFilterField>
       </CmsFilterBar>
-      {!query.data && !query.isError ? <LoadingState /> : <>
+      {query.isPending || correcting ? <LoadingState /> : !query.data ? null : !query.data.items.length ?
+        <EmptyState icon={<Inbox size={32}/>} title={hasFilters ? 'Không có yêu cầu phù hợp' : 'Chưa có yêu cầu'}
+          description={hasFilters ? 'Thử đổi từ khóa, loại yêu cầu hoặc trạng thái.' : 'Các yêu cầu được gửi sẽ xuất hiện tại đây.'}
+          action={hasFilters ? <Button onClick={() => { setSearch(''); setKind(''); setStatus(''); setPage(0); }}>Xóa bộ lọc</Button> : undefined} /> :
         <TableContainer><Table sx={{ minWidth: 820 }} aria-label="Yêu cầu tư vấn và hợp tác">
           <TableHead><TableRow>{['Người gửi','Loại yêu cầu','Nhu cầu','Tiếp nhận lúc','Trạng thái'].map(label=><TableCell key={label}>{label}</TableCell>)}<CmsActionsCell>Thao tác</CmsActionsCell></TableRow></TableHead>
           <TableBody>{query.data?.items.map(item=><TableRow key={item.id} hover>
@@ -53,14 +57,12 @@ export function IntakePage() {
             <TableCell sx={{ maxWidth:260 }}><Typography variant="body2" sx={{ display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical',overflow:'hidden',overflowWrap:'anywhere' }}>{item.need || '-'}</Typography></TableCell>
             <TableCell sx={{ whiteSpace:'nowrap' }}>{intakeDate(item.createdAt)}</TableCell>
             <TableCell><Chip size="small" color={intakeColors[item.status]} label={intakeStatuses[item.status]} sx={{color:'common.white'}} /></TableCell>
-            <CmsActionsCell><CmsRowActions actions={[{id:'action-0',label:`Xem yêu cầu của ${item.name}`,icon:<Eye size={18}/>,onClick:()=>select(item.id)}]} /></CmsActionsCell>
+            <CmsActionsCell><CmsRowActions actions={[{id:'view',label:`Xem yêu cầu của ${item.name}`,icon:<Eye size={18}/>,onClick:()=>openDetails(item.id)}]} /></CmsActionsCell>
           </TableRow>)}</TableBody>
-        </Table></TableContainer>
-        {!query.isError && !query.data?.items.length && <EmptyState icon={<Inbox size={32}/>} title="Chưa có yêu cầu phù hợp" description="Các yêu cầu được gửi sẽ xuất hiện tại đây." />}
-        <TablePagination component="div" count={count} page={page} rowsPerPage={pageSize} rowsPerPageOptions={[10,20,50]} onPageChange={(_,next)=>setPage(next)}
-          onRowsPerPageChange={e=>{setPageSize(Number(e.target.value));setPage(0);}} labelRowsPerPage="Số dòng" labelDisplayedRows={({from,to,count:total})=>`${from}–${to} / ${total}`} />
-      </>}
+        </Table></TableContainer>}
+      {canShowPagination && <TablePagination component="div" count={count} page={page} rowsPerPage={pageSize} rowsPerPageOptions={[10,20,50]} onPageChange={(_,next)=>setPage(next)}
+        onRowsPerPageChange={e=>{setPageSize(Number(e.target.value));setPage(0);}} labelRowsPerPage="Số dòng" labelDisplayedRows={({from,to,count:total})=>`${from}–${to} / ${total}`} />}
     </CmsListCard>
-    {selected && <IntakeDetailDialog key={selected} id={selected} onClose={()=>select()} />}
+    {selectedId && <IntakeDetailDialog key={selectedId} id={selectedId} onClose={close} />}
   </Stack>;
 }

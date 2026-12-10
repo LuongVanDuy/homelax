@@ -13,6 +13,9 @@ import {
 import { PublicLink } from "../../app/router/PublicLink";
 import { PublicContainer } from "./PublicLayout";
 import { homeDesign as design } from "../../features/home/homeDesign";
+import { deviceTextSx, type DeviceText } from "../../features/home/homeAppearance";
+import { DeviceTextContent } from "../../features/home/components/DeviceTextContent";
+import { homeAppearanceCopy } from "../../features/home/homeContent";
 
 const actions = [
   { to: "/tim-phong", label: "Bạn đang tìm phòng?", icon: Search },
@@ -30,9 +33,11 @@ const values = [
 export function HomeHero({
   children,
   imageSrc,
+  titleSettings,
 }: {
   children?: ReactNode;
   imageSrc?: string;
+  titleSettings?: DeviceText;
 }) {
   const titleId = useId();
   return (
@@ -98,7 +103,7 @@ export function HomeHero({
                 component="h1"
                 className="home-hero-title"
                 id={titleId}
-                sx={{
+                sx={[{
                   fontWeight: 800,
                   lineHeight: 1.25,
                   textTransform: "uppercase",
@@ -108,14 +113,12 @@ export function HomeHero({
                     xl: "2.25rem",
                   },
                   letterSpacing: "-.02em",
-                }}
+                }, deviceTextSx(titleSettings)]}
               >
-                <Box component="span" sx={{ display: "block" }}>
-                  QUẢN GIA VẬN HÀNH PHÒNG TRỌ/CCMN
-                </Box>{" "}
-                <Box component="span" sx={{ display: "block" }}>
-                  TIÊN PHONG TẠI VIỆT NAM
-                </Box>
+                <DeviceTextContent settings={titleSettings}>
+                  {homeAppearanceCopy.heroTitle.split('\n').map(line => <Box key={line} component="span"
+                    sx={{ display: 'block', overflowWrap: 'anywhere' }}>{line}</Box>)}
+                </DeviceTextContent>
               </Typography>
               <Typography sx={{ mt: 1.5, fontSize: { xs: '1.0625rem', sm: '1.25rem' }, fontWeight: 600, color: design.accent }}>
                 Chọn quản gia - Trọn thảnh thơi

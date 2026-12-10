@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { CustomerSummary } from '@tinyhouse/contracts';
-import { Autocomplete, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Alert, Autocomplete, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { updateAutocompleteSearch, useStableAutocompleteOptions } from '../../../hooks/useStableAutocompleteOptions';
 import { toast } from '../../../lib/toast';
@@ -94,6 +94,7 @@ export function DealCreateDialog({
   );
   const customers = customerAutocomplete.options;
   const selectedCustomer = customers.find((item) => item.id === customerId) || null;
+  const customerLookupForbidden = (customersQuery.error as { status?: number } | null)?.status === 403;
 
   const units = useMemo<UnitOption[]>(() => (roomsQuery.data || []).flatMap((room) =>
     (room.roomUnits || [])
@@ -213,6 +214,9 @@ export function DealCreateDialog({
         </Box>
 
         {mode === 'booking' ? <>
+          {bookingsQuery.isError && <Alert severity="warning" action={<Button color="inherit" onClick={() => void bookingsQuery.refetch()}>Thử lại</Button>}>
+            Chưa tải được lịch xem. Tải lại trước khi chọn lịch.
+          </Alert>}
           <Autocomplete
             options={bookings}
             value={selectedBooking}
@@ -226,7 +230,7 @@ export function DealCreateDialog({
               `${item.id} · ${item.customerName} · ${item.buildingCode || item.buildingName}`
             }
             isOptionEqualToValue={(option, value) => option.id === value.id}
-            noOptionsText={bookingsQuery.isFetching ? 'Đang tải…' : 'Không có lịch đã xem phù hợp'}
+            noOptionsText={bookingsQuery.isFetching ? 'Đang tải…' : bookingsQuery.isError ? 'Chưa tải được lịch xem' : 'Không có lịch đã xem phù hợp'}
             renderInput={(params) => <TextField
               {...params}
               label="Lịch xem nguồn"
@@ -254,10 +258,17 @@ export function DealCreateDialog({
             </Typography>
           </Box>}
         </> : <>
+          {customersQuery.isError && <Alert severity="warning" action={customerLookupForbidden ? undefined :
+            <Button color="inherit" onClick={() => void customersQuery.refetch()}>Thử lại</Button>}>
+            {customerLookupForbidden
+              ? 'Tạo trực tiếp cần truy cập hồ sơ khách hàng. Nếu khách đã có lịch xem, chọn Từ lịch xem. Với khách chưa có lịch, nhờ quản trị viên tạo giao dịch.'
+              : 'Chưa tải được khách hàng. Tải lại trước khi chọn khách.'}
+          </Alert>}
           <Autocomplete
             options={customers}
             value={selectedCustomer}
             loading={customersQuery.isFetching}
+            disabled={customerLookupForbidden}
             onChange={(_, item) => {
               customerAutocomplete.rememberOption(item);
               setCustomerId(item?.id || '');
@@ -265,7 +276,7 @@ export function DealCreateDialog({
             onInputChange={(_, value, reason) => updateAutocompleteSearch(setCustomerSearch, value, reason)}
             getOptionLabel={(item) => `${item.name} · ${item.phone || item.email || item.id}`}
             isOptionEqualToValue={(option, value) => option.id === value.id}
-            noOptionsText={customersQuery.isFetching ? 'Đang tải…' : 'Không có khách hàng phù hợp'}
+            noOptionsText={customersQuery.isFetching ? 'Đang tải…' : customersQuery.isError ? 'Chưa tải được khách hàng' : 'Không có khách hàng phù hợp'}
             renderInput={(params) => <TextField
               {...params}
               label="Khách hàng"
@@ -340,7 +351,7 @@ export function DealCreateDialog({
       <Button
         variant="contained"
         onClick={() => void submit()}
-        disabled={busy || !effectiveRoomUnitId || (mode === 'booking' ? !bookingId : !customerId)}
+        disabled={busy || !effectiveRoomUnitId || (mode === 'booking' ? !selectedBooking : !selectedCustomer)}
       >
         {busy ? 'Đang tạo…' : 'Tạo giao dịch'}
       </Button>
