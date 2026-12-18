@@ -23,6 +23,8 @@ type TableConfig = {
 };
 
 const TABLES = {
+  shop_categories: { columns: ['id','name','slug','sort_order','created_at'] },
+  shop_products: { columns: ['id','category_id','name','slug','brand','price_vnd','compare_at_price_vnd','stock_status','images','short_description','promo_text','description','sort_order','status','revision','published_at','created_at','updated_at'], jsonColumns: ['images'] },
   blog_categories: { columns: ['id','name','slug'] },
   blog_posts: { columns: ['id','category_id','title','slug','excerpt','cover_image','content','status','revision','published_at','created_at','updated_at'] },
   intake_history: { columns: ['id', 'request_id', 'actor_id', 'actor_name', 'from_status', 'to_status', 'note', 'revision', 'created_at'] },
@@ -465,6 +467,8 @@ const TABLE_ORDER: TableName[] = [
   'website_settings',
   'blog_categories',
   'blog_posts',
+  'shop_categories',
+  'shop_products',
   'roles',
   'users',
   'collaborator_types',
@@ -512,6 +516,7 @@ function snapshotTables(snapshot: DatabaseSnapshot) {
     && (snapshot.schemaVersion >= 35 || table !== 'intake_requests')
     && (snapshot.schemaVersion >= 36 || table !== 'intake_history')
     && (snapshot.schemaVersion >= 41 || table !== 'website_settings')
+    && (snapshot.schemaVersion >= 43 || !['shop_categories','shop_products'].includes(table))
     && (snapshot.schemaVersion >= 37 || !['blog_categories','blog_posts'].includes(table)));
   const afterA03 = snapshot.schemaVersion < 25
     ? availableTables.filter((table) => !A03_TABLES.includes(table))
@@ -758,7 +763,7 @@ export class DatabaseAdminService {
       latencyMs:
         health.latencyMs,
       counts,
-      snapshotVersion: '3.41.0',
+      snapshotVersion: '3.42.0',
       timestamp:
         new Date().toISOString(),
     };
@@ -796,8 +801,8 @@ export class DatabaseAdminService {
     }
 
     return {
-      version: '3.41.0',
-      schemaVersion: 42,
+      version: '3.42.0',
+      schemaVersion: 43,
       databaseEngine:
         'PostgreSQL',
       exportedAt:
@@ -872,6 +877,7 @@ export class DatabaseAdminService {
     const preservedA03Config = A03_TABLES.filter((table) => !tables.includes(table));
     const preservedTables = [
       ...(snapshot.schemaVersion < 41 ? ['website_settings'] : []),
+      ...(snapshot.schemaVersion < 43 ? ['shop_categories', 'shop_products'] : []),
       ...(snapshot.schemaVersion < 37 ? ['blog_categories', 'blog_posts'] : []),
       ...(snapshot.schemaVersion < 35 ? ['intake_requests', 'intake_history'] : []),
       ...preservedProfiles,

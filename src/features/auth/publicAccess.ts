@@ -13,8 +13,8 @@ export function getPublicReturnTo(value: string | null | undefined): string | nu
     if (url.origin !== 'https://tinyhouses.invalid') return null;
     if (/%(?:2f|5c|2e|25|0[0-9a-f]|1[0-9a-f])/i.test(url.pathname)) return null;
     const path = decodeURIComponent(url.pathname).replace(/\/+$/, '') || '/';
-    const publicPage = ['/', '/tim-phong', '/chu-nha', '/cong-tac-vien', '/ve-chung-toi', '/tin-tuc', '/lien-he', '/tai-khoan', '/tai-khoan/yeu-thich', '/tai-khoan/lich-xem-phong', '/tai-khoan/phong-da-thue', ...Object.keys(policyPages), ...regionalSearchLinks.map(link => link.path), '/thue-gan-truong-dai-hoc', '/gioi-thieu', '/phan-anh'].includes(path)
-      || /^\/(?:phong|toa-nha|tin-tuc)\/[^/\\\s]+$/.test(path);
+    const publicPage = ['/', '/tim-phong', '/chu-nha', '/cong-tac-vien', '/ve-chung-toi', '/tin-tuc', '/gian-hang', '/lien-he', '/tai-khoan', '/tai-khoan/yeu-thich', '/tai-khoan/lich-xem-phong', '/tai-khoan/phong-da-thue', ...Object.keys(policyPages), ...regionalSearchLinks.map(link => link.path), '/thue-gan-truong-dai-hoc', '/gioi-thieu', '/phan-anh'].includes(path)
+      || /^\/(?:phong|toa-nha|tin-tuc|gian-hang)\/[^/\\\s]+$/.test(path);
     return publicPage ? `${url.pathname}${url.search}${url.hash}` : null;
   } catch {
     return null;

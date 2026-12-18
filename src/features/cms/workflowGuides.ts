@@ -43,6 +43,7 @@ export const workflowGuides: Partial<Record<GuideSection, WorkflowGuide>> = {
   commissionConfig: { steps: ['Kiểm tra tỷ lệ của các vị trí đang hoạt động và vị trí nhận phần CTV.', 'Kiểm tra tổng phân bổ bằng 100% trước khi dùng cho cách tính theo cơ cấu.'], related: ['commissionHistory'] },
   myCustomers: { steps: ['Dùng liên kết giới thiệu để khách đặt lịch.', 'Mở Khách của tôi để theo dõi tiến độ và mở Lịch sử hoa hồng khi khoản đã được ghi nhận.'], related: ['commissionHistory', 'salesImage'] },
   salesImage: { steps: ['Chọn ảnh một phòng hoặc ảnh danh sách phòng.', 'Tìm mã tòa, chọn phòng, kiểm tra số liên hệ và ảnh xem trước rồi tải ảnh.'], related: ['roomQuotes', 'myCustomers'] },
+  shop: { steps: ['Tạo danh mục, sau đó thêm sản phẩm với ảnh, giá và mô tả.', 'Chọn trạng thái Đang hiển thị để sản phẩm xuất hiện ở trang Gian hàng.', 'Ở tab Cài đặt gian hàng, chọn kiểu mở sản phẩm, số Zalo và nội dung hai tab dùng chung.'] },
   blog: { steps: ['Tạo bài viết, điền tiêu đề, nội dung, ảnh và chuyên mục.', 'Lưu nháp để hoàn thiện. Chọn trạng thái xuất bản khi bài đã sẵn sàng.'] },
   homeBanner: { steps: ['Chọn Đổi ảnh banner và tải ảnh lên.', 'Mở Trang chủ để đối chiếu cách cắt ảnh trên máy tính và điện thoại.'], related: ['websiteAppearance'] },
   websiteAppearance: { steps: ['Vào Video review để dán link, chỉnh ảnh bìa, sắp xếp và lưu video.', 'Vào CSS theo thiết bị, chọn vùng chữ và PC, Tablet hoặc Mobile. Xem trước rồi bấm Lưu CSS.'], related: ['homeBanner'] },

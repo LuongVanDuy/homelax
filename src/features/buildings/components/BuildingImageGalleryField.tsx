@@ -11,9 +11,13 @@ type Props = {
   images: string[];
   disabled?: boolean;
   onChange: (images: string[]) => void;
+  /** Reused by Gian hàng; defaults keep the building editor unchanged. */
+  label?: string;
+  emptyHint?: string;
+  maxImages?: number;
 };
 
-export function BuildingImageGalleryField({ images, disabled, onChange }: Props) {
+export function BuildingImageGalleryField({ images, disabled, onChange, label = 'Album ảnh tòa nhà', emptyHint = 'Tải ảnh thực tế của tòa nhà.', maxImages = MAX_IMAGES }: Props) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
 
@@ -28,8 +32,8 @@ export function BuildingImageGalleryField({ images, disabled, onChange }: Props)
   const upload = async (files: FileList | null) => {
     const selected = Array.from(files || []).filter((file) => file.type.startsWith('image/'));
     if (!selected.length) return;
-    if (images.length + selected.length > MAX_IMAGES) {
-      setError(`Tối đa ${MAX_IMAGES} ảnh cho một tòa nhà.`);
+    if (images.length + selected.length > maxImages) {
+      setError(`Tối đa ${maxImages} ảnh.`);
       return;
     }
     setUploading(true);
@@ -53,8 +57,8 @@ export function BuildingImageGalleryField({ images, disabled, onChange }: Props)
   return <Stack spacing={1}>
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
       <Box>
-        <Typography variant="body2" sx={{ fontWeight: 700 }}>Album ảnh tòa nhà</Typography>
-        <Typography variant="caption" color="text.secondary">Tối đa {MAX_IMAGES} ảnh · ảnh đầu tiên là ảnh bìa.</Typography>
+        <Typography variant="body2" sx={{ fontWeight: 700 }}>{label}</Typography>
+        <Typography variant="caption" color="text.secondary">Tối đa {maxImages} ảnh · ảnh đầu tiên là ảnh bìa.</Typography>
       </Box>
       <Button component="label" variant="outlined" startIcon={uploading ? <CircularProgress size={16} /> : <ImagePlus size={18} />} disabled={disabled || uploading}>
         {uploading ? 'Đang tải…' : 'Thêm ảnh'}
@@ -65,7 +69,7 @@ export function BuildingImageGalleryField({ images, disabled, onChange }: Props)
     {!images.length ? <Paper variant="outlined" sx={{ p: 2.5, textAlign: 'center', borderStyle: 'dashed' }}>
       <ImagePlus size={30} />
       <Typography variant="body2" sx={{ mt: 1, fontWeight: 700 }}>Chưa có ảnh</Typography>
-      <Typography variant="caption" color="text.secondary">Tải ảnh thực tế của tòa nhà.</Typography>
+      <Typography variant="caption" color="text.secondary">{emptyHint}</Typography>
     </Paper> : <Box sx={{ display: 'grid', gap: 1, gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))' }}>
       {images.map((url, index) => <Paper key={url + index} variant="outlined" sx={{ overflow: 'hidden', position: 'relative' }}>
         <Box component="img" src={url} alt="" sx={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', display: 'block', maxHeight: 120 }} />

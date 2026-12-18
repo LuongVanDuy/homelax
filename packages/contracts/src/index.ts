@@ -35,3 +35,4 @@ export * from './inventory-slug.js';
 export * from './lark-operations.js';
 export * from './website-tracking.js';
 export * from './website-appearance.js';
+export * from './shop.js';

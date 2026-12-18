@@ -29,6 +29,7 @@ export const footerLinkGroups = [
     id: 'company', title: 'Homelax', links: [
       { label: 'Chủ nhà hợp tác', to: '/chu-nha' },
       { label: 'CTV hợp tác', to: '/cong-tac-vien' },
+      { label: 'Gian hàng', to: '/gian-hang' },
       { label: 'Tin tức', to: '/tin-tuc' },
       { label: 'Liên hệ', to: routePaths.contact },
     ],

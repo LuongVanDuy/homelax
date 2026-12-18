@@ -36,7 +36,7 @@ export type CmsEditorRoute =
 
 export function matchCmsEditorRoute(
   pathname: string,
-  basePath: '/cms/buildings' | '/cms/rooms' | '/cms/blog',
+  basePath: '/cms/buildings' | '/cms/rooms' | '/cms/blog' | '/cms/shop',
 ): CmsEditorRoute {
   const path = normalizeCmsPath(pathname);
   if (path === basePath) return { mode: 'list' };

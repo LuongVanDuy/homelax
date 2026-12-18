@@ -2438,4 +2438,31 @@ export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
         ADD COLUMN IF NOT EXISTS rent_default_rate NUMERIC(7,4) CHECK (rent_default_rate BETWEEN 0 AND 100);
     `,
   },
+  {
+    // Gian hàng (2026-12-18): product showcase; orders continue on Zalo, no cart/checkout tables.
+    id: '20261218_056_shop',
+    sql: `
+      CREATE TABLE shop_categories (
+        id TEXT PRIMARY KEY, name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE,
+        sort_order INTEGER NOT NULL DEFAULT 0 CHECK (sort_order >= 0),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$')
+      );
+      CREATE TABLE shop_products (
+        id TEXT PRIMARY KEY, category_id TEXT NOT NULL REFERENCES shop_categories(id),
+        name TEXT NOT NULL, slug TEXT NOT NULL UNIQUE, brand TEXT NOT NULL DEFAULT '',
+        price_vnd INTEGER CHECK (price_vnd >= 0),
+        compare_at_price_vnd INTEGER CHECK (compare_at_price_vnd >= 0),
+        stock_status TEXT NOT NULL DEFAULT 'in_stock' CHECK (stock_status IN ('in_stock','out_of_stock')),
+        images JSONB NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(images) = 'array'),
+        short_description TEXT NOT NULL DEFAULT '', promo_text TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '',
+        sort_order INTEGER NOT NULL DEFAULT 0 CHECK (sort_order >= 0),
+        status TEXT NOT NULL CHECK (status IN ('draft','published')),
+        revision INTEGER NOT NULL DEFAULT 0 CHECK (revision >= 0),
+        published_at TIMESTAMPTZ, created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+        CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'), CHECK (status <> 'published' OR published_at IS NOT NULL)
+      );
+      CREATE INDEX shop_products_category ON shop_products(category_id, status, sort_order, id);
+    `,
+  },
 ];

@@ -13,6 +13,8 @@ export type LegacyTab =
   | 'contact'
   | 'blog'
   | 'blog-detail'
+  | 'shop'
+  | 'shop-detail'
   | 'login'
   | 'cms';
 
@@ -27,6 +29,8 @@ export const routePaths = {
   contact: '/lien-he',
   blog: '/tin-tuc',
   blogDetail: '/tin-tuc/:blogId',
+  shop: '/gian-hang',
+  shopProduct: '/gian-hang/:productSlug',
   login: '/admin/login',
   publicLogin: '/dang-nhap',
   register: '/dang-ky',
@@ -57,12 +61,14 @@ export function pathnameToTab(pathname: string): LegacyTab {
   if (/^\/toa-nha\/[^/]+$/.test(path)) return 'building-detail';
   if (/^\/phong\/[^/]+$/.test(path)) return 'room-detail';
   if (/^\/tin-tuc\/[^/]+$/.test(path)) return 'blog-detail';
+  if (/^\/gian-hang\/[^/]+$/.test(path)) return 'shop-detail';
   if (path === '/tim-phong') return 'search';
   if (path === '/chu-nha') return 'landlord';
   if (path === '/cong-tac-vien' || path === '/ctv') return 'partner';
   if (path === '/ve-chung-toi') return 'about';
   if (path === '/lien-he') return 'contact';
   if (path === '/tin-tuc') return 'blog';
+  if (path === '/gian-hang') return 'shop';
   if (path === '/dang-nhap' || path === '/admin/login' || path === '/auth/login') return 'login';
   if (path === '/cms' || path.startsWith('/cms/') || path === '/admin' || path.startsWith('/admin/')) return 'cms';
   return path === '/' ? 'home' : 'not-found';
@@ -96,6 +102,8 @@ export function getDocumentTitle(pathname: string) {
     contact: 'Liên hệ - Homelax',
     blog: 'Tin tức & Cẩm nang - Homelax',
     'blog-detail': 'Tin tức & Cẩm nang - Homelax',
+    shop: 'Gian hàng - Homelax',
+    'shop-detail': 'Gian hàng - Homelax',
     cms: 'Hệ thống Quản trị - Homelax',
   };
   return titles[tab];

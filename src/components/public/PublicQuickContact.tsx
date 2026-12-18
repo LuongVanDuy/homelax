@@ -12,7 +12,9 @@ const ease = 'cubic-bezier(.2,.7,.2,1)';
  * Labels slide out on hover/focus (pointer devices); touch shows the icons only.
  */
 export function PublicQuickContact() {
-  const roomDetail = useLocation().pathname.startsWith('/phong/');
+  const { pathname } = useLocation();
+  // Detail pages with a fixed mobile action bar: lift the dock above it.
+  const roomDetail = pathname.startsWith('/phong/') || /^\/gian-hang\/[^/]+/.test(pathname);
   return <Box component="nav" aria-label="Liên hệ nhanh" sx={{
     position: 'fixed', right: { xs: 14, md: 24 }, bottom: { xs: `calc(${roomDetail ? 100 : 20}px + env(safe-area-inset-bottom, 0px))`, lg: 'calc(24px + env(safe-area-inset-bottom, 0px))' },
     zIndex: 1000, display: 'flex', flexDirection: 'column', gap: 1, p: .75, borderRadius: 999,

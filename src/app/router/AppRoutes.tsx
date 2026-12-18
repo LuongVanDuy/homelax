@@ -16,6 +16,8 @@ import { legacyPublicTarget, policyPages, regionalSearchLinks } from './publicDe
 import { PublicPolicyPage } from '../../features/content/PublicPolicyPage';
 import { PublicRouteState } from './PublicRouteState';
 import { PublicBlogDetailPage } from '../../features/blog/PublicBlogDetailPage';
+import { PublicShopPage } from '../../features/shop/PublicShopPage';
+import { PublicShopProductPage } from '../../features/shop/PublicShopProductPage';
 import { AuthService } from '../../features/auth';
 import type { AppIdentity } from '../../features/auth/identityStore';
 import { toast } from '../../lib/toast';
@@ -45,7 +47,7 @@ import {
   routePaths,
 } from './routePaths';
 
-const CMSLayout = lazy(() => import('../../pages/cms/CMSLayout')); 
+const CMSLayout = lazy(() => import('../../pages/cms/CMSLayout'));
 
 function BuildingRoute({ currentUser }: { currentUser: AppIdentity }) {
   const { buildingId = '' } = useParams();
@@ -171,6 +173,8 @@ export function AppRoutes() {
             }
           />
           <Route path={routePaths.blogDetail} element={<PublicBlogDetailPage />} />
+          <Route path={routePaths.shop} element={<PublicShopPage />} />
+          <Route path={routePaths.shopProduct} element={<PublicShopProductPage />} />
           {Object.entries(policyPages).map(([path,title]) => <Route key={path} path={path} element={<PublicPolicyPage title={title} />} />)}
           {regionalSearchLinks.map(link => <Route key={link.path} path={link.path} element={<PublicAliasRedirect to={link.to} />} />)}
           <Route path="/thue-gan-truong-dai-hoc" element={<PublicAliasRedirect to="/tim-phong?nearSchool=any" />} />

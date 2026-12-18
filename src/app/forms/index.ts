@@ -1,6 +1,7 @@
 export {
   Controller,
   FormProvider,
+  useFieldArray,
   useForm,
   useFormContext,
   useWatch,

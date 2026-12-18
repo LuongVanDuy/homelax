@@ -1,4 +1,4 @@
-import { Inbox, BadgePercent, Building2, CalendarDays, ContactRound, Database, GraduationCap, History, House, ImagePlus, LayoutDashboard, ReceiptText, ScanLine, Settings, ShieldCheck, Sparkles, UserRoundCog, Users } from 'lucide-react';
+import { Inbox, BadgePercent, Store, Building2, CalendarDays, ContactRound, Database, GraduationCap, History, House, ImagePlus, LayoutDashboard, ReceiptText, ScanLine, Settings, ShieldCheck, Sparkles, UserRoundCog, Users } from 'lucide-react';
 import { AFFILIATE_ROLE_CODES, B2C_MANAGEMENT_ROLE_CODES, COMMISSION_HISTORY_ROLE_CODES, isAffiliateOnlyRole, ROLE_SYSTEM_CODES, type CmsRoleScreen } from '@tinyhouse/contracts';
 import type { LucideIcon } from 'lucide-react';
 import type { AppIdentity } from '../auth/identityStore.js';
@@ -14,6 +14,7 @@ export const cmsNavigation = [
   { code: 'bookings', label: 'Lịch xem phòng', path: '/cms/bookings', group: 'Quản lý', icon: CalendarDays, desc: 'Tiếp nhận và xác nhận lịch hẹn', adminOnly: false },
   { code: 'deals', label: 'Giao dịch thuê', path: '/cms/deals', group: 'Quản lý', icon: ReceiptText, desc: 'Giao dịch thuê theo phạm vi được phân quyền', adminOnly: false },
   { code: 'blog', label: 'Bài viết & Chuyên mục', path: '/cms/blog', group: 'Quản lý', icon: ReceiptText, desc: 'Biên tập và xuất bản tin tức', adminOnly: false, roleCodes: ['building_manager'] },
+  { code: 'shop', label: 'Gian hàng', path: '/cms/shop', group: 'Quản lý', icon: Store, desc: 'Đăng sản phẩm theo danh mục, đặt hàng qua Zalo', adminOnly: false, roleCodes: ['building_manager'] },
   { code: 'homeBanner', parentCode: 'settings', label: 'Banner Trang chủ', path: '/cms/home-banner', group: 'Hệ thống', icon: ImagePlus, desc: 'Thay ảnh banner Trang chủ', adminOnly: false, roleCodes: ['building_manager'] },
   { code: 'websiteAppearance', parentCode: 'settings', label: 'Giao diện website', path: '/cms/website-appearance', group: 'Hệ thống', icon: Sparkles, desc: 'Video review và CSS theo thiết bị', adminOnly: false, roleCodes: ['building_manager'] },
   { code: 'b2cTeam', label: 'Đội ngũ B2C', path: '/cms/b2c-team', group: 'Quản lý', icon: Users, desc: 'Quản lý các tài khoản B2C và affiliate', adminOnly: false, roleCodes: B2C_MANAGEMENT_ROLE_CODES },
@@ -33,7 +34,7 @@ export const cmsNavigation = [
   { code: 'database', parentCode: 'settings', label: 'Sao lưu dữ liệu', path: '/cms/database', group: 'Hệ thống', icon: Database, desc: 'Sao lưu và khôi phục PostgreSQL', adminOnly: true },
   { code: 'auditlog', parentCode: 'settings', label: 'Nhật ký hoạt động', path: '/cms/auditlog', group: 'Hệ thống', icon: History, desc: 'Tra cứu lịch sử thao tác trong hệ thống', adminOnly: false },
 ] as const satisfies ReadonlyArray<{
-  code: CmsRoleScreen | 'settings' | 'homeBanner' | 'websiteAppearance' | 'websiteTracking' | 'b2cTeam' | 'roomQuotes' | 'blog' | 'intake' | 'buildingAmenities' | 'roomTypeCatalog' | 'roomAmenities' | 'schools' | 'customers' | 'ctv' | 'commissionConfig' | 'myCustomers' | 'salesImage' | 'commissionHistory' | 'affiliate' | 'users' | 'permissions' | 'database';
+  code: CmsRoleScreen | 'settings' | 'homeBanner' | 'websiteAppearance' | 'websiteTracking' | 'b2cTeam' | 'roomQuotes' | 'blog' | 'shop' | 'intake' | 'buildingAmenities' | 'roomTypeCatalog' | 'roomAmenities' | 'schools' | 'customers' | 'ctv' | 'commissionConfig' | 'myCustomers' | 'salesImage' | 'commissionHistory' | 'affiliate' | 'users' | 'permissions' | 'database';
   parentCode?: string;
   permissionCode?: CmsRoleScreen;
   roleCodes?: readonly string[];

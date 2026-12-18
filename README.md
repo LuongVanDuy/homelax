@@ -114,6 +114,9 @@ Giữ dump và ảnh ở nơi riêng, không đưa lên GitHub. Khôi phục và
 
 ## Change Log
 
+- 2026-12-18: Thêm **Gian hàng**: trang `/gian-hang` theo danh mục, trang chi tiết sản phẩm hoặc cửa sổ nhanh (chọn trong CMS), nút đặt hàng chuyển sang Zalo, không bán hàng trên web. CMS có quản lý danh mục, sản phẩm và cài đặt gian hàng. Migration 56, bản sao lưu schema 43. Mới ở local, chưa deploy.
+- 2026-12-18: Làm đẹp **Gian hàng**: ảnh đầu trang, dải điểm nổi bật (cài trong CMS, mặc định trống), chip danh mục, thẻ có nhãn giảm giá, khung giá và ưu đãi, thanh đặt Zalo cố định trên mobile, khối báo giá số lượng lớn. Dữ liệu mẫu local đổi sang 24 sản phẩm quà Tết với ảnh stock Unsplash. Chưa deploy.
+
 - 2026-12-10: Thêm hướng dẫn thao tác trong CMS và lối tắt theo quyền ở Tổng quan. Sửa liên kết mở lịch xem, giao dịch, hồ sơ, hoa hồng và danh sách tài khoản chờ duyệt. Bổ sung xử lý lỗi tải, lọc rỗng và trang vượt phạm vi.
 
 - 2026-12-10: Thêm Cài đặt → Giao diện website để quản lý video review Trang chủ và CSS chữ riêng cho PC, Tablet, Mobile.

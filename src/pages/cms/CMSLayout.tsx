@@ -2,6 +2,8 @@ import { HomeBannerPage, RoomQuotesPage } from '../../features/affiliate/pages/A
 import { B2CTeamPage } from '../../features/affiliate/pages/B2CTeamPage';
 import { BlogPostEditorPage } from '../../features/blog/BlogPostEditorPage';
 import { BlogAdminPage } from '../../features/blog/BlogAdminPage';
+import { ShopAdminPage } from '../../features/shop/ShopAdminPage';
+import { ShopProductEditorPage } from '../../features/shop/ShopProductEditorPage';
 import { IntakePage } from '../../features/intake/IntakePage';
 import { WebsiteTrackingPage } from '../../features/home/pages/WebsiteTrackingPage';
 import { WebsiteAppearancePage } from '../../features/home/pages/WebsiteAppearancePage';
@@ -142,6 +144,14 @@ function renderCmsPage({
       if (route.mode === 'list') return <BlogAdminPage key={identityScope} canManageTaxonomy={isCmsAdministrator(currentUser)} />;
       if (route.mode === 'create') return <BlogPostEditorPage key={`${identityScope}:new`} />;
       if (route.mode === 'edit') return <BlogPostEditorPage key={`${identityScope}:${route.id}`} postId={route.id} />;
+      return null;
+    }
+
+    case 'shop': {
+      const route = matchCmsEditorRoute(pathname, '/cms/shop');
+      if (route.mode === 'list') return <ShopAdminPage key={identityScope} canManage={isCmsAdministrator(currentUser)} />;
+      if (route.mode === 'create') return <ShopProductEditorPage key={`${identityScope}:new`} />;
+      if (route.mode === 'edit') return <ShopProductEditorPage key={`${identityScope}:${route.id}`} productId={route.id} />;
       return null;
     }
 

@@ -1,6 +1,7 @@
 export const publicHeaderLinks = [
   { label: 'Trang chủ', to: '/' },
   { label: 'Tìm phòng', to: '/tim-phong' },
+  { label: 'Gian hàng', to: '/gian-hang' },
 ] as const;
 
 export const publicHeaderGroups = [
@@ -17,6 +18,7 @@ export function isPublicHeaderLinkActive(to: string, pathname: string, search: s
   const target = new URL(to, 'https://tinyhouses.invalid');
   const path = pathname.replace(/\/+$/, '') || '/';
   if (target.pathname === '/tim-phong') return path === '/tim-phong' || /^\/(toa-nha|phong)\/[^/]+$/.test(path);
+  if (target.pathname === '/gian-hang') return path === '/gian-hang' || /^\/gian-hang\/[^/]+$/.test(path);
   if (target.pathname !== path) return false;
   if (path === '/tin-tuc') {
     const rawCategory = new URLSearchParams(search).get('category');

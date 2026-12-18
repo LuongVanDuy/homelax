@@ -314,8 +314,13 @@ const larkRolesSnapshotSchema = inventorySlugSnapshotSchema.extend({
   data: inventorySlugSnapshotSchema.shape.data.extend({ website_settings: rawRowsSchema }),
 });
 
-const currentSnapshotSchema = larkRolesSnapshotSchema.extend({
+const receivedRentSnapshotSchema = larkRolesSnapshotSchema.extend({
   version: z.literal('3.41.0'), schemaVersion: z.literal(42),
+});
+
+const currentSnapshotSchema = receivedRentSnapshotSchema.extend({
+  version: z.literal('3.42.0'), schemaVersion: z.literal(43),
+  data: receivedRentSnapshotSchema.shape.data.extend({ shop_categories: rawRowsSchema, shop_products: rawRowsSchema }),
 });
 
 export const databaseSnapshotSchema = z.discriminatedUnion('schemaVersion', [
@@ -360,6 +365,7 @@ export const databaseSnapshotSchema = z.discriminatedUnion('schemaVersion', [
   selfBookingSnapshotSchema,
   customerAccountSnapshotSchema,
   larkRolesSnapshotSchema,
+  receivedRentSnapshotSchema,
   currentSnapshotSchema,
 ]);
 

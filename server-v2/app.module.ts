@@ -1,4 +1,5 @@
 import { BlogModule } from './modules/blog/blog.module.js';
+import { ShopModule } from './modules/shop/shop.module.js';
 import { LocationsModule } from './modules/locations/locations.module.js';
 import { IntakeModule } from './modules/intake/intake.module.js';
 import { SelfAccountModule } from './modules/self-account/self-account.module.js';
@@ -32,6 +33,7 @@ import { ContactsModule } from './modules/contacts/contacts.module.js';
     SelfAccountModule,
     IntakeModule,
     BlogModule,
+    ShopModule,
     LocationsModule,
     BuildingsModule,
     AmenitiesModule,
