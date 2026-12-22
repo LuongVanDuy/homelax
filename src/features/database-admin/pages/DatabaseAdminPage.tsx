@@ -1,6 +1,6 @@
-import { CmsPageHeader, CmsBadge as Chip, CmsTable as Table } from '../../../components/cms';
+import { CmsPageHeader, CmsBadge as Chip, CmsTable as Table, CmsPanel } from '../../../components/cms';
 import { useEffect, useRef, useState } from 'react';
-import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Checkbox, Divider, FormControlLabel, LinearProgress, Paper, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Checkbox, Divider, FormControlLabel, LinearProgress, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { ChevronDown, Database, Download, FileCheck2, RefreshCw, Upload } from 'lucide-react';
 import type { AppIdentity } from '../../auth/identityStore';
 import { getIdentityScope, IdentityStore } from '../../auth/identityStore';
@@ -87,7 +87,7 @@ export function DatabaseAdminPage({ currentUser }: { currentUser: AppIdentity })
   if (!allowed) return <ErrorState title="Bạn không có quyền sao lưu dữ liệu"
     description="Chức năng này chỉ dành cho quản trị viên hệ thống." />;
 
-  return <Stack spacing={3}>
+  return <Stack spacing={2}>
     <CmsPageHeader title={<> Sao lưu dữ liệu </>} description={<> Xuất bản sao lưu dữ liệu và kiểm tra tệp trước khi khôi phục. </>} actions={<><Button variant="outlined" color="inherit" startIcon={<RefreshCw size={18} />}
         disabled={busy || statsQuery.isFetching} onClick={() => void statsQuery.refetch()}>
         {statsQuery.isFetching ? 'Đang cập nhật…' : 'Làm mới trạng thái'}
@@ -97,7 +97,7 @@ export function DatabaseAdminPage({ currentUser }: { currentUser: AppIdentity })
       : statsQuery.isError ? <ErrorState title="Không tải được trạng thái cơ sở dữ liệu"
         description={databaseAdminError(statsQuery.error, 'Vui lòng kiểm tra kết nối và thử lại.')}
         action={<Button disabled={busy} color="inherit" onClick={() => void statsQuery.refetch()}>Thử lại</Button>} />
-        : stats && <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3 }}>
+        : stats && <CmsPanel>
           <Stack direction={{ xs: 'column', md: 'row' }} spacing={2.5}
             sx={{ justifyContent: 'space-between', alignItems: { md: 'center' } }}>
             <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0 }}>
@@ -116,17 +116,13 @@ export function DatabaseAdminPage({ currentUser }: { currentUser: AppIdentity })
               </Typography>
             </Box>
           </Stack>
-        </Paper>}
+        </CmsPanel>}
 
-    <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, alignItems: 'stretch' }}>
-      <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, borderRadius: 3 }}>
+    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }, alignItems: 'start' }}>
+      <CmsPanel title="Xuất bản sao lưu">
         <Stack spacing={2}>
-          <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-            <Download size={22} aria-hidden="true" />
-            <Typography component="h2" variant="h6" sx={{ fontWeight: 800 }}>Xuất bản sao lưu</Typography>
-          </Stack>
           <Typography variant="body2" color="text.secondary">
-            Tải tệp JSON đầy đủ dữ liệu và thông tin phiên bản để khôi phục. Không xuất refresh mã.
+            Tải tệp JSON đầy đủ dữ liệu và thông tin phiên bản để khôi phục. 
           </Typography>
           <Alert severity="warning">Tệp sao lưu chứa dữ liệu tài khoản. Chỉ lưu ở nơi an toàn và không chia sẻ công khai.</Alert>
           <Typography variant="body2" color="text.secondary">
@@ -147,14 +143,10 @@ export function DatabaseAdminPage({ currentUser }: { currentUser: AppIdentity })
             Đã tạo tệp: {backup.data.filename}
           </Typography>}
         </Stack>
-      </Paper>
+      </CmsPanel>
 
-      <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, borderRadius: 3 }}>
+      <CmsPanel title="Khôi phục dữ liệu">
         <Stack spacing={2}>
-          <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
-            <Upload size={22} aria-hidden="true" />
-            <Typography component="h2" variant="h6" sx={{ fontWeight: 800 }}>Khôi phục dữ liệu</Typography>
-          </Stack>
           <Typography variant="body2" color="text.secondary">
             Chọn tệp → kiểm tra trên máy chủ → xem đối chiếu và xác nhận. Chọn tệp không tự khôi phục dữ liệu.
           </Typography>
@@ -183,7 +175,7 @@ export function DatabaseAdminPage({ currentUser }: { currentUser: AppIdentity })
           {preview.isError && <ErrorState title="Bản sao lưu chưa được xác nhận"
             description={databaseAdminError(preview.error, 'Vui lòng kiểm tra và chọn lại tệp.')} />}
         </Stack>
-      </Paper>
+      </CmsPanel>
     </Box>
 
     {restore.isError && <ErrorState
@@ -193,7 +185,7 @@ export function DatabaseAdminPage({ currentUser }: { currentUser: AppIdentity })
         Đăng xuất
       </Button> : undefined} />}
 
-    {preview.data && <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, borderRadius: 3 }}>
+    {preview.data && <CmsPanel>
       <Stack spacing={2}>
         <RestorePreview preview={preview.data} />
         {stats && stats.database !== preview.data.file.database && <Alert severity="warning">
@@ -208,9 +200,9 @@ export function DatabaseAdminPage({ currentUser }: { currentUser: AppIdentity })
           Khôi phục từ tệp này
         </Button>
       </Stack>
-    </Paper>}
+    </CmsPanel>}
 
-    {connected && stats && <Accordion disableGutters elevation={0} sx={{ border: 1, borderColor: 'divider', borderRadius: 2 }}>
+    {connected && stats && <Accordion disableGutters elevation={0} sx={{ border: 1, borderColor: 'divider', borderRadius: '12px !important' }}>
       <AccordionSummary expandIcon={<ChevronDown size={18} />}>
         <Typography sx={{ fontWeight: 700 }}>Bảng dữ liệu hiện tại · {Object.keys(stats.counts).length} bảng</Typography>
       </AccordionSummary>

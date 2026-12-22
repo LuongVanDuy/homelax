@@ -3,6 +3,8 @@ import {
   bookingAssigneeListSchema,
   bookingPageSchema,
   bookingStatsSchema,
+  staffUnitOptionListSchema,
+  type StaffUnitOptionsQuery,
   bookingSummarySchema,
   bookingSelfPageSchema,
   bookingSelfSchema,
@@ -96,6 +98,18 @@ export function useBookingsQuery(enabled = true) {
     select: (page) => page.items,
     staleTime: 30_000,
     refetchOnMount: 'always',
+    enabled,
+  });
+}
+
+export function useStaffUnitOptionsQuery(params: Partial<StaffUnitOptionsQuery>, enabled = true) {
+  return useQuery({
+    queryKey: bookingKeys.unitOptions(params),
+    queryFn: async () => staffUnitOptionListSchema.parse(await ApiClient.get(
+      `/v2/bookings/unit-options${listQueryString(params)}`, { bypassCache: true },
+    )),
+    staleTime: 15_000,
+    placeholderData: (previous) => previous,
     enabled,
   });
 }

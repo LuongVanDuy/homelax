@@ -6,6 +6,7 @@ import type { AppIdentity } from '../../features/auth/identityStore';
 import Header from '../../components/public/Header';
 import Footer from '../../components/public/Footer';
 import { PublicQuickContact } from '../../components/public/PublicQuickContact';
+import { SiteCustomCss } from '../../components/public/SiteCustomCss';
 import { ZaloChooser } from '../../components/public/ZaloChooser';
 import { installNewTabLinks } from '../../app/router/openInNewTab';
 
@@ -35,7 +36,7 @@ export function PublicLayout({
     else window.scrollTo({ top: 0 });
   }, [pathname, hash]);
   return (
-    <Box sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+    <Box data-page={pathname.split('/')[1] || 'trang-chu'} sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
       <Link href="#public-main" onClick={event => {
         event.preventDefault();
         document.getElementById('public-main')?.focus();
@@ -57,6 +58,7 @@ export function PublicLayout({
       <Footer flush={pathname === '/'} />
       <PublicQuickContact />
       <ZaloChooser />
+      <SiteCustomCss />
     </Box>
   );
 }

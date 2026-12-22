@@ -114,8 +114,15 @@ Giữ dump và ảnh ở nơi riêng, không đưa lên GitHub. Khôi phục và
 
 ## Change Log
 
-- 2026-12-18: Thêm **Gian hàng**: trang `/gian-hang` theo danh mục, trang chi tiết sản phẩm hoặc cửa sổ nhanh (chọn trong CMS), nút đặt hàng chuyển sang Zalo, không bán hàng trên web. CMS có quản lý danh mục, sản phẩm và cài đặt gian hàng. Migration 56, bản sao lưu schema 43. Mới ở local, chưa deploy.
-- 2026-12-18: Làm đẹp **Gian hàng**: ảnh đầu trang, dải điểm nổi bật (cài trong CMS, mặc định trống), chip danh mục, thẻ có nhãn giảm giá, khung giá và ưu đãi, thanh đặt Zalo cố định trên mobile, khối báo giá số lượng lớn. Dữ liệu mẫu local đổi sang 24 sản phẩm quà Tết với ảnh stock Unsplash. Chưa deploy.
+- 2026-12-23 (bản `20261223-1`): Đồng bộ giao diện CMS. Mọi popup quản trị dùng chung một khung và mở chồng lên nhau, đóng popup sau thì về popup trước. Danh sách người, vai trò, căn có ô gõ để tìm. Trang chi tiết tài khoản, soạn bài viết, sản phẩm, cài đặt gian hàng, sao lưu, Khách của tôi và Ảnh bán phòng dùng cùng khung thẻ, tab và thanh lưu.
+- 2026-12-23 (bản `20261223-1`): Menu CMS chia thành sáu nhóm. **Giao diện & CSS** thêm tab **CSS toàn website** cho từng thiết bị, có xem trước. **Mã quảng cáo** hiện trạng thái đang chạy và báo mã dán có nhận ra hay không.
+- 2026-12-23 (bản `20261223-1`): Sale tự đánh dấu đã xem và dời lịch của mình; Admin B2C tra cứu và tạo khách; B2C Lead xem mọi lịch và giao dịch, không sửa (migration 58).
+- 2026-12-23 (bản `20261223-1`): Tổng quan CMS có danh sách **Việc cần làm** kèm số lượng. Lịch xem, Giao dịch thuê và Tư vấn / Hợp tác lọc bằng tab. Lịch xem có thao tác nhanh ở từng dòng và nhóm **Quá giờ hẹn**. Từ yêu cầu đăng ký CTV mở thẳng form tạo tài khoản đã điền tên, số điện thoại.
+- 2026-12-23 (bản `20261223-1`): Không cho chuyển căn đang thuê sang Trống/Lưu trữ khi giao dịch còn hiệu lực. Nhật ký sửa căn ghi trạng thái trước và sau. Lịch thuê có nút tính ngày kết thúc theo số tháng hợp đồng và cảnh báo khi lệch.
+- 2026-12-23 (bản `20261223-1`): Bỏ vai trò `superadmin` trùng với `admin` (migration 57). Gỡ các component Trang chủ, CSS và hai thư viện không còn dùng.
+- 2026-12-23: Khóa 40 tài khoản mẫu (`@example.invalid`) trên production. Không đổi code và schema. Xem [vận hành VPS](docs/vps-deployment.md).
+- 2026-12-18: Phát hành **Gian hàng** trong bản `20261218-1`. Khách có thể mở trang chi tiết hoặc cửa sổ nhanh theo cài đặt CMS rồi đặt hàng qua Zalo. CMS quản lý danh mục, sản phẩm và cài đặt. Migration 56, bản sao lưu schema 43.
+- 2026-12-18: Cập nhật giao diện **Gian hàng** với ảnh đầu trang, dải điểm nổi bật, bộ lọc danh mục, thẻ giảm giá, khung ưu đãi, thanh đặt Zalo trên điện thoại và khối báo giá số lượng lớn. Bộ 24 sản phẩm quà Tết và ảnh minh họa dùng ở local.
 
 - 2026-12-10: Thêm hướng dẫn thao tác trong CMS và lối tắt theo quyền ở Tổng quan. Sửa liên kết mở lịch xem, giao dịch, hồ sơ, hoa hồng và danh sách tài khoản chờ duyệt. Bổ sung xử lý lỗi tải, lọc rỗng và trang vượt phạm vi.
 

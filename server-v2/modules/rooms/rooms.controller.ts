@@ -22,6 +22,8 @@ import {
   roomStatsSchema,
   roomTypeWriteSchema,
   roomUnitWriteSchema,
+  roomUnitsBatchSchema,
+  type RoomUnitsBatch,
   type RoomListQuery,
   type RoomTypeWrite,
   type RoomUnitWrite,
@@ -136,6 +138,18 @@ export class RoomsController {
     @Req() request: RequestWithIdentity,
   ) {
     return this.roomsService.saveUnit(roomTypeId, null, body, request.user);
+  }
+
+  @Put(":roomTypeId/units")
+  @ApiBearerAuth()
+  @CmsScreen("rooms")
+  @ApiZodBody(roomUnitsBatchSchema)
+  saveUnits(
+    @Param("roomTypeId") roomTypeId: string,
+    @Body(new ZodValidationPipe(roomUnitsBatchSchema)) body: RoomUnitsBatch,
+    @Req() request: RequestWithIdentity,
+  ) {
+    return this.roomsService.saveUnits(roomTypeId, body, request.user);
   }
 
   @Put(":roomTypeId/units/:unitId")

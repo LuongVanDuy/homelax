@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import { Box, FormHelperText, Typography } from '@mui/material';
 import { Editor } from '@tinymce/tinymce-react';
 import 'tinymce/tinymce';
@@ -15,7 +16,7 @@ import { roomDescriptionEditorValue } from '../roomDescription';
 
 export function RoomDescriptionEditor({
   value,
-  label = "Mô tả loại phòng",
+  label = "Mô tả phòng",
   onChange,
   onBlur,
   disabled,
@@ -28,6 +29,22 @@ export function RoomDescriptionEditor({
   disabled?: boolean;
   error?: string;
 }) {
+  // The editor rewrites markup as it loads. Only a real edit may reach the form, or every page would open as unsaved.
+  const [draft, setDraft] = useState(() => ({ source: value, html: roomDescriptionEditorValue(value), generation: 0 }));
+  if (value !== draft.source) setDraft({ source: value, html: roomDescriptionEditorValue(value), generation: draft.generation + 1 });
+  const loaded = useRef<string | null>(null);
+  const edited = useRef(false);
+  const change = (next: string) => {
+    loaded.current ??= next;
+    if (!edited.current && next === loaded.current) {
+      setDraft((current) => ({ ...current, html: next }));
+      return;
+    }
+    edited.current = true;
+    setDraft((current) => ({ ...current, source: next, html: next }));
+    onChange(next);
+  };
+
   return <Box>
     <Typography variant="body2" sx={{ mb: 0.75, fontWeight: 700 }}>
       {label}
@@ -42,11 +59,13 @@ export function RoomDescriptionEditor({
       }}
     >
       <Editor
+        key={draft.generation}
+        onInit={(_, editor) => { loaded.current = editor.getContent(); edited.current = false; }}
         tinymceScriptSrc={[]}
         licenseKey="gpl"
-        value={roomDescriptionEditorValue(value)}
+        value={draft.html}
         disabled={disabled}
-        onEditorChange={onChange}
+        onEditorChange={change}
         onBlur={onBlur}
         init={{
           language: 'vi',

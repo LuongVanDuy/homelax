@@ -32,15 +32,15 @@ export function ConfirmDialog({
   onClose,
 }: ConfirmDialogProps) {
   return (
-    <Dialog open={open} onClose={loading ? undefined : onClose}>
+    <Dialog open={open} fullWidth maxWidth="xs" onClose={loading ? undefined : onClose}>
       <DialogTitle>{title}</DialogTitle>
       {description ? (
         <DialogContent>
           <DialogContentText>{description}</DialogContentText>
         </DialogContent>
       ) : null}
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        <Button onClick={onClose} color="inherit" disabled={loading}>
+      <DialogActions>
+        <Button variant="outlined" color="secondary" onClick={onClose} disabled={loading}>
           {cancelLabel}
         </Button>
         <Button

@@ -43,7 +43,7 @@ import {
 @ApiBearerAuth()
 @ApiStandardErrors()
 @CmsScreen('permissions')
-@Roles('admin', 'superadmin', 'marketing_lead')
+@Roles('admin', 'marketing_lead')
 @Controller('roles')
 export class RolesController {
   constructor(

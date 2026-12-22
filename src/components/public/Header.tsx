@@ -89,7 +89,7 @@ export default function Header({ currentUser, onLogout, sessionReady = true, ses
   const group = headerGroups.find(item => item.id === dropdown?.id);
 
   return <>
-    <Box component="header" data-testid="public-header" sx={{ ...focusStyles, position: 'sticky', top: 0, zIndex: theme => theme.zIndex.appBar,
+    <Box component="header" data-testid="public-header" data-section="header" sx={{ ...focusStyles, position: 'sticky', top: 0, zIndex: theme => theme.zIndex.appBar,
       bgcolor: 'background.paper', borderBottom: '1px solid', borderColor: 'divider', boxShadow: '0 2px 10px rgba(15,23,42,0.04)',
       fontFamily: tokens.typography.fontFamily }}>
       <Box sx={{ maxWidth: tokens.layout.publicContentMax, mx: 'auto', px: { xs: 2, sm: 3 }, gap: { xs: 1, xl: 2 }, display: 'grid',

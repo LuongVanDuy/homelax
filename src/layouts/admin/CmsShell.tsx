@@ -3,7 +3,9 @@ import { Box, Drawer, useMediaQuery, useTheme } from '@mui/material';
 import type { LucideIcon } from 'lucide-react';
 import { designTokens } from '../../app/theme/tokens';
 import { CmsHeader } from './CmsHeader';
+import { CmsSectionTabs } from './CmsSectionTabs';
 import { CmsSidebar } from './CmsSidebar';
+import { cmsMenu } from '../../features/cms/navigation';
 import { CmsWorkflowHelp } from '../../features/cms/CmsWorkflowHelp';
 
 export type CmsShellUser = {
@@ -21,12 +23,15 @@ export type CmsNavigationItem = {
   path: string;
   group: string;
   icon: LucideIcon;
+  navigationOnly?: boolean;
 };
 
 export type CmsShellProps = {
   user: CmsShellUser;
   navigation: CmsNavigationItem[];
   activeSection: string;
+  /** Editors and detail pages are one level deeper and do not repeat the area tabs. */
+  showSectionTabs?: boolean;
   onProfile: () => void;
   onLogout: () => Promise<void>;
   children: ReactNode;
@@ -34,7 +39,7 @@ export type CmsShellProps = {
 
 const { colors, layout, zIndex } = designTokens;
 
-export function CmsShell({ user, navigation, activeSection, onProfile, onLogout, children }: CmsShellProps) {
+export function CmsShell({ user, navigation, activeSection, showSectionTabs = true, onProfile, onLogout, children }: CmsShellProps) {
   const theme = useTheme();
   const desktop = useMediaQuery(theme.breakpoints.up('lg'));
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
@@ -43,6 +48,7 @@ export function CmsShell({ user, navigation, activeSection, onProfile, onLogout,
   const [loggingOut, setLoggingOut] = useState(false);
   const sidebarWidth = collapsed ? 80 : layout.sidebarWidth;
   const activeItem = navigation.find((item) => item.code === activeSection);
+  const activeArea = cmsMenu(navigation).flatMap(({ entries }) => entries).find((entry) => entry.pages.some((page) => page.code === activeSection));
   const title = activeSection === 'account' ? 'Tài khoản của tôi' : activeItem?.label || 'Quản trị';
 
   useEffect(() => {
@@ -113,6 +119,8 @@ export function CmsShell({ user, navigation, activeSection, onProfile, onLogout,
           px: { xs: 2, sm: 3, xl: 4 }, py: { xs: 2.5, sm: 3.5 }, scrollMarginTop: `${layout.headerHeight + 16}px`,
           '&:focus-visible': { outline: `3px solid ${colors.brand[500]}`, outlineOffset: -3 },
         }}>
+          {showSectionTabs && activeArea && activeArea.pages.length > 1 && <CmsSectionTabs
+            items={activeArea.pages} activeSection={activeSection} label={activeArea.item.label} />}
           {children}
         </Box>
       </Box>

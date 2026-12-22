@@ -1,5 +1,5 @@
 import { isAffiliateRole } from '@tinyhouse/contracts';
-import { CmsFilterField, CmsFilterBar, CmsPageHeader, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
+import { CmsFilterField, CmsFilterBar, CmsPageHeader, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination, CmsListCard } from '../../../components/cms';
 
 import { useMemo, useState } from 'react';
 import { Alert, Box, Button, MenuItem, Paper, Skeleton, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography, useMediaQuery, useTheme } from '@mui/material';
@@ -58,7 +58,7 @@ function StatCard({
   value: React.ReactNode;
   secondary?: React.ReactNode;
 }) {
-  return <Paper variant="outlined" sx={{ p: 2, borderRadius: 3, minWidth: 0 }}>
+  return <Paper variant="outlined" sx={{ p: 2, borderRadius: '12px', minWidth: 0 }}>
     <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
       <Box sx={{
         width: 36,
@@ -119,7 +119,7 @@ function CommissionSummary({ item }: { item: CtvMyCustomerItem }) {
 }
 
 function CustomerMobileCard({ item }: { item: CtvMyCustomerItem }) {
-  return <Paper variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
+  return <Paper variant="outlined" sx={{ p: 2, borderRadius: '12px' }}>
     <Stack spacing={1.5}>
       <Stack direction="row" sx={{ justifyContent: 'space-between', gap: 1 }}>
         <Box sx={{ minWidth: 0 }}>
@@ -215,15 +215,15 @@ export function MyCustomersPage({ currentUser }: { currentUser: AppIdentity }) {
     </Alert>;
   }
 
-  return <Stack spacing={3}>
+  return <Stack spacing={2}>
     <CmsPageHeader title={<> Khách của tôi </>} description={<> Theo dõi khách bạn giới thiệu từ lúc có thông tin, đặt lịch xem, giao dịch thuê đến hoa hồng. </>} actions={<><Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-        <Button variant="outlined" startIcon={<Copy size={17} />} onClick={() => void copyReferral()}
+        <Button variant="contained" startIcon={<Copy size={17} />} onClick={() => void copyReferral()}
           disabled={!data?.referral.affiliateToken}>
           Sao chép liên kết giới thiệu
         </Button>
-        <Button variant="outlined" startIcon={<History size={17} />}
+        <Button variant="outlined" color="secondary" startIcon={<History size={17} />}
           onClick={() => navigate('/cms/commission-history')}>
-          Lịch sử hoa hồng
+          Hoa hồng
         </Button>
       </Stack></>} />
 
@@ -244,7 +244,7 @@ export function MyCustomersPage({ currentUser }: { currentUser: AppIdentity }) {
       Có {money(stats?.commissionReviewAmount || 0)} hoa hồng đang cần quản trị viên xử lý trước khi tiếp tục duyệt hoặc thanh toán.
     </Alert>}
 
-    <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 3 }}>
+    <CmsListCard>
       <CmsFilterBar>
         <CmsFilterField
           size="small"
@@ -272,19 +272,16 @@ export function MyCustomersPage({ currentUser }: { currentUser: AppIdentity }) {
             <MenuItem key={value} value={value}>{label}</MenuItem>)}
         </CmsFilterField>
       </CmsFilterBar>
-    </Paper>
 
-    {query.isFetching && !query.isPending && <Alert severity="info">Đang cập nhật dữ liệu…</Alert>}
-
-    {!query.isPending && items.length === 0 ? <Paper variant="outlined" sx={{ p: 4, borderRadius: 3, textAlign: 'center' }}>
+    {!query.isPending && items.length === 0 ? <Box sx={{ p: 4, textAlign: 'center' }}>
       <CheckCircle2 size={28} />
       <Typography sx={{ mt: 1, fontWeight: 700 }}>Chưa có khách phù hợp</Typography>
       <Typography variant="body2" color="text.secondary">
         Khách sẽ xuất hiện tại đây khi được ghi nhận từ liên kết giới thiệu của bạn.
       </Typography>
-    </Paper> : mobile ? <Stack spacing={1.25}>
+    </Box> : mobile ? <Stack spacing={1.25} sx={{ p: 1.5 }}>
       {items.map((item) => <CustomerMobileCard key={item.customerId} item={item} />)}
-    </Stack> : <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 3 }}>
+    </Stack> : <TableContainer>
       <Table size="small">
         <TableHead>
           <TableRow>
@@ -355,5 +352,6 @@ export function MyCustomersPage({ currentUser }: { currentUser: AppIdentity }) {
       rowsPerPageOptions={[10, 20, 50]}
       labelRowsPerPage="Số dòng"
     />
+    </CmsListCard>
   </Stack>;
 }

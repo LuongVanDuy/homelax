@@ -1,5 +1,8 @@
 import { z } from 'zod';
 import { listQueryBaseSchema, pagedResponseSchema } from './list.js';
+import { walkInCustomerSchema } from './contacts.js';
+
+const oneCustomer = (value: { customerId?: string; newCustomer?: unknown }) => Boolean(value.customerId) !== Boolean(value.newCustomer);
 
 export const dealContractMonthsSchema = z.number()
   .int('Số tháng hợp đồng phải là số nguyên.')
@@ -15,13 +18,14 @@ export const createDealFromBookingRequestSchema = z.object({
 }).strict();
 
 export const createDealDirectRequestSchema = z.object({
-  customerId: z.string().trim().min(1).max(160),
+  customerId: z.string().trim().min(1).max(160).optional(),
+  newCustomer: walkInCustomerSchema.optional(),
   roomUnitId: z.string().trim().min(1).max(160),
   finalPrice: z.number().finite().nonnegative(),
   contractMonths: dealContractMonthsSchema.optional().default(null),
   assignedUserId: z.string().trim().min(1).max(160).nullable().optional().default(null),
   notes: z.string().trim().max(4000).optional().default(''),
-}).strict();
+}).strict().refine(oneCustomer, { path: ['customerId'], message: 'Chọn khách có sẵn hoặc nhập khách mới.' });
 
 export const updateDealCommercialTermsRequestSchema = z.object({
   finalPrice: z.number().finite().nonnegative(),
@@ -65,6 +69,12 @@ const rentalDateSchema = z.string()
 
 export const DEAL_LIFECYCLE_STATUSES = ['active', 'cancelled'] as const;
 export const dealLifecycleStatusSchema = z.enum(DEAL_LIFECYCLE_STATUSES);
+
+/** Derived for work lists only; the stored lifecycle stays active/cancelled. */
+export const DEAL_STAGE_GROUPS = ['contract', 'deposit', 'schedule', 'ended', 'renting', 'cancelled'] as const;
+export const dealStageGroupSchema = z.enum(DEAL_STAGE_GROUPS);
+export type DealStageGroup = z.infer<typeof dealStageGroupSchema>;
+export const DEAL_TODO_STAGE_GROUPS: readonly DealStageGroup[] = ['contract', 'deposit', 'schedule', 'ended'];
 
 export const dealFinanceBoundarySchema = z.object({
   recurringRent: z.object({
@@ -179,6 +189,7 @@ export const dealListQuerySchema = listQueryBaseSchema.extend({
   bookingId: z.string().trim().max(160).default(''),
   customerId: z.string().trim().max(160).default(''),
   lifecycleStatus: z.union([dealLifecycleStatusSchema, z.literal('')]).default(''),
+  stageGroup: z.union([dealStageGroupSchema, z.enum(['', 'todo'])]).default(''),
   rentalSchedule: z.enum(['', 'scheduled', 'unscheduled', 'complete', 'partial']).default(''),
   rentalDateFrom: z.union([rentalDateSchema, z.literal('')]).default(''),
   rentalDateTo: z.union([rentalDateSchema, z.literal('')]).default(''),
@@ -204,6 +215,17 @@ export const dealRoomUnitHistoryItemSchema = z.object({
 export const dealRoomUnitHistorySchema = z.array(dealRoomUnitHistoryItemSchema);
 
 export const dealPageSchema = pagedResponseSchema(dealSummarySchema);
+export const dealStatsSchema = z.object({
+  total: z.number().int().nonnegative(),
+  todo: z.number().int().nonnegative(),
+  contract: z.number().int().nonnegative(),
+  deposit: z.number().int().nonnegative(),
+  schedule: z.number().int().nonnegative(),
+  ended: z.number().int().nonnegative(),
+  renting: z.number().int().nonnegative(),
+  cancelled: z.number().int().nonnegative(),
+}).strict();
+export type DealStats = z.infer<typeof dealStatsSchema>;
 
 export type CreateDealFromBookingRequest = z.infer<typeof createDealFromBookingRequestSchema>;
 export type CreateDealDirectRequest = z.infer<typeof createDealDirectRequestSchema>;

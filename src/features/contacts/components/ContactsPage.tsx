@@ -1,7 +1,7 @@
 import { CmsFilterField, CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCard, CmsFilterBar, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
 
 import { useState } from 'react';
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, InputAdornment, LinearProgress, MenuItem, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, Button, Divider, InputAdornment, LinearProgress, MenuItem, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Archive, ArchiveRestore, Eye, Pencil, Plus, Search, Users } from 'lucide-react';
 import { ConfirmDialog } from '../../../components/ui/dialogs/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/feedback/EmptyState';
@@ -11,47 +11,40 @@ import { toast } from '../../../lib/toast';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { useCmsPageBounds } from '../../cms/useCmsPageBounds';
 import { useCmsRecordDialog } from '../../cms/useCmsRecordDialog';
-import { useContactArchiveMutation, useContactQuery, useContactsPageQuery, type ContactKind } from '../api';
+import { useContactArchiveMutation, useContactsPageQuery, type ContactKind } from '../api';
 import { contactErrorMessage, contactLabels } from '../contactPresentation';
+import { customerSourceLabel } from '../customerSource';
 import type { ContactSummary } from '../contact.types';
-import { ContactDetailsDialog } from './ContactDetailsDialog';
+import type { AppIdentity } from '../../auth/identityStore';
+import { ContactRecordDialog } from './ContactRecordDialog';
 import { ContactEditorDialog } from './ContactEditorDialog';
-
-const SOURCE_LABELS: Record<string, string> = {
-  website: 'Trang web',
-  ctv: 'CTV',
-  ads: 'Quảng cáo',
-  social: 'Mạng xã hội',
-  other: 'Khác',
-};
 
 function sourceLabel(contact: ContactSummary) {
   if (!('sourceType' in contact)) return '-';
-  return [SOURCE_LABELS[contact.sourceType] || contact.sourceType, contact.sourceChannel]
-    .filter(Boolean)
-    .join(' · ') || 'Chưa ghi nhận';
+  return customerSourceLabel(contact.sourceType, contact.sourceChannel) || 'Chưa ghi nhận';
 }
 
 export function ContactsPage({
   kind,
+  currentUser,
   onCreate,
   onEdit,
-  allowArchive = true,
-  canCreateBooking = false,
-  canCreateDirectDeal = false,
+  allowArchive: archiveAllowed = true,
+  canEdit = true,
   collaboratorMeta = {},
 }: {
   kind: ContactKind;
+  currentUser: AppIdentity;
   onCreate?: () => void;
   onEdit?: (contact: ContactSummary) => void;
   allowArchive?: boolean;
-  canCreateBooking?: boolean;
-  canCreateDirectDeal?: boolean;
+  /** False for staff who only look customers up; new callers are added while booking. */
+  canEdit?: boolean;
   collaboratorMeta?: Record<string, { typeName: string; affiliateToken: string | null }>;
 }) {
+  const allowArchive = archiveAllowed && canEdit;
   const detailParam = kind === 'customers' ? 'customer' : 'ctv';
   const { selectedId, openDetails, close: closeDetails } = useCmsRecordDialog(detailParam, []);
-  const detailQuery = useContactQuery(kind, selectedId);
   const archiveMutation = useContactArchiveMutation(kind);
   const labels = contactLabels[kind];
   const [statusFilter, setStatusFilter] = useState<'' | 'active' | 'archived'>('active');
@@ -59,7 +52,7 @@ export function ContactsPage({
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [editor, setEditor] = useState<{ contact?: ContactSummary } | null>(null);
-
+  
   const [archiveAction, setArchiveAction] = useState<{ contact: ContactSummary; archive: boolean } | null>(null);
   const debouncedSearch = useDebouncedValue(search, 350);
 
@@ -73,7 +66,6 @@ export function ContactsPage({
   });
 
   const contacts: ContactSummary[] = (query.data?.items || []) as ContactSummary[];
-  const selected = detailQuery.data;
   const totalContacts = query.data?.pagination.total || 0;
   const { correcting, canShowPagination } = useCmsPageBounds(page, rowsPerPage, query, setPage);
   const openCreate = () => onCreate ? onCreate() : setEditor({});
@@ -81,12 +73,12 @@ export function ContactsPage({
 
   const renderActions = (contact: ContactSummary) => <CmsRowActions disabled={archiveMutation.isPending} actions={[
  {id:'view',label:'Xem hồ sơ',icon:<Eye />,onClick:()=>openDetails(contact.id)},
- {id:'edit',label:kind==='collaborators'?'Chỉnh sửa tài khoản':'Chỉnh sửa hồ sơ',icon:<Pencil />,hidden:Boolean(contact.archivedAt),onClick:()=>openEdit(contact)},
+ {id:'edit',label:kind==='collaborators'?'Chỉnh sửa tài khoản':'Chỉnh sửa hồ sơ',icon:<Pencil />,hidden:!canEdit||Boolean(contact.archivedAt),onClick:()=>openEdit(contact)},
  {id:'archive',label:contact.archivedAt?'Khôi phục hồ sơ':'Lưu trữ hồ sơ',icon:contact.archivedAt?<ArchiveRestore />:<Archive />,hidden:!allowArchive,onClick:()=>setArchiveAction({contact,archive:!contact.archivedAt})},
 ]} />;
 
   return <Stack spacing={3}>
-    <CmsPageHeader title={labels.title} description={kind === 'customers' ? 'Quản lý hồ sơ, nguồn khách và lịch sử giao dịch.' : 'Quản lý hồ sơ cộng tác viên và thông tin liên kết tài khoản.'} actions={<><Button variant="contained" startIcon={<Plus size={18} />} onClick={openCreate}>{labels.create}</Button></>} />
+    <CmsPageHeader title={labels.title} description={kind === 'customers' ? 'Quản lý hồ sơ, nguồn khách và lịch sử giao dịch.' : 'Hồ sơ, nhóm và tài khoản của cộng tác viên.'} actions={canEdit && <><Button variant="contained" startIcon={<Plus size={18} />} onClick={openCreate}>{labels.create}</Button></>} />
 
     {query.isError && <ErrorState
       title={`Không tải được hồ sơ ${labels.singular}`}
@@ -129,7 +121,7 @@ export function ContactsPage({
           action={search
             ? <Button onClick={() => { setSearch(''); setPage(0); }}>Xóa tìm kiếm</Button>
             : statusFilter === 'archived' ? <Button onClick={() => { setStatusFilter(''); setPage(0); }}>Xem tất cả hồ sơ</Button>
-            : <Button onClick={openCreate}>{labels.create}</Button>}
+            : canEdit ? <Button onClick={openCreate}>{labels.create}</Button> : undefined}
         /> : <>
           <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
             <Table aria-label={`Danh sách ${labels.singular}`}>
@@ -224,25 +216,9 @@ export function ContactsPage({
       />}
     </CmsListCard>
 
+    
 
-
-    {selectedId && selected && <ContactDetailsDialog
-      key={selectedId}
-      contact={selected}
-      canCreateBooking={canCreateBooking}
-      canCreateDirectDeal={canCreateDirectDeal}
-      onClose={closeDetails}
-    />}
-    {selectedId && !selected && <Dialog open onClose={closeDetails} fullWidth maxWidth="sm" aria-labelledby="cms-contact-loading-title">
-      <DialogTitle id="cms-contact-loading-title">Hồ sơ {labels.singular}</DialogTitle>
-      <DialogContent>
-        {detailQuery.isError ? <ErrorState title="Không mở được hồ sơ"
-          description="Kiểm tra lại đường dẫn hoặc thử tải lại hồ sơ."
-          action={<Button onClick={() => void detailQuery.refetch()}>Thử lại</Button>} />
-          : <LoadingState label="Đang tải hồ sơ…" minHeight={160} />}
-      </DialogContent>
-      <DialogActions><Button onClick={closeDetails}>Đóng</Button></DialogActions>
-    </Dialog>}
+    {selectedId && <ContactRecordDialog key={selectedId} kind={kind} id={selectedId} currentUser={currentUser} onClose={closeDetails} />}
     {editor && <ContactEditorDialog kind={kind} contact={editor.contact} onClose={() => setEditor(null)} />}
 
     {allowArchive && <ConfirmDialog

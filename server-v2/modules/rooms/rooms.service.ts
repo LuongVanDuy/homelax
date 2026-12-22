@@ -7,7 +7,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import crypto from 'crypto';
-import type { RoomListQuery, PublicRoomSearchQuery } from '@tinyhouse/contracts';
+import type { PoolClient } from 'pg';
+import type { RoomListQuery, PublicRoomSearchQuery, RoomUnitsBatch } from '@tinyhouse/contracts';
 import { PostgresService } from '../../database/postgres.service.js';
 import {
   canAccessBuilding,
@@ -23,6 +24,8 @@ import { escapedLike, pageOffset, pageResult } from '../../common/list/list-util
 import { toPublicRoom, withPublicAmenities } from '../../common/public-inventory.js';
 import { publicAmenitiesSql } from '../../common/public-inventory-query.js';
 import { searchPublicRooms } from './public-room-search.js';
+
+type RoomRecord = { id: string; buildingId: string; buildingCode: string };
 
 const roomWithUnitsSelect = (publicRead = false) => `
   SELECT
@@ -462,8 +465,8 @@ export class RoomsService {
     return saved || mapRoomRow(result.rows[0]);
   }
 
-  private async unitRow(roomTypeId: string, unitId: string) {
-    const result = await this.db.query(
+  private async unitRow(roomTypeId: string, unitId: string, db: Pick<PoolClient, 'query'>) {
+    const result = await db.query(
       'SELECT * FROM room_units WHERE id = $1 AND room_type_id = $2 LIMIT 1',
       [unitId, roomTypeId],
     );
@@ -477,11 +480,12 @@ export class RoomsService {
   }
 
   private async bookingCountForUnit(
+    db: Pick<PoolClient, 'query'>,
     buildingId: string,
     buildingCode: string,
     code: string,
   ) {
-    const result = await this.db.query<{ count: number }>(
+    const result = await db.query<{ count: number }>(
       `
         SELECT COUNT(*)::int AS count FROM bookings
         WHERE (building_id = $1 OR lower(COALESCE(building_code, '')) = lower($2))
@@ -492,13 +496,68 @@ export class RoomsService {
     return Number(result.rows[0]?.count || 0);
   }
 
+  /** Releasing a rented unit by hand would contradict its deal; the deal flow owns that change. */
+  private async assertUnitNotRented(db: Pick<PoolClient, 'query'>, unitId: string, code: string) {
+    const result = await db.query<{ id: string }>(
+      `SELECT id FROM deals
+       WHERE room_unit_id = $1 AND lifecycle_status = 'active'
+         AND contract_signed_at IS NOT NULL
+         AND deposit_required_amount > 0 AND deposit_paid_amount >= deposit_required_amount
+         AND (rental_end_date IS NULL OR rental_end_date >= (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date)
+       LIMIT 1`,
+      [unitId],
+    );
+    if (result.rows[0]) {
+      throw new HttpException(
+        { error: `Căn ${code} đang thuộc giao dịch thuê ${result.rows[0].id}. Hãy hủy giao dịch hoặc đổi căn tại mục Giao dịch thuê trước.` },
+        HttpStatus.CONFLICT,
+      );
+    }
+  }
+
   async saveUnit(roomTypeId: string, unitId: string | null, data: Record<string, any>, user: any) {
+    const [saved] = await this.saveUnits(roomTypeId, { save: [{ ...data, id: unitId || undefined } as RoomUnitsBatch['save'][number]], removeIds: [] }, user);
+    return saved;
+  }
+
+  async saveUnits(roomTypeId: string, batch: RoomUnitsBatch, user: any) {
     const room = await this.requireManageRoom(roomTypeId, user);
     if (room.lifecycleStatus === 'archived') {
-      throw new HttpException({ error: 'Hãy khôi phục loại phòng trước khi sửa danh sách căn.' }, HttpStatus.CONFLICT);
+      throw new HttpException({ error: 'Hãy khôi phục phòng trước khi sửa danh sách căn.' }, HttpStatus.CONFLICT);
     }
+    const { removed, saved } = await this.db.transaction(async (client) => {
+      const removed = [];
+      for (const id of batch.removeIds) removed.push(await this.deleteUnit(client, room, id));
+      const saved = [];
+      for (const { id, ...unit } of batch.save) saved.push(await this.writeUnit(client, room, id || null, unit));
+      return { removed, saved };
+    });
 
-    const existing = unitId ? await this.unitRow(room.id, unitId) : null;
+    await this.buildings.updateDerivedStats(room.buildingId);
+    const actorName = user?.name || 'Admin';
+    for (const unit of removed) {
+      await this.audit.create({
+        user, action: 'DELETE', entityType: 'room_unit', entityId: unit.id, summary: `${actorName} đã xóa căn ${unit.code}`,
+      }).catch(() => undefined);
+    }
+    for (const { existing, unit } of saved) {
+      await this.audit.create({
+        user,
+        action: existing ? 'UPDATE' : 'CREATE',
+        entityType: 'room_unit',
+        entityId: unit.id,
+        summary: `${actorName} đã ${existing ? 'cập nhật' : 'tạo'} căn ${unit.code}`,
+        metadata: {
+          before: existing ? { code: existing.code, status: existing.status, availableFrom: existing.availableFrom } : null,
+          after: { code: unit.code, status: unit.status, availableFrom: unit.availableFrom },
+        },
+      }).catch(() => undefined);
+    }
+    return saved.map((item) => item.unit);
+  }
+
+  private async writeUnit(db: Pick<PoolClient, 'query'>, room: RoomRecord, unitId: string | null, data: Record<string, any>) {
+    const existing = unitId ? await this.unitRow(room.id, unitId, db) : null;
     if (unitId && !existing) {
       throw new NotFoundException({ error: 'Căn vật lý không tồn tại.' });
     }
@@ -506,7 +565,7 @@ export class RoomsService {
     const code = String(data.code || existing?.code || '').trim();
     const status = String(data.status || existing?.status || 'available');
 
-    const duplicate = await this.db.query<{ id: string }>(
+    const duplicate = await db.query<{ id: string }>(
       `
         SELECT id FROM room_units
         WHERE building_id = $1
@@ -524,7 +583,7 @@ export class RoomsService {
     }
 
     if (existing && existing.code.toLowerCase() !== code.toLowerCase()) {
-      const bookings = await this.bookingCountForUnit(room.buildingId, room.buildingCode, existing.code);
+      const bookings = await this.bookingCountForUnit(db, room.buildingId, room.buildingCode, existing.code);
       if (bookings > 0) {
         throw new HttpException(
           { error: 'Căn đã có lịch xem trong lịch sử nên không thể đổi mã. Hãy lưu trữ căn cũ và tạo căn mới.' },
@@ -533,9 +592,13 @@ export class RoomsService {
       }
     }
 
+    if (existing && existing.status !== status && (status === 'available' || status === 'archived')) {
+      await this.assertUnitNotRented(db, existing.id, code);
+    }
+
     const id = existing?.id || `RU-${Date.now()}-${crypto.randomInt(100, 999)}`;
     const availableFrom = this.normalizeAvailableFrom(status, data.availableFrom);
-    const result = await this.db.query(
+    const result = await db.query(
       `
         INSERT INTO room_units (
           id, room_type_id, building_id, code,
@@ -552,45 +615,37 @@ export class RoomsService {
       [id, room.id, room.buildingId, code, status, availableFrom],
     );
 
-    await this.buildings.updateDerivedStats(room.buildingId);
-    const saved = mapRoomUnitRow(result.rows[0]);
-    await this.audit.create({
-      user,
-      action: existing ? 'UPDATE' : 'CREATE',
-      entityType: 'room_unit',
-      entityId: saved.id,
-      summary: `${user?.name || 'Admin'} đã ${existing ? 'cập nhật' : 'tạo'} căn ${saved.code}`,
-    }).catch(() => undefined);
-    return saved;
+    return { existing, unit: mapRoomUnitRow(result.rows[0]) };
   }
 
   async removeUnit(roomTypeId: string, unitId: string, user: any) {
-    const room = await this.requireManageRoom(roomTypeId, user);
-    const unit = await this.unitRow(room.id, unitId);
-    if (!unit) throw new NotFoundException({ error: 'Căn vật lý không tồn tại.' });
+    await this.saveUnits(roomTypeId, { save: [], removeIds: [unitId] }, user);
+    return { success: true, id: unitId };
+  }
 
-    const bookings = await this.bookingCountForUnit(room.buildingId, room.buildingCode, unit.code);
-    if (bookings > 0) {
+  private async deleteUnit(db: Pick<PoolClient, 'query'>, room: RoomRecord, unitId: string) {
+    const unit = await this.unitRow(room.id, unitId, db);
+    if (!unit) throw new NotFoundException({ error: 'Căn không tồn tại.' });
+
+    if (await this.bookingCountForUnit(db, room.buildingId, room.buildingCode, unit.code) > 0) {
       throw new HttpException(
-        { error: 'Căn đã có lịch xem. Hãy chuyển trạng thái sang Lưu trữ thay vì xóa vĩnh viễn.' },
+        { error: `Căn ${unit.code} đã có lịch xem. Hãy chuyển trạng thái sang Lưu trữ thay vì xóa.` },
         HttpStatus.CONFLICT,
       );
     }
-
-    await this.db.query('DELETE FROM room_units WHERE id = $1 AND room_type_id = $2', [unit.id, room.id]);
-    await this.buildings.updateDerivedStats(room.buildingId);
-    await this.audit.create({
-      user,
-      action: 'DELETE',
-      entityType: 'room_unit',
-      entityId: unit.id,
-      summary: `${user?.name || 'Admin'} đã xóa căn ${unit.code}`,
-    }).catch(() => undefined);
-    return { success: true, id: unit.id };
+    const deals = await db.query('SELECT 1 FROM deals WHERE room_unit_id = $1 LIMIT 1', [unit.id]);
+    if (deals.rows.length) {
+      throw new HttpException(
+        { error: `Căn ${unit.code} đã có giao dịch thuê. Hãy chuyển trạng thái sang Lưu trữ thay vì xóa.` },
+        HttpStatus.CONFLICT,
+      );
+    }
+    await db.query('DELETE FROM room_units WHERE id = $1 AND room_type_id = $2', [unit.id, room.id]);
+    return unit;
   }
 
   async remove(id: string, user: any) {
-    if (!['admin', 'superadmin', 'marketing_lead'].includes(String(user?.roleCode || '').toLowerCase())) {
+    if (!['admin', 'marketing_lead'].includes(String(user?.roleCode || '').toLowerCase())) {
       throw new ForbiddenException({ error: 'Chỉ quản trị viên mới được xóa vĩnh viễn loại phòng.' });
     }
 

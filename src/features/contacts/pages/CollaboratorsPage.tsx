@@ -1,4 +1,4 @@
-import { isAffiliateRole } from '@tinyhouse/contracts';
+import { isAffiliateOnlyRole, isAffiliateRole } from '@tinyhouse/contracts';
 import { useMemo, useState } from 'react';
 import type { AppIdentity } from '../../auth/identityStore';
 import { useRolesQuery } from '../../roles/api';
@@ -32,6 +32,8 @@ export function CollaboratorsPage({ currentUser }: { currentUser: AppIdentity })
     if (contact.userId) setEditorUserId(contact.userId);
   };
 
+  // New collaborators pick their commission group; existing ones keep whatever role they already have.
+  const createRoles = ctvRoles.filter((role) => isAffiliateOnlyRole(role.code));
   const showEditor = editorUserId === 'new' || Boolean(selectedUser);
   const collaboratorMeta = useMemo(() => Object.fromEntries(
     (commissionCollaboratorsQuery.data || []).map((item) => [
@@ -46,6 +48,7 @@ export function CollaboratorsPage({ currentUser }: { currentUser: AppIdentity })
   return <>
     <ContactsPage
       kind="collaborators"
+      currentUser={currentUser}
       allowArchive={false}
       collaboratorMeta={collaboratorMeta}
       onCreate={() => setEditorUserId('new')}
@@ -53,10 +56,9 @@ export function CollaboratorsPage({ currentUser }: { currentUser: AppIdentity })
     />
     {showEditor && <UserEditorDialog
       user={selectedUser}
-      roles={ctvRoles}
+      roles={selectedUser ? ctvRoles : createRoles}
       currentUserId={String(currentUser?.id || '')}
-      initialRoleCode="ctv_sale"
-      lockRole
+      lockRole={Boolean(selectedUser)}
       title={selectedUser ? 'Chỉnh sửa cộng tác viên' : 'Thêm cộng tác viên'}
       onClose={() => setEditorUserId(null)}
     />}

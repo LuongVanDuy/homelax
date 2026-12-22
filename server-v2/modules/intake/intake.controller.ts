@@ -39,7 +39,7 @@ export class PublicIntakeController {
 @ApiTags('intake')
 @ApiBearerAuth()
 @ApiStandardErrors()
-@Roles('admin', 'superadmin', 'marketing_lead')
+@Roles('admin', 'marketing_lead')
 @Controller('intake-requests')
 export class IntakeAdminController {
   constructor(private readonly intake: IntakeService) {}

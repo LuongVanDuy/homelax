@@ -1,5 +1,5 @@
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { X } from 'lucide-react';
+import { Button, MenuItem, Stack, TextField } from '@mui/material';
+import { CmsDialog } from '../../../components/cms';
 import { amenityWriteSchema, type Amenity, type AmenityCategory, type AmenityScope } from '@tinyhouse/contracts';
 import { Controller, useForm, z, zodResolver } from '../../../app/forms';
 import { toast } from '../../../lib/toast';
@@ -33,14 +33,8 @@ export function AmenityEditorDialog({
   });
   const busy = isSubmitting || save.isPending;
 
-  return <Dialog
-    open
-    fullWidth
-    maxWidth="sm"
-    onClose={busy ? undefined : onClose}
-    aria-labelledby="amenity-editor-title"
-  >
-    <Box component="form" onSubmit={handleSubmit(async (values) => {
+  return <CmsDialog plain title={amenity ? 'Chỉnh sửa tiện ích' : 'Thêm tiện ích'} subtitle={scopeLabel(scope)} maxWidth="sm" busy={busy} onClose={onClose}
+      onSubmit={handleSubmit(async (values) => {
       try {
         const payload = amenityWriteSchema.parse({
           name: values.name,
@@ -54,27 +48,11 @@ export function AmenityEditorDialog({
       } catch (error) {
         toast.error(amenityErrorMessage(error));
       }
-    })}>
-      <DialogTitle id="amenity-editor-title" sx={{ pr: 6 }}>
-        <Box>
-          <Typography variant="h6" sx={{ fontWeight: 800 }}>
-            {amenity ? 'Chỉnh sửa tiện ích' : 'Thêm tiện ích'}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {scopeLabel(scope)}
-          </Typography>
-        </Box>
-        <IconButton
-          aria-label="Đóng"
-          onClick={onClose}
-          disabled={busy}
-          sx={{ position: 'absolute', right: 12, top: 12 }}
-        >
-          <X size={20} />
-        </IconButton>
-      </DialogTitle>
-
-      <DialogContent dividers>
+    })}
+      footer={<>
+        <Button variant="outlined" color="secondary" onClick={onClose} disabled={busy}>Hủy</Button>
+        <Button type="submit" variant="contained" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu tiện ích'}</Button>
+      </>}>
         <Stack spacing={2.25}>
           <TextField
             {...register('name')}
@@ -98,12 +76,5 @@ export function AmenityEditorDialog({
             </MenuItem>)}
           </TextField>} />
         </Stack>
-      </DialogContent>
-
-      <DialogActions sx={{ p: 2.5 }}>
-        <Button color="inherit" onClick={onClose} disabled={busy}>Hủy</Button>
-        <Button type="submit" variant="contained" disabled={busy}>{busy ? 'Đang lưu…' : 'Lưu tiện ích'}</Button>
-      </DialogActions>
-    </Box>
-  </Dialog>;
+      </CmsDialog>;
 }

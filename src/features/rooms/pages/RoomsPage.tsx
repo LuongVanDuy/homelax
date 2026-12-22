@@ -1,9 +1,9 @@
 import { useSessionState } from '../../../hooks/useSessionState';
-import { CmsFilterField, CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCard, CmsFilterBar, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
+import { CmsFilterField, CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCard, CmsFilterBar, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
 import { useCmsPageBounds } from '../../cms/useCmsPageBounds';
 
 import { useState } from 'react';
-import { Autocomplete, Avatar, Box, Button, Divider, InputAdornment, LinearProgress, MenuItem, Paper, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Autocomplete, Avatar, Box, Button, Divider, InputAdornment, LinearProgress, MenuItem, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Archive, ArchiveRestore, DoorOpen, ExternalLink, Eye, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { routeHref } from '../../../app/router/routePaths';
 import type { AppIdentity } from '../../auth/identityStore';
@@ -19,6 +19,7 @@ import { updateAutocompleteSearch, useStableAutocompleteOptions } from '../../..
 import { useBuildingsPageQuery } from '../../buildings/api';
 import { useArchiveRoomMutation, useDeleteRoomMutation, useRestoreRoomMutation, useRoomsPageQuery, useRoomStatsQuery } from '../api';
 import { formatMoney, roomErrorMessage } from '../roomPresentation';
+import { UnitStatusChips, UnitStatusLegend } from '../components/UnitStatusChips';
 import { RoomDetailsDialog } from '../components/RoomDetailsDialog';
 
 type Action = {
@@ -41,7 +42,9 @@ export function RoomsPage({ currentUser }: { currentUser: AppIdentity }) {
   const [storedBuildingSearch, setBuildingSearch] = useSessionState('rooms:building-search', '');
   const buildingCode = initialBuilding || storedBuilding;
   const buildingSearch = initialBuilding && !storedBuildingSearch ? initialBuilding : storedBuildingSearch;
-  const [availability, setAvailability] = useSessionState('rooms:availability', '');
+  const [storedAvailability, setAvailability] = useSessionState('rooms:availability', '');
+  const linkedAvailability = searchParams.get('availability') || '';
+  const availability = linkedAvailability || storedAvailability;
   const [page, setPage] = useSessionState('rooms:page', 0);
   const [rowsPerPage, setRowsPerPage] = useSessionState('rooms:rows', 10);
   
@@ -90,12 +93,13 @@ export function RoomsPage({ currentUser }: { currentUser: AppIdentity }) {
     setSearchParams(current => {
       const next = new URLSearchParams(current);
       next.delete('building');
+      next.delete('availability');
       return next;
     }, { replace: true });
   };
   const stats = statsQuery.data;
 
-  const hardDelete = ['admin', 'superadmin', 'marketing_lead'].includes(
+  const hardDelete = ['admin', 'marketing_lead'].includes(
     String(currentUser?.roleCode || '').toLowerCase(),
   );
   const busy =
@@ -105,22 +109,22 @@ export function RoomsPage({ currentUser }: { currentUser: AppIdentity }) {
 
   const activeCount = stats?.activeTypes || 0;
   const archivedCount = stats?.archivedTypes || 0;
-  const totalUnits = stats?.totalUnits || 0;
-  const vacantUnits = stats?.vacantUnits || 0;
   const visible = rooms;
+
+  const openEditor = (room: RoomType) => navigate(`/cms/rooms/${encodeURIComponent(room.id)}/edit`);
 
   const performAction = async () => {
     if (!action) return;
     try {
       if (action.kind === 'archive') {
         await archiveMutation.mutateAsync(action.room.id);
-        toast.success('Đã lưu trữ loại phòng.');
+        toast.success('Đã lưu trữ phòng.');
       } else if (action.kind === 'restore') {
         await restoreMutation.mutateAsync(action.room.id);
-        toast.success('Đã khôi phục loại phòng.');
+        toast.success('Đã khôi phục phòng.');
       } else {
         await deleteMutation.mutateAsync(action.room.id);
-        toast.success('Đã xóa loại phòng.');
+        toast.success('Đã xóa phòng.');
       }
       setAction(null);
     } catch (error) {
@@ -129,35 +133,24 @@ export function RoomsPage({ currentUser }: { currentUser: AppIdentity }) {
   };
 
   const renderActions = (room: RoomType) => <CmsRowActions disabled={busy} actions={[
- {id:'view',label:'Xem chi tiết',icon:<Eye />,onClick:()=>setDetails(room)},
  {id:'edit',label:'Chỉnh sửa',icon:<Pencil />,onClick:()=>navigate('/cms/rooms/'+encodeURIComponent(room.id)+'/edit')},
  {id:'public',label:'Xem trên website',icon:<ExternalLink />,href:routeHref.room(room.slug || room.id),external:true,hidden:room.lifecycleStatus==='archived'},
+ {id:'view',label:'Xem nhanh',icon:<Eye />,onClick:()=>setDetails(room)},
  {id:'archive',label:room.lifecycleStatus==='archived'?'Khôi phục':'Lưu trữ',icon:room.lifecycleStatus==='archived'?<ArchiveRestore />:<Archive />,onClick:()=>setAction({room,kind:room.lifecycleStatus==='archived'?'restore':'archive'})},
  {id:'delete',label:'Xóa vĩnh viễn',icon:<Trash2 />,danger:true,hidden:!hardDelete,onClick:()=>setAction({room,kind:'delete'})},
 ]} />;
 
   return <Stack spacing={3}>
-    <CmsPageHeader title={<> Quản lý phòng </>} description={<> Loại phòng, giá niêm yết và từng căn vật lý thực tế. </>} actions={<><Button variant="contained" startIcon={<Plus size={18} />} onClick={() => navigate('/cms/rooms/new')}>
-        Thêm loại phòng
+    <CmsPageHeader title="Phòng & căn" description="Mỗi dòng là một phòng của tòa, bên trong có các mã căn cụ thể." actions={<><Button variant="contained" startIcon={<Plus size={18} />} onClick={() => navigate('/cms/rooms/new')}>
+        Thêm phòng
       </Button></>} />
-
-    <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(3, 1fr)' } }}>
-      {[
-        ['Loại phòng hoạt động', activeCount],
-        ['Tổng căn', totalUnits],
-        ['Căn đang trống', vacantUnits],
-      ].map(([label, value]) => <Paper key={String(label)} variant="outlined" sx={{ p: 2, borderRadius: 2.5 }}>
-        <Typography variant="caption" color="text.secondary">{label}</Typography>
-        <Typography variant="h5" sx={{ mt: 0.25, fontWeight: 800 }}>{value}</Typography>
-      </Paper>)}
-    </Box>
 
     {roomsQuery.isError && <ErrorState title="Không tải được phòng" description="Vui lòng kiểm tra kết nối và thử lại." action={<Button onClick={() => { void roomsQuery.refetch(); void statsQuery.refetch(); }}>Thử lại</Button>} />}
 
     <CmsListCard variant="outlined" sx={{ borderRadius: 2.5, overflow: 'hidden' }}>
       <Box sx={{ height: 3 }}>{roomsQuery.isFetching && <LinearProgress sx={{ height: 3 }} />}</Box>
       <CmsFilterBar>
-        <CmsFilterField label="Tìm loại phòng / mã căn" value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }}
+        <CmsFilterField label="Tìm phòng hoặc mã căn" value={search} onChange={(event) => { setSearch(event.target.value); setPage(0); }}
           slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search size={18} /></InputAdornment> } }} />
         <Autocomplete
           options={buildingOptions}
@@ -187,29 +180,36 @@ export function RoomsPage({ currentUser }: { currentUser: AppIdentity }) {
           <MenuItem value="active">Đang hoạt động ({activeCount})</MenuItem>
           <MenuItem value="archived">Lưu trữ ({archivedCount})</MenuItem>
         </CmsFilterField>
-        <CmsFilterField select label="Khả dụng" value={availability} onChange={(event) => { setAvailability(event.target.value); setPage(0); }}>
+        <CmsFilterField select label="Căn trống" value={availability} onChange={(event) => {
+          setAvailability(event.target.value);
+          setPage(0);
+          if (linkedAvailability) setSearchParams(current => {
+            const next = new URLSearchParams(current);
+            next.delete('availability');
+            return next;
+          }, { replace: true });
+        }}>
           <MenuItem value="">Tất cả</MenuItem>
           <MenuItem value="available">Còn căn trống</MenuItem>
           <MenuItem value="full">Hết căn trống</MenuItem>
           <MenuItem value="empty">Chưa có căn</MenuItem>
         </CmsFilterField>
       </CmsFilterBar>
+      <UnitStatusLegend />
 
-      {roomsQuery.isPending || correcting ? <LoadingState label="Đang tải loại phòng…" minHeight={280} /> :
+      {roomsQuery.isPending || correcting ? <LoadingState label="Đang tải phòng…" minHeight={280} /> :
         !roomsQuery.data ? null : !visible.length ? <EmptyState icon={<DoorOpen size={34} />}
-          title={hasFilters ? 'Không có loại phòng phù hợp' : 'Chưa có loại phòng đang hoạt động'}
-          description={hasFilters ? 'Thử thay đổi từ khóa hoặc bộ lọc.' : 'Thêm loại phòng hoặc chọn trạng thái Lưu trữ để tìm loại phòng đã lưu trữ.'}
-          action={hasFilters ? <Button onClick={resetFilters}>Xóa bộ lọc</Button> : <Button onClick={() => navigate('/cms/rooms/new')}>Thêm loại phòng</Button>} /> :
+          title={hasFilters ? 'Không có phòng phù hợp' : 'Chưa có phòng đang hoạt động'}
+          description={hasFilters ? 'Thử thay đổi từ khóa hoặc bộ lọc.' : 'Thêm phòng hoặc chọn trạng thái Lưu trữ để tìm phòng đã lưu trữ.'}
+          action={hasFilters ? <Button onClick={resetFilters}>Xóa bộ lọc</Button> : <Button onClick={() => navigate('/cms/rooms/new')}>Thêm phòng</Button>} /> :
           <>
             <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
               <Table>
                 <TableHead><TableRow>
-                  <TableCell>Loại phòng</TableCell>
+                  <TableCell>Phòng</TableCell>
                   <TableCell>Tòa nhà</TableCell>
-                  <TableCell>Thông số</TableCell>
                   <TableCell>Giá / tháng</TableCell>
-                  <TableCell>Tồn</TableCell>
-                  <TableCell>Khả dụng</TableCell>
+                  <TableCell sx={{ width: '34%' }}>Căn</TableCell>
                   <CmsActionsCell>Thao tác</CmsActionsCell>
                 </TableRow></TableHead>
                 <TableBody>
@@ -229,14 +229,14 @@ export function RoomsPage({ currentUser }: { currentUser: AppIdentity }) {
                     <TableCell>
                       <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center' }}>
                         <Avatar variant="rounded" src={room.coverImage || room.images[0] || undefined} sx={{ width: 46, height: 46 }}><DoorOpen size={20} /></Avatar>
-                        <Box><Typography variant="body2" title={room.id} sx={{ fontWeight: 800 }}>{room.type}</Typography></Box>
+                        <Box><Typography variant="body2" title={room.id} sx={{ fontWeight: 800 }}>{room.type}</Typography>
+                          <Typography variant="caption" color="text.secondary">{room.area} m² · {room.maxOccupants} người</Typography></Box>
                       </Stack>
                     </TableCell>
                     <TableCell><Typography variant="body2" sx={{ fontWeight: 700 }}>{room.buildingCode}</Typography><Typography variant="caption" color="text.secondary">{room.buildingName}</Typography></TableCell>
-                    <TableCell><Typography variant="body2">{room.area} m²</Typography><Typography variant="caption" color="text.secondary">{room.maxOccupants} người</Typography></TableCell>
+                    
                     <TableCell><Typography variant="body2" sx={{ fontWeight: 800 }}>{formatMoney(room.price)}</Typography></TableCell>
-                    <TableCell><Typography variant="body2" sx={{ fontWeight: 800 }}>{room.vacantCount}/{room.totalUnits} trống</Typography><Typography variant="caption" color="text.secondary">{room.totalUnits} căn</Typography></TableCell>
-                    <TableCell><Chip size="small" color={room.vacantCount > 0 ? 'success' : room.totalUnits > 0 ? 'warning' : 'default'} variant="outlined" label={room.status} /></TableCell>
+                    <TableCell><UnitStatusChips room={room} onEdit={() => openEditor(room)} /></TableCell>
                     <CmsActionsCell>{renderActions(room)}</CmsActionsCell>
                   </TableRow>)}
                 </TableBody>
@@ -249,10 +249,7 @@ export function RoomsPage({ currentUser }: { currentUser: AppIdentity }) {
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Typography sx={{ fontWeight: 800 }}>{room.type}</Typography>
                     <Typography variant="body2" color="text.secondary">{room.buildingCode} · {formatMoney(room.price)}</Typography>
-                    <Stack direction="row" spacing={0.75} useFlexGap sx={{ mt: 1, flexWrap: 'wrap' }}>
-                      <Chip size="small" label={`${room.vacantCount}/${room.totalUnits} trống`} />
-                      <Chip size="small" variant="outlined" label={room.status} />
-                    </Stack>
+                    <Box sx={{ mt: 1 }}><UnitStatusChips room={room} onEdit={() => openEditor(room)} /></Box>
                   </Box>
                   {renderActions(room)}
                 </Stack>
@@ -274,12 +271,12 @@ export function RoomsPage({ currentUser }: { currentUser: AppIdentity }) {
     }} />}
 
     <ConfirmDialog open={Boolean(action)} loading={busy} onClose={() => setAction(null)} onConfirm={performAction}
-      title={action?.kind === 'delete' ? 'Xóa vĩnh viễn loại phòng?' : action?.kind === 'restore' ? 'Khôi phục loại phòng?' : 'Lưu trữ loại phòng?'}
+      title={action?.kind === 'delete' ? 'Xóa vĩnh viễn phòng?' : action?.kind === 'restore' ? 'Khôi phục phòng?' : 'Lưu trữ phòng?'}
       description={action ? action.kind === 'delete'
-        ? `Xóa “${action.room.type}”? API sẽ chặn nếu còn căn hoặc lịch sử lịch xem.`
+        ? `Xóa “${action.room.type}”? Không xóa được khi phòng còn căn hoặc đã có lịch xem.`
         : action.kind === 'restore'
           ? `Khôi phục “${action.room.type}” về trạng thái hoạt động?`
-          : `Lưu trữ “${action.room.type}”? Các căn được giữ nguyên và loại phòng sẽ ẩn khỏi public.` : ''}
+          : `Lưu trữ “${action.room.type}”? Các căn được giữ nguyên và phòng sẽ ẩn khỏi website.` : ''}
       confirmLabel={action?.kind === 'delete' ? 'Xóa vĩnh viễn' : action?.kind === 'restore' ? 'Khôi phục' : 'Lưu trữ'}
       danger={action?.kind === 'delete'} />
 

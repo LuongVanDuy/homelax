@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Tab, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, MenuItem, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
 import { shopCategoryWriteSchema, type ShopAdminProduct, type ShopCategory, type ShopCategoryWrite } from '@tinyhouse/contracts';
-import { CmsActionsCell, CmsBadge as Chip, CmsFilterBar, CmsFilterField, CmsListCard, CmsPageHeader, CmsRowActions, CmsTable as Table, CmsTablePagination as TablePagination } from '../../components/cms';
+import { CmsActionsCell, CmsBadge as Chip, CmsFilterBar, CmsFilterField, CmsListCard, CmsPageHeader, CmsQueueTabs, CmsRowActions, CmsTable as Table, CmsTablePagination as TablePagination, CmsDialog } from '../../components/cms';
 import { Controller, useForm, zodResolver } from '../../app/forms';
 import { ConfirmDialog } from '../../components/ui/dialogs/ConfirmDialog';
 import { LoadingState } from '../../components/ui/feedback/LoadingState';
@@ -20,24 +20,22 @@ function CategoryEditor({ category, nextOrder, onClose }: { category?: ShopCateg
     defaultValues: { name: category?.name || '', slug: category?.slug || '', sortOrder: category?.sortOrder ?? nextOrder },
   });
   const nameField = register('name');
-  return <Dialog open fullWidth maxWidth="sm" onClose={save.isPending ? undefined : onClose}>
-    <Box component="form" onSubmit={handleSubmit(async body => {
+  return <CmsDialog plain title={category ? 'Sửa danh mục' : 'Thêm danh mục'} maxWidth="sm" busy={save.isPending} onClose={onClose}
+      onSubmit={handleSubmit(async body => {
       try { await save.mutateAsync({ path: category ? `categories/${category.id}` : 'categories', method: category ? 'patch' : 'post', body }); toast.success('Đã lưu danh mục.'); onClose(); }
       catch (error) { toast.error(shopError(error)); }
-    })}>
-      <DialogTitle>{category ? 'Sửa danh mục' : 'Thêm danh mục'}</DialogTitle>
-      <DialogContent><Stack spacing={2.5} sx={{ pt: 1 }}>
+    })}
+      footer={<>
+        <Button variant="outlined" color="secondary" onClick={onClose} disabled={save.isPending}>Hủy</Button><Button type="submit" variant="contained" disabled={save.isPending}>Lưu danh mục</Button>
+      </>}><Stack spacing={2.5}>
         <TextField label="Tên danh mục" required {...nameField} onChange={event => {
           void nameField.onChange(event);
           if (!category && !dirtyFields.slug) setValue('slug', shopSlugFromName(getValues('name')));
         }} error={!!errors.name} helperText={errors.name?.message} disabled={save.isPending} />
-        <TextField label="Slug" required {...register('slug')} error={!!errors.slug} helperText={errors.slug?.message || 'Dùng trong đường dẫn /gian-hang?danh-muc=slug'} disabled={save.isPending} />
+        <TextField label="Đường dẫn trên website" required {...register('slug')} error={!!errors.slug} helperText={errors.slug?.message || 'Dùng trong đường dẫn /gian-hang?danh-muc=slug'} disabled={save.isPending} />
         <Controller control={control} name="sortOrder" render={({ field }) => <TextField label="Thứ tự hiển thị" type="number" value={field.value}
           onChange={event => field.onChange(Number(event.target.value) || 0)} error={!!errors.sortOrder} helperText={errors.sortOrder?.message || 'Số nhỏ hiển thị trước.'} disabled={save.isPending} />} />
-      </Stack></DialogContent>
-      <DialogActions sx={{ p: 2 }}><Button onClick={onClose} disabled={save.isPending}>Hủy</Button><Button type="submit" variant="contained" disabled={save.isPending}>Lưu danh mục</Button></DialogActions>
-    </Box>
-  </Dialog>;
+      </Stack></CmsDialog>;
 }
 
 export function ShopAdminPage({ canManage }: { canManage: boolean }) {
@@ -53,20 +51,20 @@ export function ShopAdminPage({ canManage }: { canManage: boolean }) {
   const rows = (products.data?.items || []) as ShopAdminProduct[];
   const nextOrder = Math.max(0, ...(categories.data || []).map(item => item.sortOrder + 1));
 
-  return <Stack spacing={3}>
+  const tabs = <CmsQueueTabs label="Mục của Gian hàng" value={tab} onChange={setTab} tabs={[
+    { value: 'products', label: 'Sản phẩm' }, { value: 'categories', label: 'Danh mục' }, { value: 'settings', label: 'Cài đặt gian hàng' },
+  ]} />;
+
+  return <Stack spacing={2}>
     <CmsPageHeader title="Gian hàng" description="Đăng sản phẩm theo danh mục. Khách bấm Đặt hàng sẽ được chuyển sang Zalo, website không bán hàng trực tiếp."
       actions={tab === 'settings' ? undefined : <Button variant="contained" startIcon={<Plus size={18} />}
         disabled={tab === 'products' && (!categories.data?.length || categories.isError)}
         onClick={() => tab === 'products' ? navigate('/cms/shop/new') : setCategoryEditor('new')}>{tab === 'products' ? 'Thêm sản phẩm' : 'Thêm danh mục'}</Button>} />
-    <Tabs value={tab} onChange={(_, value) => setTab(value)}>
-      <Tab value="products" label="Sản phẩm" />
-      {canManage && <Tab value="categories" label="Danh mục" />}
-      {canManage && <Tab value="settings" label="Cài đặt gian hàng" />}
-    </Tabs>
-    {tab === 'settings' ? <ShopSettingsPanel /> : <>
+    {tab === 'settings' ? <><CmsListCard>{tabs}</CmsListCard><ShopSettingsPanel /></> : <>
       {(categories.isError || products.isError) && <Alert severity="error" action={<Button onClick={() => { void categories.refetch(); void products.refetch(); }}>Tải lại</Button>}>Không tải được dữ liệu Gian hàng.</Alert>}
       {tab === 'products' && categories.data && !categories.data.length && <Alert severity="info">{canManage ? 'Tạo danh mục ở tab Danh mục trước khi thêm sản phẩm.' : 'Chưa có danh mục. Nhờ quản trị viên tạo danh mục trước.'}</Alert>}
       <CmsListCard variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
+        {canManage && tabs}
         {tab === 'products' ? <>
           <CmsFilterBar>
             <CmsFilterField label="Tìm sản phẩm" value={search} sx={{ minWidth: 0, gridColumn: { sm: '1 / -1', lg: 'auto' } }} onChange={event => { setSearch(event.target.value); setPage(0); }} />
@@ -100,7 +98,7 @@ export function ShopAdminPage({ canManage }: { canManage: boolean }) {
           <TablePagination component="div" count={products.data?.pagination.total || 0} page={page} rowsPerPage={10} rowsPerPageOptions={[10]}
             onPageChange={(_, next) => setPage(next)} labelDisplayedRows={({ from, to, count }) => `${from}–${to} / ${count}`} />
         </> : <TableContainer><Table>
-          <TableHead><TableRow><TableCell>Danh mục</TableCell><TableCell>Slug</TableCell><TableCell>Thứ tự</TableCell><TableCell>Số sản phẩm</TableCell><CmsActionsCell>Thao tác</CmsActionsCell></TableRow></TableHead>
+          <TableHead><TableRow><TableCell>Danh mục</TableCell><TableCell>Đường dẫn</TableCell><TableCell>Thứ tự</TableCell><TableCell>Số sản phẩm</TableCell><CmsActionsCell>Thao tác</CmsActionsCell></TableRow></TableHead>
           <TableBody>{categories.data?.map(item => <TableRow key={item.id}>
             <TableCell>{item.name}</TableCell><TableCell>{item.slug}</TableCell><TableCell>{item.sortOrder}</TableCell><TableCell>{item.productCount}</TableCell>
             <CmsActionsCell><CmsRowActions actions={[

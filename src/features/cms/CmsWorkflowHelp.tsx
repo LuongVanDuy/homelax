@@ -1,5 +1,6 @@
-import { useId, useState } from 'react';
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { useState } from 'react';
+import { Box, Button, IconButton, Stack, Tooltip, Typography } from '@mui/material';
+import { CmsDialog } from '../../components/cms';
 import { CircleHelp } from 'lucide-react';
 import { Link } from 'react-router';
 import { isAffiliateRole } from '@tinyhouse/contracts';
@@ -10,7 +11,6 @@ export function CmsWorkflowHelp({ section, title, navigation, roleCode }: {
   section: string; title: string; navigation: readonly CmsNavigationItem[]; roleCode: string;
 }) {
   const [open, setOpen] = useState(false);
-  const titleId = useId();
   const guide = workflowGuides[section as keyof typeof workflowGuides];
   if (!guide) return null;
   const steps = section === 'commissionHistory' && isAffiliateRole(roleCode) ? [
@@ -33,9 +33,10 @@ export function CmsWorkflowHelp({ section, title, navigation, roleCode }: {
       <IconButton aria-label="Hướng dẫn thao tác" aria-haspopup="dialog" onClick={() => setOpen(true)}
         sx={{ display: { xs: 'inline-flex', md: 'none' }, width: 44, height: 44, flexShrink: 0 }}><CircleHelp size={20} /></IconButton>
     </Tooltip>
-    <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth="sm" aria-labelledby={titleId}>
-      <DialogTitle id={titleId}>Hướng dẫn {title.toLocaleLowerCase('vi')}</DialogTitle>
-      <DialogContent dividers>
+    {open && <CmsDialog plain title={<>Hướng dẫn {title.toLocaleLowerCase('vi')}</>} maxWidth="sm" onClose={() => setOpen(false)}
+      footer={<>
+        <Button variant="outlined" color="secondary" onClick={() => setOpen(false)}>Đóng</Button>
+      </>}>
         <Stack component="ol" spacing={1.5} sx={{ m: 0, pl: 2.5 }}>
           {steps.map(step => <Typography component="li" key={step}>{step}</Typography>)}
         </Stack>
@@ -45,8 +46,6 @@ export function CmsWorkflowHelp({ section, title, navigation, roleCode }: {
             {related.map(item => <Button key={item.code} component={Link} to={item.path} onClick={() => setOpen(false)}>{item.label}</Button>)}
           </Stack>
         </Box>}
-      </DialogContent>
-      <DialogActions><Button onClick={() => setOpen(false)}>Đóng</Button></DialogActions>
-    </Dialog>
+      </CmsDialog>}
   </>;
 }

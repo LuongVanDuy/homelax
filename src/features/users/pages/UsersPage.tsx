@@ -3,13 +3,14 @@ import { CmsFilterField, CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCa
 import { useState } from 'react';
 import { Avatar, Box, Button, Divider, InputAdornment, LinearProgress, MenuItem, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Eye, Check, CircleX, KeyRound, LockKeyhole, Pencil, Plus, Search, ShieldCheck, Trash2, Users } from 'lucide-react';
-import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router';
+import { Link as RouterLink, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { USER_STATUSES, type UserStatus, type UserSummary } from '@tinyhouse/contracts';
 import { designTokens } from '../../../app/theme/tokens';
 import { ConfirmDialog } from '../../../components/ui/dialogs/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/feedback/EmptyState';
 import { ErrorState } from '../../../components/ui/feedback/ErrorState';
 import { LoadingState } from '../../../components/ui/feedback/LoadingState';
+import { SearchSelect } from '../../../components/ui/forms/SearchSelect';
 import { toast } from '../../../lib/toast';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import type { AppIdentity } from '../../auth/identityStore';
@@ -30,6 +31,9 @@ function Status({ status }: { status: string }) {
 
 export function UsersPage({ currentUser }: { currentUser: AppIdentity }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  // Personal data travels in router state, never in the URL.
+  const requestedUser = (location.state as { newUser?: { name: string; phone: string } } | null)?.newUser;
   const showUser = (id: string) => navigate(`/cms/users/${encodeURIComponent(id)}`);
   const rolesQuery = useRolesQuery();
   const statusMutation = useUserStatusMutation();
@@ -41,7 +45,13 @@ export function UsersPage({ currentUser }: { currentUser: AppIdentity }) {
   const [statusFilter, setStatusFilter] = useState('');
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
-  const [editor, setEditor] = useState<{ user?: UserSummary } | null>(null);
+  const [editor, setEditor] = useState<{ user?: UserSummary; initialValues?: { name: string; phone: string } } | null>(
+    () => requestedUser ? { initialValues: requestedUser } : null,
+  );
+  const closeEditor = () => {
+    setEditor(null);
+    if (requestedUser) navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  };
   const [resetUser, setResetUser] = useState<UserSummary | null>(null);
   const [action, setAction] = useState<Action | null>(null);
   
@@ -112,7 +122,7 @@ export function UsersPage({ currentUser }: { currentUser: AppIdentity }) {
 
   return (
     <Stack spacing={3}>
-      <CmsPageHeader title={<> Quản lý tài khoản </>} description={<> Tạo tài khoản, duyệt người dùng và quản lý trạng thái truy cập. </>} actions={<><Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+      <CmsPageHeader title={<> Tài khoản </>} description={<> Tạo tài khoản, duyệt người dùng và quản lý trạng thái truy cập. </>} actions={<><Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
           <Button component={RouterLink} to="/cms/permissions" color="inherit" startIcon={<ShieldCheck size={18} />}>Vai trò & quyền</Button>
           <Button variant="contained" startIcon={<Plus size={18} />} onClick={() => setEditor({})} disabled={!editorReady}>Tạo tài khoản</Button>
         </Stack></>} />
@@ -134,11 +144,8 @@ export function UsersPage({ currentUser }: { currentUser: AppIdentity }) {
             <MenuItem value="">Tất cả</MenuItem>
             <MenuItem value="pending">Chờ duyệt</MenuItem>
           </CmsFilterField>
-          <CmsFilterField label="Vai trò" value={roleFilter} select onChange={(event) => { setRoleFilter(event.target.value); setPage(0); }}
-            fullWidth sx={{ minWidth: 0 }} slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}>
-            <MenuItem value="">Tất cả vai trò</MenuItem>
-            {roles.map((role) => <MenuItem key={role.id} value={role.code}>{role.name}</MenuItem>)}
-          </CmsFilterField>
+          <SearchSelect label="Vai trò" placeholder="Tất cả vai trò" value={roleFilter} onChange={(value) => { setRoleFilter(value); setPage(0); }}
+            options={roles.map((role) => ({ id: role.code, label: role.name }))} />
           <CmsFilterField label="Trạng thái" value={statusFilter} select onChange={(event) => { setStatusFilter(event.target.value); setPage(0); }}
             fullWidth sx={{ minWidth: 0 }} slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}>
             <MenuItem value="">Tất cả trạng thái</MenuItem>
@@ -213,7 +220,7 @@ export function UsersPage({ currentUser }: { currentUser: AppIdentity }) {
 
       
 
-      {editor && <UserEditorDialog user={editor.user} roles={roles} currentUserId={currentUserId} onClose={() => setEditor(null)} />}
+      {editor && editorReady && <UserEditorDialog user={editor.user} initialValues={editor.initialValues} roles={roles} currentUserId={currentUserId} onClose={closeEditor} />}
       {resetUser && <ResetUserPasswordDialog user={resetUser} onClose={() => setResetUser(null)} />}
       <ConfirmDialog open={Boolean(action)} loading={busy} onClose={() => setAction(null)} onConfirm={confirmAction}
         title={action?.kind === 'delete' ? 'Xóa tài khoản?' : action?.kind === 'status' && action.status === 'Hoạt động' ? 'Kích hoạt tài khoản?' : 'Đổi trạng thái tài khoản?'}

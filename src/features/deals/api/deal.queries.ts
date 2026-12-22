@@ -3,6 +3,7 @@ import {
   dealAssigneeListSchema,
   dealPageSchema,
   dealRoomUnitHistorySchema,
+  dealStatsSchema,
   dealSummarySchema,
   type DealListQuery,
 } from '@tinyhouse/contracts';
@@ -20,6 +21,16 @@ export function useDealsPageQuery(params: Partial<DealListQuery>, enabled = true
     staleTime: 30_000,
     refetchOnMount: 'always',
     placeholderData: (previous) => previous,
+    enabled,
+  });
+}
+
+export function useDealStatsQuery(enabled = true) {
+  return useQuery({
+    queryKey: dealKeys.stats(),
+    queryFn: async () => dealStatsSchema.parse(await ApiClient.get('/v2/deals/stats', { bypassCache: true })),
+    staleTime: 30_000,
+    refetchOnMount: 'always',
     enabled,
   });
 }

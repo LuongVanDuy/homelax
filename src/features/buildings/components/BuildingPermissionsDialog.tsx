@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, InputAdornment, List, ListItemButton, ListItemText, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material';
+import { Button, Checkbox, FormControlLabel, InputAdornment, List, ListItemButton, ListItemText, Radio, RadioGroup, Stack, TextField, Typography } from '@mui/material';
+import { CmsDialog } from '../../../components/cms';
 import { Search } from 'lucide-react';
 import { toast } from '../../../lib/toast';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
@@ -35,7 +36,7 @@ export function BuildingPermissionsDialog({
     order: 'asc',
   });
   const users = (usersQuery.data?.items || []).filter(
-    (user) => !['admin', 'superadmin', 'marketing_lead'].includes(user.roleCode),
+    (user) => !['admin', 'marketing_lead'].includes(user.roleCode),
   );
 
   const toggle = (id: string) =>
@@ -67,15 +68,15 @@ export function BuildingPermissionsDialog({
     toast.error(`${failed.length}/${buildings.length} tòa chưa lưu được: ${buildingErrorMessage(failed[0].reason)}`);
   };
 
-  return <Dialog open fullWidth maxWidth="sm" onClose={saving ? undefined : onClose}>
-    <DialogTitle>{single ? 'Phân quyền xem tòa nhà' : `Phân quyền ${buildings.length} tòa nhà`}</DialogTitle>
-    <DialogContent dividers>
+  return <CmsDialog plain title={single ? `Ai được xem tòa ${buildings[0].code}` : `Phân quyền ${buildings.length} tòa nhà`}
+    subtitle={single ? undefined : buildings.map((building) => building.code).join(', ')} maxWidth="sm" busy={saving} onClose={onClose}
+      footer={<>
+        <Button variant="outlined" color="secondary" onClick={onClose} disabled={saving}>Hủy</Button>
+      <Button variant="contained" disabled={saving || (!single && !selected.length)} onClick={() => void save()}>
+        {saving ? 'Đang lưu…' : 'Lưu phân quyền'}
+      </Button>
+      </>}>
       <Stack spacing={2}>
-        <Typography variant="body2" color="text.secondary">
-          {single
-            ? `Chọn tài khoản được phép xem/quản lý tòa “${buildings[0].code}”.`
-            : `Áp dụng cho: ${buildings.map((building) => building.code).join(', ')}.`}
-        </Typography>
         {!single && <RadioGroup row value={mode} onChange={(event) => setMode(event.target.value as Mode)}>
           <FormControlLabel value="add" control={<Radio />} label="Thêm quyền" />
           <FormControlLabel value="remove" control={<Radio />} label="Gỡ quyền" />
@@ -101,12 +102,5 @@ export function BuildingPermissionsDialog({
           </Typography>}
         </List>
       </Stack>
-    </DialogContent>
-    <DialogActions sx={{ px: 3, py: 2.5 }}>
-      <Button color="inherit" onClick={onClose} disabled={saving}>Hủy</Button>
-      <Button variant="contained" disabled={saving || (!single && !selected.length)} onClick={() => void save()}>
-        {saving ? 'Đang lưu…' : 'Lưu phân quyền'}
-      </Button>
-    </DialogActions>
-  </Dialog>;
+    </CmsDialog>;
 }

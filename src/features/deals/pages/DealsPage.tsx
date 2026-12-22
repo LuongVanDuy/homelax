@@ -1,7 +1,8 @@
 import { Eye, Plus, ReceiptText, Search } from 'lucide-react';
-import { CmsRowActions, CmsActionsCell, CmsFilterField, CmsPageHeader, CmsListCard, CmsFilterBar, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
+import { CmsRowActions, CmsActionsCell, CmsFilterField, CmsPageHeader, CmsQueueTabs, CmsListCard, CmsFilterBar, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
 
 import { useState } from 'react';
+import { DEAL_STAGE_GROUPS, type DealListQuery } from '@tinyhouse/contracts';
 import type { AppIdentity } from '../../auth/identityStore';
 import { Box, Button, Divider, InputAdornment, LinearProgress, MenuItem, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 
@@ -11,16 +12,23 @@ import { EmptyState } from '../../../components/ui/feedback/EmptyState';
 import { ErrorState } from '../../../components/ui/feedback/ErrorState';
 import { LoadingState } from '../../../components/ui/feedback/LoadingState';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
-import { useDealsPageQuery } from '../api';
-import { formatDealMoney, getDealStage } from '../dealPresentation';
+import { useDealsPageQuery, useDealStatsQuery } from '../api';
+import { formatDealDate, formatDealMoney, getDealStage } from '../dealPresentation';
 import { DealCreateDialog } from '../components/DealCreateDialog';
 import { DealDetailsDialog } from '../components/DealDetailsDialog';
 import { RentalScheduleTimeline } from '../components/RentalScheduleTimeline';
+
+type DealQueue = DealListQuery['stageGroup'];
+const DEAL_QUEUES: readonly string[] = ['todo', ...DEAL_STAGE_GROUPS];
 
 export function DealsPage({ currentUser }: { currentUser: AppIdentity }) {
   const dialogs = useCmsRecordDialog('deal', ['createFromBooking', 'createDirectFor']);
   const { params: searchParams, selectedId, createOpen, openDetails: openDeal } = dialogs;
   const [search, setSearch] = useState('');
+  const [queue, setQueue] = useState<DealQueue>(() => {
+    const requested = searchParams.get('group') || '';
+    return (DEAL_QUEUES.includes(requested) ? requested : '') as DealQueue;
+  });
   const [view, setView] = useState<'list' | 'schedule'>('list');
   const [sort, setSort] = useState('created-desc');
   const [page, setPage] = useState(0);
@@ -44,11 +52,15 @@ export function DealsPage({ currentUser }: { currentUser: AppIdentity }) {
     bookingId: '',
     customerId: '',
     lifecycleStatus: '',
+    stageGroup: view === 'list' ? queue : '',
     rentalSchedule: view === 'schedule' ? 'scheduled' : '',
     rentalDateFrom: '',
     rentalDateTo: '',
     ...sortParams,
   });
+  const stats = useDealStatsQuery();
+  const counts = stats.data;
+  const filtered = Boolean(search.trim() || (view === 'list' && queue));
   const deals = query.data?.items || [];
   const total = query.data?.pagination.total || 0;
   const { correcting, canShowPagination } = useCmsPageBounds(view === 'list' ? page : 0, rowsPerPage, query, setPage);
@@ -60,6 +72,18 @@ export function DealsPage({ currentUser }: { currentUser: AppIdentity }) {
 
     <CmsListCard variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
       <Box sx={{ height: 3 }}>{query.isFetching && <LinearProgress sx={{ height: 3 }} />}</Box>
+      {view === 'list' && <CmsQueueTabs label="Nhóm giao dịch" value={queue || 'all'}
+        onChange={(value) => { setQueue(value === 'all' ? '' : value as DealQueue); setPage(0); }}
+        tabs={[
+          { value: 'all', label: 'Tất cả', count: counts?.total },
+          { value: 'todo', label: 'Cần xử lý', count: counts?.todo, attention: true },
+          { value: 'contract', label: 'Chờ ký', count: counts?.contract },
+          { value: 'deposit', label: 'Chờ cọc', count: counts?.deposit },
+          { value: 'schedule', label: 'Thiếu lịch thuê', count: counts?.schedule },
+          { value: 'renting', label: 'Đang thuê', count: counts?.renting },
+          { value: 'ended', label: 'Hết lịch thuê', count: counts?.ended },
+          { value: 'cancelled', label: 'Đã hủy', count: counts?.cancelled },
+        ]} />}
       <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
         <CmsFilterBar inset>
           <CmsFilterField
@@ -95,11 +119,11 @@ export function DealsPage({ currentUser }: { currentUser: AppIdentity }) {
         minHeight={320}
       /> : !query.data ? null : !deals.length ? <EmptyState
         icon={<ReceiptText size={36} />}
-        title={search.trim() ? 'Không có giao dịch phù hợp' : view === 'schedule' ? 'Chưa có lịch thuê' : 'Chưa có giao dịch thuê'}
-        description={search.trim() ? 'Thử từ khóa khác hoặc xóa tìm kiếm.' : view === 'schedule' ? 'Lịch thuê xuất hiện khi giao dịch đã có thời gian thuê.' : canCreate
+        title={filtered ? 'Không có giao dịch phù hợp' : view === 'schedule' ? 'Chưa có lịch thuê' : 'Chưa có giao dịch thuê'}
+        description={filtered ? 'Thử nhóm khác hoặc xóa bộ lọc.' : view === 'schedule' ? 'Lịch thuê xuất hiện khi giao dịch đã có thời gian thuê.' : canCreate
           ? 'Khi khách quyết định thuê, tạo giao dịch từ lịch xem hoặc tạo trực tiếp.'
           : 'Chưa có giao dịch nào trong phạm vi được phân cho bạn.'}
-        action={search.trim() ? <Button onClick={() => { setSearch(''); setPage(0); }}>Xóa tìm kiếm</Button>
+        action={filtered ? <Button onClick={() => { setSearch(''); setQueue(''); setPage(0); }}>Xóa bộ lọc</Button>
           : view === 'schedule' ? <Button onClick={() => { setView('list'); setPage(0); }}>Xem danh sách giao dịch</Button>
           : canCreate ? <Button variant="contained" onClick={dialogs.openCreate}>Tạo giao dịch</Button> : undefined}
       /> : view === 'schedule' ? <>
@@ -160,9 +184,9 @@ export function DealsPage({ currentUser }: { currentUser: AppIdentity }) {
                   </Typography>
                 </TableCell>
                 <TableCell>
-                  <Typography variant="body2" sx={{ fontWeight: 700 }}>{deal.rentalStartDate || 'Chưa có lịch'}</Typography>
+                  <Typography variant="body2" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{deal.rentalStartDate ? formatDealDate(deal.rentalStartDate) : 'Chưa có lịch'}</Typography>
                   <Typography variant="caption" color="text.secondary">
-                    {deal.rentalEndDate ? `→ ${deal.rentalEndDate}` : deal.rentalStartDate ? 'Chưa có ngày kết thúc' : '-'}
+                    {deal.rentalEndDate ? `→ ${formatDealDate(deal.rentalEndDate)}` : deal.rentalStartDate ? 'Chưa có ngày kết thúc' : '-'}
                   </Typography>
                 </TableCell>
                 <TableCell>

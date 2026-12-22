@@ -16,7 +16,7 @@ export function roleCanBeDeleted(role: RoleSummary, userCount: number | undefine
 export function roleDeleteReason(role: RoleSummary, userCount: number | undefined) {
   if (isSystemRole(role.code)) return 'Vai trò quản trị hệ thống';
   if (role.code === 'customer') return 'Vai trò Khách hàng được hệ thống bảo vệ';
-  if (role.code === 'ctv_sale') return 'Vai trò CTV consumer được hệ thống bảo vệ';
+  if (role.code === 'ctv_sale') return 'Vai trò Cộng tác viên được hệ thống bảo vệ';
   if (role.code === 'commission_accountant') return 'Vai trò Kế toán hoa hồng được hệ thống bảo vệ';
   if ((ROLE_RESERVED_CODES as readonly string[]).includes(role.code)) return 'Vai trò hệ thống được bảo vệ';
   if (userCount === undefined) return 'Chưa tải được số tài khoản';

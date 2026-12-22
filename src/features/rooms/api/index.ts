@@ -10,9 +10,8 @@ export {
 } from './room.queries';
 export {
   useSaveRoomMutation,
-  useCreateRoomUnitMutation,
+  useSaveRoomUnitsMutation,
   useUpdateRoomUnitMutation,
-  useDeleteRoomUnitMutation,
   useDeleteRoomMutation,
   useArchiveRoomMutation,
   useRestoreRoomMutation,

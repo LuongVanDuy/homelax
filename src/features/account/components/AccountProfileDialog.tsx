@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Avatar, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Avatar, Box, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { CmsDialog } from '../../../components/cms';
 import { Camera, Trash2 } from 'lucide-react';
 import { profileBirthDateSchema, profilePhoneSchema, type AccountUser } from '@tinyhouse/contracts';
 import { Controller, useForm, z, zodResolver } from '../../../app/forms';
@@ -31,8 +32,8 @@ export function AccountProfileDialog({ user, self, onClose }: { user: AccountUse
     const field = register(key);
     return { ...field, inputRef: field.ref, ref: undefined, error: Boolean(errors[key]), helperText: errors[key]?.message };
   };
-  return <Dialog open fullWidth maxWidth="sm" onClose={isSubmitting ? undefined : onClose} aria-labelledby="account-profile-title">
-    <Box component="form" noValidate onSubmit={event => { void handleSubmit(async values => {
+  return <CmsDialog plain title="Chỉnh sửa hồ sơ" maxWidth="sm" busy={isSubmitting} onClose={onClose}
+      onSubmit={event => { void handleSubmit(async values => {
       if (busyRef.current) return;
       busyRef.current = true;
       const guard = accountSessionGuard();
@@ -55,9 +56,11 @@ export function AccountProfileDialog({ user, self, onClose }: { user: AccountUse
         }
         toast.error(error instanceof Error ? error.message : 'Không thể lưu hồ sơ.');
       } finally { busyRef.current = false; }
-    })(event); }}>
-      <DialogTitle id="account-profile-title">Chỉnh sửa hồ sơ</DialogTitle>
-      <DialogContent dividers>
+    })(event); }}
+      footer={<>
+        <Button variant="outlined" color="secondary" onClick={onClose} disabled={isSubmitting}>Hủy</Button>
+        <Button type="submit" variant="contained" disabled={isSubmitting}>{isSubmitting ? 'Đang lưu…' : 'Lưu thay đổi'}</Button>
+      </>}>
         <Stack spacing={3}>
           <Stack direction="row" spacing={2} sx={{ alignItems: 'center' }}>
             <Avatar src={preview || undefined} alt={user.name} sx={{ width: 72, height: 72 }}>{user.name.slice(0, 1)}</Avatar>
@@ -93,11 +96,5 @@ export function AccountProfileDialog({ user, self, onClose }: { user: AccountUse
           </Stack>
           <TextField {...bind('address')} label="Địa chỉ cá nhân" autoComplete="street-address" multiline minRows={2} disabled={isSubmitting} />
         </Stack>
-      </DialogContent>
-      <DialogActions sx={{ p: 2.5 }}>
-        <Button color="inherit" onClick={onClose} disabled={isSubmitting}>Hủy</Button>
-        <Button type="submit" variant="contained" disabled={isSubmitting}>{isSubmitting ? 'Đang lưu…' : 'Lưu thay đổi'}</Button>
-      </DialogActions>
-    </Box>
-  </Dialog>;
+      </CmsDialog>;
 }

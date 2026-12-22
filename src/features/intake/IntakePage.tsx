@@ -1,4 +1,4 @@
-import { CmsFilterField, CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCard, CmsFilterBar, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination } from '../../components/cms';
+import { CmsFilterField, CmsActionsCell, CmsRowActions, CmsPageHeader, CmsQueueTabs, CmsListCard, CmsFilterBar, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination } from '../../components/cms';
 
 import { useState } from 'react';
 import { Alert, Box, Button, InputAdornment, LinearProgress, MenuItem, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
@@ -14,10 +14,11 @@ import { intakeColors, intakeDate, intakeKinds, intakeStatuses } from './intakeP
 import { IntakeDetailDialog } from './IntakeDetailDialog';
 
 export function IntakePage() {
-  const { selectedId, openDetails, close } = useCmsRecordDialog('request', []);
+  const { selectedId, openDetails, close, params } = useCmsRecordDialog('request', []);
   const [search,setSearch] = useState('');
   const [kind,setKind] = useState('');
-  const [status,setStatus] = useState('');
+  const [status,setStatus] = useState(() => { const requested = params.get('group') || ''; return requested in intakeStatuses ? requested : ''; });
+  const waiting = useIntakeList({ status: 'new', page: 1, pageSize: 1 });
   const [order,setOrder] = useState<'asc'|'desc'>('desc');
   const [page,setPage] = useState(0);
   const [pageSize,setPageSize] = useState(10);
@@ -32,14 +33,15 @@ export function IntakePage() {
     {query.isError && <Alert severity="error" action={<Button onClick={()=>void query.refetch()} color="inherit">Thử lại</Button>}>Không tải được danh sách yêu cầu.</Alert>}
     <CmsListCard variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
       <Box sx={{ height: 3 }}>{query.isFetching && <LinearProgress sx={{ height: 3 }} />}</Box>
+      <CmsQueueTabs label="Trạng thái yêu cầu" value={status || 'all'}
+        onChange={value => { setStatus(value === 'all' ? '' : value); setPage(0); }}
+        tabs={[{ value: 'all', label: 'Tất cả' }, ...Object.entries(intakeStatuses).map(([value,label]) => ({ value, label,
+          ...(value === 'new' ? { count: waiting.data?.pagination.total, attention: true } : {}) }))]} />
       <CmsFilterBar>
         <CmsFilterField label="Tìm yêu cầu" placeholder="Tên, SĐT hoặc nhu cầu" value={search} onChange={e=>{setSearch(e.target.value);setPage(0);}}
           slotProps={{ inputLabel: { shrink:true }, input:{startAdornment:<InputAdornment position="start"><Search size={18}/></InputAdornment>} }} />
         <CmsFilterField select label="Loại yêu cầu" value={kind} onChange={e=>{setKind(e.target.value);setPage(0);}} slotProps={{ inputLabel:{shrink:true},select:{displayEmpty:true} }}>
           <MenuItem value="">Tất cả loại yêu cầu</MenuItem>{Object.entries(intakeKinds).map(([value,label])=><MenuItem key={value} value={value}>{label}</MenuItem>)}
-        </CmsFilterField>
-        <CmsFilterField select label="Trạng thái" value={status} onChange={e=>{setStatus(e.target.value);setPage(0);}} slotProps={{ inputLabel:{shrink:true},select:{displayEmpty:true} }}>
-          <MenuItem value="">Tất cả trạng thái</MenuItem>{Object.entries(intakeStatuses).map(([value,label])=><MenuItem key={value} value={value}>{label}</MenuItem>)}
         </CmsFilterField>
         <CmsFilterField select label="Thời gian nhận" value={order} onChange={e=>{setOrder(e.target.value as 'asc'|'desc');setPage(0);}}>
           <MenuItem value="desc">Mới nhất</MenuItem><MenuItem value="asc">Cũ nhất</MenuItem>

@@ -1,7 +1,7 @@
-import { CmsFilterField, CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCard, CmsFilterBar, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
+import { CmsFilterField, CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCard, CmsFilterBar, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination, CmsDialog } from '../../../components/cms';
 
 import { useState } from 'react';
-import { Box, Button, Dialog, DialogContent, DialogTitle, Divider, InputAdornment, LinearProgress, MenuItem, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Box, Button, Divider, InputAdornment, LinearProgress, MenuItem, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Archive, ArchiveRestore, MapPin, Pencil, Plus, Ruler, Search, Trash2 } from 'lucide-react';
 import { DEFAULT_SCHOOL_RADIUS_KM, type School, type SchoolLocationFilter, type SchoolStatus } from '@tinyhouse/contracts';
 import { ConfirmDialog } from '../../../components/ui/dialogs/ConfirmDialog';
@@ -103,7 +103,7 @@ export function SchoolsPage() {
 ]} />;
 
   return <Stack spacing={3}>
-    <CmsPageHeader title={<> Quản lý trường học </>} description={<> Quản lý trường học, vị trí và khoảng cách đến các tòa nhà. </>} actions={<><Button variant="contained" startIcon={<Plus size={18} />} onClick={() => setEditor('new')}>
+    <CmsPageHeader title="Trường học" description={<> Tên, vị trí và khoảng cách đến các tòa nhà. </>} actions={<><Button variant="contained" startIcon={<Plus size={18} />} onClick={() => setEditor('new')}>
         Thêm trường học
       </Button></>} />
 
@@ -298,16 +298,7 @@ export function SchoolsPage() {
       onClose={() => setEditor(null)}
     />}
 
-    <Dialog
-      open={Boolean(distanceSchool)}
-      onClose={() => setDistanceSchool(null)}
-      fullWidth
-      maxWidth="md"
-    >
-      <DialogTitle>
-        Khoảng cách từ {distanceSchool?.name || 'trường học'}
-      </DialogTitle>
-      <DialogContent dividers>
+    {distanceSchool && <CmsDialog plain title={<>Khoảng cách từ {distanceSchool?.name || 'trường học'}</>} maxWidth="md" onClose={() => setDistanceSchool(null)}>
         {!canCalculateDistance ? (
           <Typography color="text.secondary">
             Trường/cơ sở này chưa có tọa độ. Cập nhật vĩ độ và kinh độ trước khi tính khoảng cách.
@@ -359,8 +350,7 @@ export function SchoolsPage() {
             </Table>
           </TableContainer>
         )}
-      </DialogContent>
-    </Dialog>
+      </CmsDialog>}
 
     <ConfirmDialog
       open={Boolean(action)}

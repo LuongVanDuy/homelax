@@ -72,6 +72,8 @@ export const provisionUserRequestSchema = z
     extraRoleCodes: extraRoleCodesSchema.optional(),
     status: userStatusSchema.optional(),
     avatar: z.string().optional(),
+    /** Admin B2C in charge; only meaningful for collaborator roles. */
+    b2cManagerId: z.string().trim().min(1).max(200).nullable().optional(),
   })
   .strict();
 

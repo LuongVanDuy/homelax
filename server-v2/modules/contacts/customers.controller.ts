@@ -11,12 +11,13 @@ import { ContactsService } from './contacts.service.js';
 @ApiTags('customers')
 @ApiBearerAuth()
 @ApiStandardErrors()
-@Roles('admin', 'superadmin', 'marketing_lead')
+@Roles('admin', 'marketing_lead')
 @Controller('customers')
 export class CustomersController {
   constructor(private readonly contacts: ContactsService) {}
 
   @Get()
+  @Roles('admin', 'marketing_lead', 'b2c_admin')
   @ApiZodOk(customerPageSchema, 'Paged customer profiles')
   @ApiQuery({ name: 'search', required: false, type: String })
   @ApiQuery({ name: 'archived', required: false, enum: ['active', 'archived', 'all'] })
@@ -25,6 +26,7 @@ export class CustomersController {
   }
 
   @Get(':id')
+  @Roles('admin', 'marketing_lead', 'b2c_admin')
   @ApiZodOk(customerSummarySchema, 'Customer profile')
   detail(@Param('id') id: string) {
     return this.contacts.getCustomer(id);

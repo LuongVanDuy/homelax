@@ -1,6 +1,5 @@
 import {
   Box,
-  Divider,
   IconButton,
   List,
   ListItemButton,
@@ -8,10 +7,10 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { useState } from "react";
-import { ChevronDown, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { Link } from "react-router";
 import { designTokens } from "../../app/theme/tokens";
+import { cmsMenu } from "../../features/cms/navigation";
 import type { CmsNavigationItem } from "./CmsShell";
 
 type CmsSidebarProps = {
@@ -37,19 +36,10 @@ export function CmsSidebar({
   onClose,
   onToggleCollapse,
 }: CmsSidebarProps) {
-  const groups = [...new Set(navigation.map((item) => item.group))];
-  const [expandedParents, setExpandedParents] = useState<Record<string, boolean>>({});
+  const menu = cmsMenu(navigation);
 
-  const renderNavigationItem = (
-    item: CmsNavigationItem,
-    child = false,
-    parentHasActiveChild = false,
-    dropdown?: {
-      expanded: boolean;
-      onToggle: () => void;
-    },
-  ) => {
-    const active = item.code === activeSection;
+  const renderNavigationItem = (item: CmsNavigationItem, pages: readonly CmsNavigationItem[]) => {
+    const active = pages.some((page) => page.code === activeSection);
     const Icon = item.icon;
     return (
       <Tooltip
@@ -66,18 +56,12 @@ export function CmsSidebar({
           aria-label={collapsed ? item.label : undefined}
           aria-current={active ? "page" : undefined}
           sx={{
-            minHeight: child ? 38 : 46,
-            px: collapsed ? 0 : child ? 1.25 : 1.5,
-            ml: child ? 3.5 : 0,
+            minHeight: 42,
+            px: collapsed ? 0 : 1.5,
             borderRadius: 1.5,
             justifyContent: collapsed ? "center" : "flex-start",
-            color: parentHasActiveChild
-              ? colors.neutral[0]
-              : child
-                ? colors.neutral[400]
-                : colors.neutral[300],
-            gap: collapsed ? 0 : child ? 1 : 1.5,
-            borderLeft: child ? `1px solid ${colors.navy[700]}` : "none",
+            color: colors.neutral[300],
+            gap: collapsed ? 0 : 1.5,
             transition: "background-color 150ms ease",
             "&:hover": { bgcolor: colors.navy[800], color: colors.neutral[0] },
             "&.Mui-selected, &.Mui-selected:hover": {
@@ -87,52 +71,12 @@ export function CmsSidebar({
           }}
         >
           <ListItemIcon sx={{ minWidth: 0, color: "inherit", display: "flex", justifyContent: "center" }}>
-            <Icon size={child ? 16 : 20} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
+            <Icon size={20} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
           </ListItemIcon>
           {!collapsed && (
-            <Typography component="span" sx={{ minWidth: 0, flex: 1, fontSize: child ? 12.5 : 13, fontWeight: active ? 700 : 500, lineHeight: 1.45 }}>
+            <Typography component="span" sx={{ minWidth: 0, flex: 1, fontSize: 14, fontWeight: active ? 700 : 500, lineHeight: 1.45 }}>
               {item.label}
             </Typography>
-          )}
-          {!collapsed && dropdown && (
-            <Box
-              component="span"
-              role="button"
-              tabIndex={0}
-              aria-label={dropdown.expanded ? `Thu gọn ${item.label}` : `Mở rộng ${item.label}`}
-              aria-expanded={dropdown.expanded}
-              onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                dropdown.onToggle();
-              }}
-              onKeyDown={(event) => {
-                if (event.key !== "Enter" && event.key !== " ") return;
-                event.preventDefault();
-                event.stopPropagation();
-                dropdown.onToggle();
-              }}
-              sx={{
-                width: 32,
-                height: 32,
-                ml: 0.5,
-                flexShrink: 0,
-                display: "grid",
-                placeItems: "center",
-                borderRadius: 1,
-                color: "inherit",
-                "&:hover": { bgcolor: "rgba(255,255,255,0.08)" },
-              }}
-            >
-              <ChevronDown
-                size={16}
-                aria-hidden="true"
-                style={{
-                  transform: dropdown.expanded ? "rotate(0deg)" : "rotate(-90deg)",
-                  transition: "transform 150ms ease",
-                }}
-              />
-            </Box>
           )}
         </ListItemButton>
       </Tooltip>
@@ -269,72 +213,15 @@ export function CmsSidebar({
           py: 2,
         }}
       >
-        {groups.map((group, index) => (
-          <Box key={group} sx={{ mb: 2.5 }}>
-            {collapsed ? (
-              index > 0 && (
-                <Divider sx={{ my: 2, borderColor: colors.navy[700] }} />
-              )
-            ) : (
-              <Typography
-                component="p"
-                variant="overline"
-                sx={{
-                  px: 1.5,
-                  mb: 1,
-                  display: "block",
-                  color: colors.neutral[400],
-                  fontSize: 10.5,
-                  fontWeight: 700,
-                  letterSpacing: 1.2,
-                }}
-              >
+        {menu.map(({ group, entries }, index) => (
+          <Box key={group} sx={{ mt: index === 0 ? 0 : collapsed ? 1.5 : 2.25 }}>
+            {!collapsed && entries[0]?.item.code !== "dashboard" && (
+              <Typography component="p" sx={{ px: 1.5, mb: 0.5, color: colors.neutral[400], fontSize: 12, fontWeight: 600 }}>
                 {group}
               </Typography>
             )}
-            <List
-              component="div"
-              disablePadding
-              sx={{ display: "grid", gap: 0.5 }}
-            >
-              {navigation
-                .filter((item) => item.group === group && !item.parentCode)
-                .map((item) => {
-                  const children = navigation.filter(
-                    (child) => child.group === group && child.parentCode === item.code,
-                  );
-                  const hasActiveChild = children.some(
-                    (child) => child.code === activeSection,
-                  );
-                  const manuallyExpanded = expandedParents[item.code] ?? false;
-                  const expanded =
-                    item.code === activeSection
-                    || hasActiveChild
-                    || manuallyExpanded;
-                  return (
-                    <Box key={item.code}>
-                      {renderNavigationItem(
-                        item,
-                        false,
-                        hasActiveChild,
-                        children.length > 0
-                          ? {
-                              expanded,
-                              onToggle: () => setExpandedParents((current) => ({
-                                ...current,
-                                [item.code]: !(current[item.code] ?? false),
-                              })),
-                            }
-                          : undefined,
-                      )}
-                      {!collapsed && expanded && children.length > 0 && (
-                        <Box sx={{ display: "grid", gap: 0.35, mt: 0.35, mb: 0.5 }}>
-                          {children.map((child) => renderNavigationItem(child, true))}
-                        </Box>
-                      )}
-                    </Box>
-                  );
-                })}
+            <List component="div" disablePadding sx={{ display: "grid", gap: 0.25 }}>
+              {entries.map(({ item, pages }) => renderNavigationItem(item, pages))}
             </List>
           </Box>
         ))}

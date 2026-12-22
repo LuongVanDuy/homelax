@@ -1,20 +1,20 @@
 import { useState } from 'react';
-import { Box, Button, MenuItem, Stack, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { Box, Button, Chip, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  appearanceDevices, MAX_APPEARANCE_CSS_LENGTH, parseAppearanceCss, responsiveTextSettingsSchema, responsiveTextTargets,
+  appearanceCssProblem, appearanceDevices, MAX_APPEARANCE_CSS_LENGTH, parseAppearanceCss, responsiveTextSettingsSchema, responsiveTextTargets,
   type AppearanceDevice, type ResponsiveTextSettings, type ResponsiveTextStyle, type ResponsiveTextTarget,
 } from '@tinyhouse/contracts';
-import { CmsListCard } from '../../../../components/cms';
+import { CmsPanel, CmsQueueTabs, CmsSaveBar } from '../../../../components/cms';
 import { toast } from '../../../../lib/toast';
 import { saveResponsiveText, websiteAppearanceKey } from '../../api/websiteAppearance';
 import { homeAppearanceCopy } from '../../homeContent';
 import { homeDesign } from '../../homeDesign';
 
 const devices = {
-  desktop: { label: 'PC', range: 'Từ 1024 px', previewWidth: 600 },
-  tablet: { label: 'Tablet', range: '640–1023 px', previewWidth: 480 },
-  mobile: { label: 'Mobile', range: 'Dưới 640 px', previewWidth: 342 },
+  desktop: { label: 'Máy tính', range: 'Từ 1024 px', previewWidth: 600 },
+  tablet: { label: 'Máy tính bảng', range: '640–1023 px', previewWidth: 480 },
+  mobile: { label: 'Điện thoại', range: 'Dưới 640 px', previewWidth: 342 },
 } as const;
 
 const targets: Record<ResponsiveTextTarget, {
@@ -25,6 +25,10 @@ const targets: Record<ResponsiveTextTarget, {
   supportTitle: { label: 'Tiêu đề khối đăng ký hỗ trợ', dark: true, sizes: { desktop: 36, tablet: 36, mobile: 28 }, weight: 700, lineHeight: 1.25, align: 'left' },
   supportDescription: { label: 'Mô tả khối đăng ký hỗ trợ', dark: true, sizes: { desktop: 16, tablet: 16, mobile: 16 }, weight: 400, lineHeight: 1.7, align: 'left' },
 };
+const SNIPPETS = [
+  ['Cỡ chữ', 'font-size: 28px;'], ['Màu chữ', 'color: #ffffff;'], ['Độ đậm', 'font-weight: 700;'], ['Giãn dòng', 'line-height: 1.3;'], ['Căn giữa', 'text-align: center;'],
+  ['Giãn chữ', 'letter-spacing: 1px;'], ['Màu nền', 'background-color: rgba(15, 23, 42, .5);'], ['Khoảng cách', 'padding: 12px 16px;'], ['Đổ bóng chữ', 'text-shadow: 0 2px 8px rgba(0,0,0,.4);'], ['Rộng tối đa', 'max-width: 600px;'],
+] as const;
 const emptyStyle: ResponsiveTextStyle = { text: '', css: '' };
 
 export function ResponsiveTextEditor({ initial }: { initial: ResponsiveTextSettings }) {
@@ -46,6 +50,13 @@ export function ResponsiveTextEditor({ initial }: { initial: ResponsiveTextSetti
   const value = draft[target]?.[device] ?? emptyStyle;
   const definition = targets[target];
   const preview = parseAppearanceCss(value.css);
+  const problem = appearanceCssProblem(value.css);
+  /** Replaces the same property instead of stacking a second line for it. */
+  const insert = (line: string) => {
+    const property = line.split(':')[0];
+    const rest = value.css.split(';').map(part => part.trim()).filter(part => part && part.split(':')[0].trim().toLowerCase() !== property);
+    patch({ css: [...rest, line.replace(/;$/, '')].map(part => `${part};`).join('\n') });
+  };
   const patch = (update: Partial<ResponsiveTextStyle>) => setDraft(settings => ({
     ...settings, [target]: { ...settings[target], [device]: { ...value, ...update } },
   }));
@@ -60,51 +71,42 @@ export function ResponsiveTextEditor({ initial }: { initial: ResponsiveTextSetti
     }
   };
 
-  return <CmsListCard sx={{ p: { xs: 2, sm: 3 }, maxWidth: 1100 }}>
-    <Stack spacing={2}>
-      <TextField label="Vùng chữ trên Trang chủ" select fullWidth value={target} disabled={save.isPending}
-        onChange={event => setTarget(event.target.value as ResponsiveTextTarget)} sx={{ maxWidth: 400 }}>
-        {responsiveTextTargets.map(key => <MenuItem key={key} value={key}>{targets[key].label}</MenuItem>)}
-      </TextField>
-      <Tabs value={device} onChange={(_, selected) => setDevice(selected)} aria-label="Thiết bị cần chỉnh" variant="scrollable">
-        {appearanceDevices.map(key => <Tab key={key} id={`appearance-device-${key}`} aria-controls={`appearance-css-${key}`}
-          label={devices[key].label} value={key} />)}
-      </Tabs>
-      <Box role="tabpanel" id={`appearance-css-${device}`} aria-labelledby={`appearance-device-${device}`}
-        sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
-        <Stack spacing={2}>
-          <TextField label={`CSS – ${devices[device].label}`} multiline minRows={4} value={value.css} disabled={save.isPending}
-            placeholder={'font-size: 22px;\nline-height: 1.25;\ntext-align: left;'}
-            slotProps={{ htmlInput: { maxLength: MAX_APPEARANCE_CSS_LENGTH } }} error={!preview}
-            helperText={preview ? 'Thuộc tính chữ, ví dụ font-size, line-height, text-align. Kết thúc mỗi dòng bằng dấu ;' : 'Kiểm tra tên thuộc tính, giá trị và dấu chấm phẩy.'}
-            sx={{ '& textarea': { fontFamily: 'monospace' } }} onChange={event => patch({ css: event.target.value })} />
-          <TextField label="Nội dung và ngắt dòng" multiline minRows={2} value={value.text} disabled={save.isPending}
-            slotProps={{ htmlInput: { maxLength: 280 } }}
-            error={value.text.split(/\r?\n/).length > 6}
-            helperText="Nhấn Enter tại chỗ cần xuống dòng. Để trống để dùng nội dung mặc định."
-            onChange={event => patch({ text: event.target.value })} />
-          <Button sx={{ alignSelf: 'flex-start' }} disabled={save.isPending || (!value.css && !value.text)}
-            onClick={() => patch(emptyStyle)}>Dùng mặc định cho {devices[device].label}</Button>
+  const isDark = definition.dark;
+  return <Stack spacing={2}>
+    <Box sx={{ display: 'grid', gap: 2, alignItems: 'start', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'repeat(2, minmax(0, 1fr))' } }}>
+      <CmsPanel flush>
+        <CmsQueueTabs label="Thiết bị cần chỉnh" value={device} onChange={setDevice} tabs={appearanceDevices.map(key => ({ value: key,
+          label: `${devices[key].label}${draft[target]?.[key]?.css || draft[target]?.[key]?.text ? ' •' : ''}` }))} />
+        <Stack spacing={2} sx={{ p: 2 }}>
+          <TextField label="Dòng chữ cần chỉnh" select value={target} disabled={save.isPending} onChange={event => setTarget(event.target.value as ResponsiveTextTarget)}>
+            {responsiveTextTargets.map(key => <MenuItem key={key} value={key}>{targets[key].label}</MenuItem>)}
+          </TextField>
+          <TextField label="Nội dung" multiline minRows={2} value={value.text} disabled={save.isPending} placeholder={homeAppearanceCopy[target]}
+            slotProps={{ htmlInput: { maxLength: 280 }, inputLabel: { shrink: true } }} error={value.text.split(/\r?\n/).length > 6}
+            helperText="Nhấn Enter để xuống dòng. Để trống thì dùng nội dung mặc định." onChange={event => patch({ text: event.target.value })} />
+          <TextField label="CSS" multiline minRows={7} value={value.css} disabled={save.isPending} error={Boolean(problem)} placeholder={'font-size: 22px;\nline-height: 1.25;'}
+            slotProps={{ htmlInput: { maxLength: MAX_APPEARANCE_CSS_LENGTH, spellCheck: false }, inputLabel: { shrink: true } }}
+            helperText={problem || 'Mỗi dòng một thuộc tính, kết thúc bằng dấu ;'} sx={{ '& textarea': { fontFamily: 'ui-monospace, Consolas, monospace', fontSize: 14, lineHeight: 1.6 } }}
+            onChange={event => patch({ css: event.target.value })} />
+          <Stack direction="row" useFlexGap sx={{ gap: 0.75, flexWrap: 'wrap', alignItems: 'center' }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mr: 0.5 }}>Chèn nhanh</Typography>
+            {SNIPPETS.map(([label, css]) => <Chip key={label} variant="outlined" label={label} disabled={save.isPending} onClick={() => insert(css)} sx={{ fontWeight: 500 }} />)}
+          </Stack>
         </Stack>
-        <Stack spacing={1}>
-          <Typography variant="body2" color="text.secondary">Xem trước {devices[device].label} · {devices[device].range}</Typography>
-          <Box sx={{ maxWidth: devices[device].previewWidth, width: '100%', p: 2.5, borderRadius: 2, border: 1, borderColor: 'divider',
-            bgcolor: definition.dark ? homeDesign.navy : 'background.paper', color: definition.dark ? '#fff' : 'text.primary' }}>
-            <Typography sx={{ fontSize: `${definition.sizes[device]}px`, fontWeight: definition.weight, lineHeight: definition.lineHeight,
-              textAlign: definition.align, whiteSpace: 'pre-line', overflowWrap: 'anywhere',
-              ...(target === 'heroTitle' && { textTransform: 'uppercase' }),
-              ...(target === 'purposeTitle' && { textWrap: 'balance' }), ...preview }}>
-              {value.text.trim() || homeAppearanceCopy[target]}
-            </Typography>
-          </Box>
-        </Stack>
-      </Box>
-      <Stack direction="row" useFlexGap sx={{ gap: 1, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-        <Button disabled={save.isPending || draft === saved} onClick={() => setDraft(saved)}>Hủy thay đổi</Button>
-        <Button variant="contained" disabled={save.isPending || draft === saved} onClick={publish}>
-          {save.isPending ? 'Đang lưu…' : 'Lưu CSS'}
-        </Button>
-      </Stack>
-    </Stack>
-  </CmsListCard>;
+      </CmsPanel>
+      <CmsPanel title={`Xem trước trên ${devices[device].label.toLowerCase()}`} action={(value.css || value.text) && <Button size="small" color="secondary" disabled={save.isPending} onClick={() => patch(emptyStyle)}>Về mặc định</Button>}>
+        <Box sx={{ maxWidth: devices[device].previewWidth, mx: 'auto', p: 3, borderRadius: 2, border: 1, borderColor: 'divider', overflow: 'hidden',
+          bgcolor: isDark ? homeDesign.navy : 'background.paper', color: isDark ? '#fff' : 'text.primary' }}>
+          <Typography sx={{ fontSize: `${definition.sizes[device]}px`, fontWeight: definition.weight, lineHeight: definition.lineHeight,
+            textAlign: definition.align, whiteSpace: 'pre-line', overflowWrap: 'anywhere',
+            ...(target === 'heroTitle' && { textTransform: 'uppercase' }),
+            ...(target === 'purposeTitle' && { textWrap: 'balance' }), ...preview }}>
+            {value.text.trim() || homeAppearanceCopy[target]}
+          </Typography>
+        </Box>
+        <Typography variant="caption" color="text.secondary" sx={{ display: 'block', textAlign: 'center', mt: 1.5 }}>Áp dụng cho màn hình {devices[device].range.toLowerCase()}</Typography>
+      </CmsPanel>
+    </Box>
+    <CmsSaveBar dirty={draft !== saved} saving={save.isPending} onReset={() => setDraft(saved)} onSave={publish} />
+  </Stack>;
 }

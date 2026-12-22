@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Button, Stack, TextField } from '@mui/material';
+import { CmsDialog } from '../../../components/cms';
 import type { DealSummary } from '@tinyhouse/contracts';
 import { toast } from '../../../lib/toast';
 import { useCancelDealMutation } from '../api';
@@ -30,16 +31,15 @@ export function DealCancelDialog({
     }
   };
 
-  return <Dialog open fullWidth maxWidth="sm" onClose={mutation.isPending ? undefined : onClose}>
-    <DialogTitle>Hủy giao dịch</DialogTitle>
-    <DialogContent dividers>
+  return <CmsDialog plain title="Hủy giao dịch" subtitle={`${deal.customerName}, căn ${deal.buildingCode} · ${deal.roomUnitCode}`} maxWidth="sm" busy={mutation.isPending} onClose={onClose}
+      footer={<>
+        <Button variant="outlined" color="secondary" onClick={onClose} disabled={mutation.isPending}>Quay lại</Button>
+      <Button color="error" variant="contained" onClick={() => void submit()} disabled={mutation.isPending}>
+        {mutation.isPending ? 'Đang hủy…' : 'Hủy giao dịch'}
+      </Button>
+      </>}>
       <Stack spacing={2}>
-        <Box sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 2 }}>
-          <Typography variant="body2" sx={{ fontWeight: 800 }}>{deal.id}</Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            Giao dịch sẽ chuyển sang trạng thái đã hủy và vẫn giữ toàn bộ lịch sử liên quan. Căn hiện tại sẽ được trả về trạng thái trống, trừ khi đang bảo trì hoặc đã lưu trữ.
-          </Typography>
-        </Box>
+        <Alert severity="warning">Giao dịch chuyển sang Đã hủy và vẫn giữ lịch sử. Căn trở về trạng thái trống, trừ khi đang bảo trì hoặc đã lưu trữ.</Alert>
         <TextField
           label="Lý do hủy (không bắt buộc)"
           value={reason}
@@ -50,12 +50,5 @@ export function DealCancelDialog({
           disabled={mutation.isPending}
         />
       </Stack>
-    </DialogContent>
-    <DialogActions sx={{ p: 2 }}>
-      <Button onClick={onClose} disabled={mutation.isPending}>Đóng</Button>
-      <Button color="error" variant="contained" onClick={() => void submit()} disabled={mutation.isPending}>
-        {mutation.isPending ? 'Đang hủy…' : 'Xác nhận hủy giao dịch'}
-      </Button>
-    </DialogActions>
-  </Dialog>;
+    </CmsDialog>;
 }

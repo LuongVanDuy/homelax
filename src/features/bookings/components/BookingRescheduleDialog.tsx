@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
+import { CmsDialog } from '../../../components/cms';
 import { BOOKING_MIN_LEAD_MINUTES, bookingMeetsMinimumLeadTime, normalizeBookingTime24h, type BookingSummary } from '@tinyhouse/contracts';
 import { DatePickerField } from '../../../components/ui/forms/DatePickerField';
 import { toast } from '../../../lib/toast';
@@ -66,19 +67,18 @@ export function BookingRescheduleDialog({
     }
   };
 
-  return <Dialog open fullWidth maxWidth="sm" onClose={mutation.isPending ? undefined : onClose}>
-    <DialogTitle>Đổi lịch xem</DialogTitle>
-    <DialogContent dividers>
+  return <CmsDialog plain title="Đổi lịch xem" subtitle={[booking.customerName || booking.id, [booking.buildingCode, booking.roomNumber].filter(Boolean).join(' · ')].filter(Boolean).join(', ')} maxWidth="sm" busy={mutation.isPending} onClose={onClose}
+      footer={<>
+        <Button variant="outlined" color="secondary" onClick={onClose} disabled={mutation.isPending}>Hủy</Button>
+      <Button
+        variant="contained"
+        onClick={() => void submit()}
+        disabled={mutation.isPending}
+      >
+        {mutation.isPending ? 'Đang lưu…' : 'Lưu lịch mới'}
+      </Button>
+      </>}>
       <Stack spacing={2}>
-        <Box>
-          <Typography variant="body2" sx={{ fontWeight: 800 }}>
-            {booking.customerName || booking.id}
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            {booking.id} · {booking.buildingName || booking.buildingCode || 'Chưa có tòa'}
-          </Typography>
-        </Box>
-
         <DatePickerField
           label="Ngày hẹn mới"
           value={appointmentDate}
@@ -110,26 +110,7 @@ export function BookingRescheduleDialog({
           {validationMessage}
         </Typography>}
 
-        <Box sx={{ p: 1.5, bgcolor: 'action.hover', borderRadius: 2 }}>
-          <Typography variant="body2" sx={{ fontWeight: 700 }}>
-            Sau khi đổi lịch
-          </Typography>
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
-            Trạng thái sẽ về “Chờ xác nhận” để Quản trị khách hàng xác nhận lại với khách.
-            Thời gian mới phải cách hiện tại ít nhất {BOOKING_MIN_LEAD_MINUTES} phút.
-          </Typography>
-        </Box>
+        <Alert severity="info">Lịch sẽ về “Chờ xác nhận” để xác nhận lại với khách. Giờ mới phải cách hiện tại ít nhất {BOOKING_MIN_LEAD_MINUTES} phút.</Alert>
       </Stack>
-    </DialogContent>
-    <DialogActions sx={{ p: 2 }}>
-      <Button onClick={onClose} disabled={mutation.isPending}>Hủy</Button>
-      <Button
-        variant="contained"
-        onClick={() => void submit()}
-        disabled={mutation.isPending}
-      >
-        {mutation.isPending ? 'Đang lưu…' : 'Lưu lịch mới'}
-      </Button>
-    </DialogActions>
-  </Dialog>;
+    </CmsDialog>;
 }

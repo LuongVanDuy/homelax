@@ -1,8 +1,10 @@
-import { CmsBadge as Chip } from '../../components/cms';
+import { CmsBadge as Chip, CmsDialog, CmsDialogColumns, CmsFacts, CmsPanel } from '../../components/cms';
 import { useRef, useState } from 'react';
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, MenuItem, Pagination, Stack, TextField, Typography } from '@mui/material';
-import { Link } from 'react-router';
-import { intakeTransitions, intakeUpdateSchema, type IntakeSummary, type IntakeUpdate } from '@tinyhouse/contracts';
+import { Alert, Box, Button, MenuItem, Pagination, Stack, TextField, Typography } from '@mui/material';
+import { IdentityStore } from '../auth/identityStore';
+import { useRolesQuery } from '../roles/api';
+import { UserEditorDialog } from '../users/components/UserEditorDialog';
+import { isAffiliateOnlyRole, intakeTransitions, intakeUpdateSchema, type IntakeSummary, type IntakeUpdate } from '@tinyhouse/contracts';
 import { Controller, useForm, z, zodResolver } from '../../app/forms';
 import { LoadingState } from '../../components/ui/feedback/LoadingState';
 import { toast } from '../../lib/toast';
@@ -60,37 +62,39 @@ function History({ id }: { id: string }) {
   </Stack>;
 }
 
+function NewCollaboratorAccount({ name, phone, onClose }: { name: string; phone: string; onClose: () => void }) {
+  const roles = useRolesQuery();
+  if (!roles.data) return <CmsDialog title="Tạo tài khoản CTV" maxWidth="sm" onClose={onClose}>
+    {roles.isError ? <Alert severity="error" action={<Button color="inherit" onClick={()=>void roles.refetch()}>Thử lại</Button>}>Không tải được nhóm CTV.</Alert> : <LoadingState />}
+  </CmsDialog>;
+  return <UserEditorDialog title="Tạo tài khoản CTV" initialValues={{ name, phone }} roles={roles.data.filter(role => isAffiliateOnlyRole(role.code))}
+    currentUserId={IdentityStore.get()?.id || ''} onClose={onClose} />;
+}
+
 export function IntakeDetailDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const query = useIntakeDetail(id);
   const [busy,setBusy] = useState(false);
   const [reloadVersion,setReloadVersion] = useState(0);
   const data = query.data;
-  return <Dialog open fullWidth maxWidth="md" onClose={busy ? undefined : onClose} aria-labelledby="intake-title"
-    slotProps={{ paper: { sx: { height: '80vh' } } }}>
-    <DialogTitle id="intake-title">Chi tiết yêu cầu</DialogTitle>
-    <DialogContent dividers>
+  const [accountOpen,setAccountOpen] = useState(false);
+  return <CmsDialog title={data?.name || 'Yêu cầu tư vấn'} busy={busy} onClose={onClose}
+    badge={data && <Chip label={intakeStatuses[data.status]} color={intakeColors[data.status]} />}
+    subtitle={data ? `${intakeKinds[data.kind]} · ${data.phone}` : undefined}
+    footer={<Button variant="outlined" color="secondary" onClick={onClose} disabled={busy}>Đóng</Button>}>
       {query.isError ? <Alert severity="error" action={<Button onClick={()=>void query.refetch()} color="inherit">Thử lại</Button>}>Không tải được yêu cầu.</Alert>
-        : !data ? <LoadingState /> : <Stack spacing={3}>
-          <Stack direction="row" useFlexGap spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-            <Typography variant="h6" sx={{ fontWeight: 700, flex: 1, overflowWrap: 'anywhere' }}>{data.name}</Typography>
-            <Chip label={intakeStatuses[data.status]} color={intakeColors[data.status]} size="small" sx={{ color: 'common.white' }} />
-          </Stack>
-          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
-            <Box><Typography variant="caption" color="text.secondary">Số điện thoại</Typography><Typography component="a" href={`tel:${data.phone}`} sx={{ display: "block" }} color="text.primary">{data.phone}</Typography></Box>
-            <Box><Typography variant="caption" color="text.secondary">Loại yêu cầu</Typography><Typography>{intakeKinds[data.kind]}</Typography></Box>
-            <Box><Typography variant="caption" color="text.secondary">Tiếp nhận lúc (UTC+7)</Typography><Typography>{intakeDate(data.createdAt)}</Typography></Box>
-            <Box><Typography variant="caption" color="text.secondary">Cập nhật gần nhất</Typography><Typography>{intakeDate(data.updatedAt)}</Typography></Box>
-          </Box>
-          <Box><Typography variant="subtitle2">Nhu cầu</Typography><Typography variant="body2" sx={{ mt: 1, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{data.need || 'Chưa cung cấp'}</Typography></Box>
-          {data.kind === 'collaborator_registration' && <Alert severity="info" action={<Button component={Link} to="/cms/users" disabled={busy} color="inherit">Người dùng</Button>}>Sau khi xác minh, tạo hoặc gán tài khoản CTV tại mục Người dùng.</Alert>}
-          <Divider />
-          <ProcessingForm key={`${data.revision}:${reloadVersion}`} data={data} onBusy={setBusy} reload={()=>{
+        : !data ? <LoadingState /> : <CmsDialogColumns main={<>
+          {data.kind === 'collaborator_registration' && <Alert severity="info" action={<Button disabled={busy} onClick={()=>setAccountOpen(true)} color="inherit">Tạo tài khoản CTV</Button>}>Đã liên hệ và xác minh xong thì tạo tài khoản cho người này.</Alert>}
+          <CmsPanel><ProcessingForm key={`${data.revision}:${reloadVersion}`} data={data} onBusy={setBusy} reload={()=>{
             void query.refetch().then(result=>{ if (!result.isError) setReloadVersion(value=>value+1); });
-          }} />
-          <Divider />
-          <History key={data.revision} id={id} />
-        </Stack>}
-    </DialogContent>
-    <DialogActions sx={{ p: 2 }}><Button onClick={onClose} disabled={busy} color="inherit">Đóng</Button></DialogActions>
-  </Dialog>;
+          }} /></CmsPanel>
+          <CmsPanel><History key={data.revision} id={id} /></CmsPanel>
+        </>} side={<CmsPanel title="Thông tin yêu cầu"><CmsFacts items={[
+          { label: 'Điện thoại', value: <a href={`tel:${data.phone}`} style={{ color: 'inherit' }}>{data.phone}</a> },
+          { label: 'Loại', value: intakeKinds[data.kind] },
+          { label: 'Gửi lúc', value: intakeDate(data.createdAt) },
+          { label: 'Cập nhật', value: intakeDate(data.updatedAt) },
+          { label: 'Nhu cầu', value: data.need || 'Khách chưa ghi' },
+        ]} /></CmsPanel>} />}
+      {accountOpen && data && <NewCollaboratorAccount name={data.name} phone={data.phone} onClose={()=>setAccountOpen(false)} />}
+  </CmsDialog>;
 }

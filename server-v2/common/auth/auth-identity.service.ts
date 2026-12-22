@@ -153,7 +153,7 @@ export class AuthIdentityService {
       row.booking_can_assign = row.booking_can_reassign = row.booking_can_transition = false;
       row.booking_can_cancel = row.booking_can_reschedule = false;
     }
-    const systemAdmin = roleCode === 'admin' || roleCode === 'superadmin' || roleCode === 'marketing_lead';
+    const systemAdmin = roleCode === 'admin' || roleCode === 'marketing_lead';
     const allowedScreens =
       systemAdmin
         ? ['*']

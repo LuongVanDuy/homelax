@@ -1,8 +1,7 @@
-import { CmsBadge as Chip } from '../../../components/cms';
+import { DatePickerField } from '../../../components/ui/forms/DatePickerField';
 import { Box, Button, IconButton, MenuItem, Paper, Stack, TextField, Tooltip, Typography } from '@mui/material';
 import { Plus, Trash2 } from 'lucide-react';
 import type { RoomUnitStatus, RoomUnitWrite } from '@tinyhouse/contracts';
-import { unitStatusColor, unitStatusLabel } from '../roomPresentation';
 
 export type UnitDraft = RoomUnitWrite & {
   localId: string;
@@ -51,9 +50,9 @@ export function RoomUnitsEditor({
   return <Stack spacing={1.25}>
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
       <Box>
-        <Typography variant="body2" sx={{ fontWeight: 800 }}>Căn vật lý</Typography>
+        <Typography variant="body2" sx={{ fontWeight: 800 }}>Danh sách căn</Typography>
         <Typography variant="caption" color="text.secondary">
-          Mỗi dòng là một căn thật. Không tạo căn từ số lượng.
+          Mỗi dòng là một căn thật, ví dụ 201 hoặc 302.
         </Typography>
       </Box>
       {!readOnly && <Button variant="outlined" startIcon={<Plus size={17} />} onClick={add} disabled={disabled}>
@@ -62,8 +61,8 @@ export function RoomUnitsEditor({
     </Stack>
 
     {!units.length ? <Paper variant="outlined" sx={{ p: 2.5, textAlign: 'center', borderStyle: 'dashed' }}>
-      <Typography variant="body2" sx={{ fontWeight: 700 }}>Chưa có căn vật lý</Typography>
-      <Typography variant="caption" color="text.secondary">Loại phòng có thể được tạo trước, sau đó thêm từng mã căn thực tế.</Typography>
+      <Typography variant="body2" sx={{ fontWeight: 700 }}>Chưa có căn</Typography>
+      <Typography variant="caption" color="text.secondary">Khách chỉ đặt lịch được khi phòng có mã căn.</Typography>
     </Paper> : <Stack spacing={1}>
       {units.map((unit, index) => {
         const status = unit.status as RoomUnitStatus;
@@ -90,19 +89,11 @@ export function RoomUnitsEditor({
               <MenuItem value="maintenance">Bảo trì</MenuItem>
               <MenuItem value="archived">Lưu trữ</MenuItem>
             </TextField>
-            <TextField
-              size="small"
-              type="date"
-              label="Dự kiến trống"
-              value={unit.availableFrom || ''}
-              disabled={disabled || readOnly || !dateEnabled}
-              onChange={(event) => update(unit.localId, { availableFrom: event.target.value || null })}
-              slotProps={{ inputLabel: { shrink: true } }}
-            />
+            <DatePickerField label="Dự kiến trống" value={unit.availableFrom || ''} disabled={disabled || readOnly || !dateEnabled}
+              onChange={(value) => update(unit.localId, { availableFrom: value || null })} />
             <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', justifyContent: { xs: 'space-between', md: 'end' } }}>
-              <Chip size="small" color={unitStatusColor(status)} variant="outlined" label={unitStatusLabel(status)} />
-              {!readOnly && <Tooltip title="Bỏ căn khỏi lần lưu này"><span>
-                <IconButton color="error" disabled={disabled} onClick={() => remove(unit.localId)}><Trash2 size={18} /></IconButton>
+              {!readOnly && <Tooltip title="Xóa căn"><span>
+                <IconButton color="error" aria-label={`Xóa căn ${unit.code}`} disabled={disabled} onClick={() => remove(unit.localId)}><Trash2 size={18} /></IconButton>
               </span></Tooltip>}
             </Stack>
           </Box>

@@ -11,7 +11,7 @@ export const CMS_ROLE_SCREENS = [
   { code: 'auditlog', label: 'Nhật ký hoạt động', description: 'Tra cứu lịch sử thao tác hệ thống.' },
 ] as const;
 
-export const ROLE_SYSTEM_CODES = ['admin', 'superadmin', 'marketing_lead'] as const;
+export const ROLE_SYSTEM_CODES = ['admin', 'marketing_lead'] as const;
 export const AFFILIATE_ONLY_ROLE_CODES = ['ctv_sale', 'sale_outsource', 'internal_affiliate', 'independent_affiliate', 'resident_affiliate'] as const;
 export const AFFILIATE_ROLE_CODES = [...AFFILIATE_ONLY_ROLE_CODES, 'building_manager'] as const;
 export const B2C_MANAGEMENT_ROLE_CODES = ['b2c_lead', 'b2c_admin'] as const;
@@ -33,7 +33,9 @@ export const dealScopeSchema = z.enum(DEAL_SCOPES);
 // Existing backend authority codes, canonical booking roles and the identity's unassigned sentinel.
 export const ROLE_RESERVED_CODES = [
   ...ROLE_SYSTEM_CODES,
-  ...B2C_MANAGEMENT_ROLE_CODES, 'sale', 'manager', 'building_manager',
+  ...B2C_MANAGEMENT_ROLE_CODES, 'sale', 'building_manager',
+  // Retired codes stay reserved so they cannot come back as custom roles.
+  'superadmin', 'manager',
   ...ROLE_FIXED_AUTHORITY_CODES,
   'unassigned',
 ] as const;

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { listQueryBaseSchema, pagedResponseSchema } from './list.js';
+import { normalizeAccountPhone, profilePhoneSchema } from './profile.js';
 
 export const contactArchiveFilterSchema = z.enum(['active', 'archived', 'all']);
 
@@ -62,6 +63,13 @@ export const customerWriteSchema = z.object({
 }).strict();
 
 export const collaboratorWriteSchema = z.object(contactWriteFields).strict();
+
+/** Minimum a staff member needs to record a caller while booking or creating a deal. */
+export const walkInCustomerSchema = z.object({
+  name: z.string().trim().min(1, 'Vui lòng nhập tên khách.').max(160),
+  phone: profilePhoneSchema.refine(value => normalizeAccountPhone(value).length >= 6, 'Vui lòng nhập số điện thoại hợp lệ.'),
+}).strict();
+export type WalkInCustomer = z.infer<typeof walkInCustomerSchema>;
 
 export type ContactListQuery = z.infer<typeof contactListQuerySchema>;
 export type ContactArchiveFilter = z.infer<typeof contactArchiveFilterSchema>;

@@ -26,7 +26,7 @@ import { CommissionConfigService } from './commission-config.service.js';
 @ApiTags('commission-config')
 @ApiBearerAuth()
 @ApiStandardErrors()
-@Roles('admin', 'superadmin', 'marketing_lead')
+@Roles('admin', 'marketing_lead')
 @Controller('commission-config')
 export class CommissionConfigController {
   constructor(private readonly config: CommissionConfigService) {}

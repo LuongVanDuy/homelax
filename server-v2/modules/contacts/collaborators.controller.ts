@@ -11,7 +11,7 @@ import { ContactsService } from './contacts.service.js';
 @ApiTags('collaborators')
 @ApiBearerAuth()
 @ApiStandardErrors()
-@Roles('admin', 'superadmin', 'marketing_lead')
+@Roles('admin', 'marketing_lead')
 @Controller('collaborators')
 export class CollaboratorsController {
   constructor(private readonly contacts: ContactsService) {}

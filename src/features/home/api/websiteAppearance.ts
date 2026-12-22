@@ -1,4 +1,4 @@
-import { responsiveTextSettingsSchema, reviewVideosSchema, websiteAppearanceSchema, type ResponsiveTextSettings, type ReviewVideo } from '@tinyhouse/contracts';
+import { siteCssSchema, type SiteCss, responsiveTextSettingsSchema, reviewVideosSchema, websiteAppearanceSchema, type ResponsiveTextSettings, type ReviewVideo } from '@tinyhouse/contracts';
 import { ApiClient } from '../../../services/apiClient';
 
 const endpoint = '/v2/website-appearance';
@@ -15,4 +15,8 @@ export async function saveReviewVideos(videos: ReviewVideo[]) {
 
 export async function saveResponsiveText(settings: ResponsiveTextSettings) {
   return responsiveTextSettingsSchema.parse(await ApiClient.put(endpoint + '/responsive-text', settings));
+}
+
+export async function saveSiteCss(css: SiteCss) {
+  return siteCssSchema.parse(await ApiClient.put(endpoint + '/site-css', css));
 }

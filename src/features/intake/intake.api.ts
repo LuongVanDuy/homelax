@@ -5,9 +5,9 @@ import { accountSessionGuard } from '../account/api/account.api';
 import { getIdentityScope, IdentityStore } from '../auth/identityStore';
 import { listQueryString } from '../../lib/api/listQuery';
 
-export function useIntakeList(params: Partial<IntakeListQuery>) {
+export function useIntakeList(params: Partial<IntakeListQuery>, enabled = true) {
   const guard = accountSessionGuard();
-  return useQuery({ queryKey: ['intake', getIdentityScope(IdentityStore.get()), 'list', params], retry: false, placeholderData: previous => previous,
+  return useQuery({ queryKey: ['intake', getIdentityScope(IdentityStore.get()), 'list', params], enabled, retry: false, placeholderData: previous => previous,
     queryFn: async () => { guard(); const data = await ApiClient.get(`/v2/intake-requests${listQueryString(params)}`, { bypassCache: true }); guard(); return intakePageSchema.parse(data); } });
 }
 export function useIntakeDetail(id: string) {

@@ -1,13 +1,18 @@
-import { Eye, CalendarDays, Filter, Plus, Search } from 'lucide-react';
-import { CmsRowActions, CmsActionsCell, CmsFilterField, CmsPageHeader, CmsListCard, CmsFilterBar, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
+import { getCmsNavigation } from '../../cms/navigation';
+import { useRecordDialogs } from '../../cms/recordDialogs';
+import { Check, Eye, CalendarClock, CalendarDays, Filter, Plus, ReceiptText, Search, UserRoundPlus } from 'lucide-react';
+import { CmsRowActions, CmsActionsCell, CmsFilterField, CmsPageHeader, CmsQueueTabs, CmsListCard, CmsFilterBar, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
 
 import { useState } from 'react';
 import { Autocomplete, Box, Button, Divider, InputAdornment, LinearProgress, MenuItem, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 
 import { useCmsRecordDialog } from '../../cms/useCmsRecordDialog';
 import { useCmsPageBounds } from '../../cms/useCmsPageBounds';
-import type { BookingStatus, BookingSummary } from '@tinyhouse/contracts';
+import type { BookingQueue, BookingStatus, BookingSummary } from '@tinyhouse/contracts';
 import type { AppIdentity } from '../../auth/identityStore';
+import { peopleOptions, SearchSelect } from '../../../components/ui/forms/SearchSelect';
+import { ConfirmDialog } from '../../../components/ui/dialogs/ConfirmDialog';
+import { toast } from '../../../lib/toast';
 import { DatePickerField } from '../../../components/ui/forms/DatePickerField';
 import { EmptyState } from '../../../components/ui/feedback/EmptyState';
 import { ErrorState } from '../../../components/ui/feedback/ErrorState';
@@ -15,19 +20,29 @@ import { LoadingState } from '../../../components/ui/feedback/LoadingState';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { updateAutocompleteSearch, useStableAutocompleteOptions } from '../../../hooks/useStableAutocompleteOptions';
 import { useBuildingsPageQuery } from '../../buildings/api';
-import { useBookingAssigneesQuery, useBookingsPageQuery, useBookingStatsQuery } from '../api';
+import { useBookingAssigneesQuery, useBookingsPageQuery, useBookingStatsQuery, useTransitionBookingMutation } from '../api';
+import { BookingAssignmentDialog } from '../components/BookingAssignmentDialog';
+import { BookingRescheduleDialog } from '../components/BookingRescheduleDialog';
 import { BookingCreateDialog } from '../components/BookingCreateDialog';
 import { BookingDetailsDialog } from '../components/BookingDetailsDialog';
 
-type BookingWorkflow = 'pending' | 'upcoming' | 'viewed' | 'cancelled' | 'all';
+type BookingWorkflow = 'today' | 'pending' | 'overdue' | 'unassigned' | 'upcoming' | 'viewed' | 'cancelled' | 'all';
 
-const WORKFLOW_STATUS: Record<BookingWorkflow, BookingStatus | ''> = {
-  pending: 'Chờ xác nhận',
-  upcoming: 'Đã xác nhận',
-  viewed: 'Đã xem phòng',
-  cancelled: 'Đã huỷ',
-  all: '',
+const WORKFLOWS: Record<BookingWorkflow, { status?: BookingStatus; queue?: BookingQueue }> = {
+  today: { queue: 'today' },
+  pending: { status: 'Chờ xác nhận' },
+  overdue: { queue: 'overdue' },
+  unassigned: { queue: 'unassigned' },
+  upcoming: { queue: 'upcoming' },
+  viewed: { status: 'Đã xem phòng' },
+  cancelled: { status: 'Đã huỷ' },
+  all: {},
 };
+
+function isOverdue(booking: BookingSummary) {
+  return ['Chờ xác nhận', 'Đã xác nhận'].includes(booking.status)
+    && Boolean(booking.appointmentAt) && Date.parse(booking.appointmentAt!) < Date.now();
+}
 
 function statusColor(status: string) {
   if (status === 'Đã xác nhận') return 'success' as const;
@@ -37,11 +52,15 @@ function statusColor(status: string) {
 }
 
 function appointmentLabel(booking: BookingSummary) {
-  return [booking.appointmentDate, booking.appointmentTime].filter(Boolean).join(' · ') || 'Chưa có thời gian';
+  const date = (booking.appointmentDate || '').split('-').reverse().join('/');
+  return [date, booking.appointmentTime].filter(Boolean).join(' · ') || 'Chưa có thời gian';
 }
 
 function nextAction(booking: BookingSummary) {
   if (booking.dealId) return `Đã chuyển sang ${booking.dealId}`;
+  if (isOverdue(booking)) return booking.status === 'Đã xác nhận'
+    ? 'Đã quá giờ hẹn: ghi nhận khách đã xem, đổi lịch hoặc hủy'
+    : 'Đã quá giờ hẹn: liên hệ khách để đổi lịch hoặc hủy';
   if (booking.status === 'Chờ xác nhận') return 'Xác nhận lịch với khách';
   if (booking.status === 'Đã xác nhận') {
     return booking.assignedUserId ? 'Chờ khách đến xem' : 'Phân người phụ trách';
@@ -52,10 +71,25 @@ function nextAction(booking: BookingSummary) {
   return 'Lịch đã kết thúc';
 }
 
+function BookingStatusChip({ booking }: { booking: BookingSummary }) {
+  return <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
+    <Chip size="small" label={booking.status} color={statusColor(booking.status)} variant="outlined" />
+    {isOverdue(booking) && <Chip size="small" label="Quá giờ hẹn" color="error" variant="outlined" />}
+  </Stack>;
+}
+
 export function BookingsPage({ currentUser }: { currentUser: AppIdentity }) {
   const dialogs = useCmsRecordDialog('booking', ['createForCustomer']);
   const [search, setSearch] = useState('');
-  const [workflow, setWorkflow] = useState<BookingWorkflow>('pending');
+  const [workflow, setWorkflow] = useState<BookingWorkflow>(() => {
+    const requested = dialogs.params.get('group') || '';
+    return requested in WORKFLOWS ? requested as BookingWorkflow : currentUser?.bookingScope === 'assigned' ? 'today' : 'pending';
+  });
+  const [assigning, setAssigning] = useState<BookingSummary | null>(null);
+  const [rescheduling, setRescheduling] = useState<BookingSummary | null>(null);
+  const [advancing, setAdvancing] = useState<{ booking: BookingSummary; transition: 'confirm' | 'markViewed' } | null>(null);
+  const records = useRecordDialogs();
+  const transitionMutation = useTransitionBookingMutation();
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [building, setBuilding] = useState('');
   const [buildingSearch, setBuildingSearch] = useState('');
@@ -70,8 +104,9 @@ export function BookingsPage({ currentUser }: { currentUser: AppIdentity }) {
   const debouncedSearch = useDebouncedValue(search, 350);
   const debouncedBuildingSearch = useDebouncedValue(buildingSearch, 300);
   const canFilterAssignee = currentUser?.bookingScope === 'all';
-  const canCreateBooking = currentUser?.bookingScope === 'all';
-  const hasCmsInventory = currentUser?.allowedScreens?.some(code => ['*', 'dashboard', 'buildings', 'rooms'].includes(code));
+  const canCreateBooking = currentUser?.bookingScope === 'all' && Boolean(currentUser?.bookingCanAssign);
+  const guideOnly = currentUser?.bookingScope === 'assigned';
+  const hasCmsInventory = getCmsNavigation(currentUser).some((item) => item.code === 'buildings');
 
   const sortParams = sort === 'appointment-desc'
     ? { sort: 'appointmentDate' as const, order: 'desc' as const }
@@ -83,7 +118,8 @@ export function BookingsPage({ currentUser }: { currentUser: AppIdentity }) {
     page: page + 1,
     pageSize: rowsPerPage,
     search: debouncedSearch,
-    status: WORKFLOW_STATUS[workflow],
+    status: WORKFLOWS[workflow].status || '',
+    queue: WORKFLOWS[workflow].queue || '',
     customerId: '',
     building,
     dateFrom,
@@ -114,6 +150,39 @@ export function BookingsPage({ currentUser }: { currentUser: AppIdentity }) {
   );
   const buildingOptions = buildingAutocomplete.options;
 
+  const counts = stats.data;
+
+  const advance = async () => {
+    if (!advancing) return;
+    try {
+      await transitionMutation.mutateAsync({ id: advancing.booking.id, command: { transition: advancing.transition } });
+      toast.success(advancing.transition === 'confirm' ? 'Đã xác nhận lịch xem.' : 'Đã ghi nhận khách xem phòng.');
+      setAdvancing(null);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Không thể cập nhật lịch xem.');
+    }
+  };
+
+  const rowActions = (booking: BookingSummary) => {
+    const open = ['Chờ xác nhận', 'Đã xác nhận'].includes(booking.status);
+    const canTransition = Boolean(currentUser?.bookingCanTransition);
+    return <CmsRowActions actions={[
+      { id: 'confirm', primary: true, label: 'Xác nhận', icon: <Check />, hidden: !canTransition || currentUser?.bookingScope !== 'all' || booking.status !== 'Chờ xác nhận' || isOverdue(booking),
+        onClick: () => setAdvancing({ booking, transition: 'confirm' }) },
+      { id: 'viewed', primary: true, label: 'Đã xem phòng', icon: <Check />, hidden: !canTransition || booking.status !== 'Đã xác nhận',
+        onClick: () => setAdvancing({ booking, transition: 'markViewed' }) },
+      { id: 'deal', primary: true, label: 'Tạo giao dịch', icon: <ReceiptText />,
+        hidden: !currentUser?.dealCanCreate || !booking.customerId || Boolean(booking.dealId) || !['Đã xem phòng', 'Đã cọc', 'Đã chốt'].includes(booking.status),
+        onClick: () => records.open({ type: 'createDeal', bookingId: booking.id }) },
+      { id: 'reschedule', label: 'Đổi giờ hẹn', icon: <CalendarClock />, hidden: !open || !currentUser?.bookingCanReschedule,
+        onClick: () => setRescheduling(booking) },
+      { id: 'assign', label: booking.assignedUserId ? 'Đổi người phụ trách' : 'Phân người phụ trách', icon: <UserRoundPlus />,
+        hidden: !open || !(booking.assignedUserId ? currentUser?.bookingCanReassign : currentUser?.bookingCanAssign),
+        onClick: () => setAssigning(booking) },
+      { id: 'view', label: 'Xem chi tiết', icon: <Eye />, onClick: () => openBooking(booking.id) },
+    ]} />;
+  };
+
   const clearAdvanced = () => {
     setBuilding('');
     setBuildingSearch('');
@@ -125,9 +194,7 @@ export function BookingsPage({ currentUser }: { currentUser: AppIdentity }) {
   };
 
   return <Stack spacing={3}>
-    <CmsPageHeader title={<> Lịch xem phòng </>} description={<> Xác nhận lịch, phân người dẫn, ghi nhận khách đã xem và chuyển sang giao dịch khi khách muốn thuê. </>} actions={<><Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-        <Chip label={`Tổng: ${stats.data?.total ?? '—'}`} variant="outlined" />
-        <Chip label={`Cần xác nhận: ${stats.data?.pending ?? '—'}`} color="warning" variant="outlined" />
+    <CmsPageHeader title={<> Lịch xem phòng </>} description={guideOnly ? 'Lịch được giao cho bạn. Sau khi dẫn khách, bấm Đã xem phòng.' : 'Xác nhận lịch, phân người dẫn khách và tạo giao dịch khi khách muốn thuê.'} actions={<><Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
         {canCreateBooking && <Button
           variant="contained"
           startIcon={<Plus size={17} />}
@@ -139,6 +206,19 @@ export function BookingsPage({ currentUser }: { currentUser: AppIdentity }) {
 
     <CmsListCard variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
       <Box sx={{ height: 3 }}>{(query.isFetching || stats.isFetching) && <LinearProgress sx={{ height: 3 }} />}</Box>
+
+      <CmsQueueTabs label="Nhóm lịch xem" value={workflow}
+        onChange={(value) => { setWorkflow(value); setPage(0); }}
+        tabs={[
+          { value: 'today', label: 'Hôm nay', count: counts?.today },
+          { value: 'pending', label: 'Cần xác nhận', count: counts?.pending, attention: true },
+          { value: 'overdue', label: 'Quá giờ hẹn', count: counts?.overdue, attention: true },
+          ...(canFilterAssignee ? [{ value: 'unassigned' as const, label: 'Chưa phân công', count: counts?.unassigned }] : []),
+          { value: 'upcoming', label: 'Sắp xem', count: counts?.upcoming },
+          { value: 'viewed', label: 'Đã xem' },
+          { value: 'cancelled', label: 'Đã hủy' },
+          { value: 'all', label: 'Tất cả', count: counts?.total },
+        ]} />
 
       <Box sx={{ p: { xs: 2, sm: 2.5 } }}>
         <CmsFilterBar inset>
@@ -154,14 +234,6 @@ export function BookingsPage({ currentUser }: { currentUser: AppIdentity }) {
               },
             }}
           />
-          <CmsFilterField select label="Nhóm lịch" value={workflow}
-            onChange={(event) => { setWorkflow(event.target.value as BookingWorkflow); setPage(0); }}>
-            <MenuItem value="pending">Cần xử lý</MenuItem>
-            <MenuItem value="upcoming">Sắp xem</MenuItem>
-            <MenuItem value="viewed">Đã xem</MenuItem>
-            <MenuItem value="cancelled">Đã hủy</MenuItem>
-            <MenuItem value="all">Tất cả</MenuItem>
-          </CmsFilterField>
           <Button
             variant={advancedOpen ? 'contained' : 'outlined'}
             startIcon={<Filter size={17} />}
@@ -196,15 +268,9 @@ export function BookingsPage({ currentUser }: { currentUser: AppIdentity }) {
             onChange={(value) => { setDateFrom(value); setPage(0); }} />
           <DatePickerField label="Đến ngày" value={dateTo} minDate={dateFrom || undefined}
             onChange={(value) => { setDateTo(value); setPage(0); }} />
-          {canFilterAssignee && <TextField select label="Người phụ trách" value={assignee}
-            onChange={(event) => { setAssignee(event.target.value); setPage(0); }}>
-            <MenuItem value="">Tất cả</MenuItem>
-            <MenuItem value="unassigned">Chưa phân công</MenuItem>
-            <MenuItem value="me">Tôi phụ trách</MenuItem>
-            {(assigneesQuery.data || []).map((user) => <MenuItem key={user.id} value={user.id}>
-              {user.name || user.email}
-            </MenuItem>)}
-          </TextField>}
+          {canFilterAssignee && <SearchSelect label="Người dẫn khách" people placeholder="Tất cả" value={assignee}
+            onChange={(value) => { setAssignee(value); setPage(0); }} loading={assigneesQuery.isFetching}
+            options={[{ id: 'unassigned', label: 'Chưa phân công' }, { id: 'me', label: 'Tôi phụ trách' }, ...peopleOptions(assigneesQuery.data)]} />}
           <TextField select label="Sắp xếp" value={sort}
             onChange={(event) => { setSort(event.target.value); setPage(0); }}>
             <MenuItem value="appointment-asc">Lịch gần nhất</MenuItem>
@@ -276,12 +342,12 @@ export function BookingsPage({ currentUser }: { currentUser: AppIdentity }) {
                   <Typography variant="body2">{booking.assignedUserName || 'Chưa phân công'}</Typography>
                 </TableCell>
                 <TableCell sx={{ minWidth: 220 }}>
-                  <Chip size="small" label={booking.status} color={statusColor(booking.status)} variant="outlined" />
+                  <BookingStatusChip booking={booking} />
                   <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.6 }}>
                     {nextAction(booking)}
                   </Typography>
                 </TableCell>
-              <CmsActionsCell><CmsRowActions actions={[{id:'view',label:'Xem chi tiết',icon:<Eye />,onClick:()=>openBooking(booking.id)}]} /></CmsActionsCell></TableRow>)}</TableBody>
+              <CmsActionsCell>{rowActions(booking)}</CmsActionsCell></TableRow>)}</TableBody>
             </Table>
           </TableContainer>
 
@@ -299,13 +365,13 @@ export function BookingsPage({ currentUser }: { currentUser: AppIdentity }) {
                   <Typography variant="caption" color="text.secondary">{appointmentLabel(booking)}</Typography>
                   <Typography sx={{ fontWeight: 800 }}>{booking.customerName || 'Khách'}</Typography>
                 </Box>
-                <Chip size="small" label={booking.status} color={statusColor(booking.status)} variant="outlined" />
+                <BookingStatusChip booking={booking} />
               </Stack>
               <Typography variant="body2" sx={{ mt: 1, fontWeight: 700 }}>
                 {booking.buildingCode || booking.buildingName || '-'} · {[booking.roomTypeName, booking.roomNumber].filter(Boolean).join(' · ') || 'Chưa chọn phòng'}
               </Typography>
               <Typography variant="caption" color="text.secondary">{nextAction(booking)}</Typography>
-            <CmsRowActions actions={[{id:'view',label:'Xem chi tiết',icon:<Eye />,onClick:()=>openBooking(booking.id)}]} /></Box>)}
+            {rowActions(booking)}</Box>)}
           </Stack>
         </>}
 
@@ -339,5 +405,18 @@ export function BookingsPage({ currentUser }: { currentUser: AppIdentity }) {
       currentUser={currentUser}
       onClose={dialogs.close}
     />}
+
+    {assigning && <BookingAssignmentDialog
+      booking={assigning}
+      canReassign={Boolean(currentUser?.bookingCanReassign)}
+      onClose={() => setAssigning(null)}
+      onSaved={() => void query.refetch()}
+    />}
+    {rescheduling && <BookingRescheduleDialog booking={rescheduling} onClose={() => setRescheduling(null)} onSaved={() => void query.refetch()} />}
+    <ConfirmDialog open={Boolean(advancing)} loading={transitionMutation.isPending}
+      onClose={() => setAdvancing(null)} onConfirm={advance}
+      title={advancing?.transition === 'confirm' ? 'Xác nhận lịch xem?' : 'Khách đã xem phòng?'}
+      description={advancing ? `${advancing.booking.customerName || 'Khách'} · ${appointmentLabel(advancing.booking)} · ${[advancing.booking.buildingCode, advancing.booking.roomNumber].filter(Boolean).join(' - ')}. Trạng thái không quay lại được sau khi lưu.` : ''}
+      confirmLabel={advancing?.transition === 'confirm' ? 'Xác nhận lịch' : 'Đã xem phòng'} />
   </Stack>;
 }

@@ -1,4 +1,4 @@
-import { isAffiliateRole, isCombinableRoleCode, normalizeAccountPhone } from '@tinyhouse/contracts';
+import { isAffiliateOnlyRole, isAffiliateRole, isCombinableRoleCode, normalizeAccountPhone } from '@tinyhouse/contracts';
 import { rethrowAccountContactError } from '../../common/auth/account-contact-error.js';
 import {
   BadRequestException,
@@ -44,7 +44,7 @@ const USER_COLUMNS = `
 function extraRoleCodes(row: UserRow) {
   return Array.isArray(row.extra_role_codes) ? row.extra_role_codes.map(String) : [];
 }
-const ADMIN_ROLES = new Set(['admin', 'superadmin', 'marketing_lead']);
+const ADMIN_ROLES = new Set(['admin', 'marketing_lead']);
 // Match AuthIdentityService while existing imported accounts are still supported.
 const ACTIVE_STATUSES = ['hoạt động', 'active', 'approved', 'enabled'];
 
@@ -251,7 +251,7 @@ export class UsersService {
     if (removingAdmin) {
       const result = await client.query<{ count: number }>(
         `SELECT COUNT(*)::int AS count FROM users
-         WHERE role_code IN ('admin', 'superadmin', 'marketing_lead')
+         WHERE role_code IN ('admin', 'marketing_lead')
            AND lower(trim(status)) = ANY($1::text[]) AND id <> $2`,
         [ACTIVE_STATUSES, current.id],
       );
@@ -370,13 +370,20 @@ export class UsersService {
       await this.assertEmailAvailable(client, email);
       const role = await this.existingRole(client, data.roleCode);
       const extras = await this.validExtraRoles(client, role.code, data.extraRoleCodes ?? []);
+      const managerId = isAffiliateOnlyRole(role.code) ? data.b2cManagerId || null : null;
+      if (managerId && !(await client.query(
+        "SELECT 1 FROM users WHERE id = $1 AND role_code = 'b2c_admin' AND lower(trim(status)) = ANY($2::text[]) FOR SHARE",
+        [managerId, ACTIVE_STATUSES],
+      )).rowCount) {
+        throw new BadRequestException({ success: false, error: 'Người phụ trách không hoạt động hoặc không tồn tại.' });
+      }
       const result = await client.query<UserRow>(
         `INSERT INTO users (
           id, name, email, phone, password_hash,
-          role_code, role_name, status, avatar, auth_provider, extra_role_codes
-         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'local',$10::jsonb) RETURNING ${USER_COLUMNS}`,
+          role_code, role_name, status, avatar, auth_provider, extra_role_codes, b2c_manager_id
+         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'local',$10::jsonb,$11) RETURNING ${USER_COLUMNS}`,
         [`usr_${crypto.randomUUID()}`, data.name, email, normalizeAccountPhone(data.phone), passwordHash,
-          role.code, role.name, data.status ?? 'Hoạt động', data.avatar ?? '', JSON.stringify(extras)],
+          role.code, role.name, data.status ?? 'Hoạt động', data.avatar ?? '', JSON.stringify(extras), managerId],
       );
       await this.syncCollaboratorProfile(client, result.rows[0]);
       await this.audit(client, actor, result.rows[0].id, 'CREATE', 'Tạo tài khoản người dùng.');

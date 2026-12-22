@@ -32,13 +32,13 @@ export default function HomePage() {
       '& :is(a,button):focus-visible': { outline: `3px solid ${design.accent}`, outlineOffset: 3 },
       '@media (prefers-reduced-motion: reduce)': { '& *, & *::before, & *::after': { animation: 'none !important', transition: 'none !important' } },
     }}>
-      <HomeHero imageSrc={banner.data?.image || '/images/home-hero-bedroom.png'} titleSettings={text?.heroTitle}><HomeImpact /></HomeHero>
-      <HomeAbout purposeSettings={text?.purposeTitle} />
-      <HomeWhyChoose />
-      <HomePress />
-      <HomeKocVideos videos={appearance.data?.homeReviewVideos ?? undefined} />
-      <HomeAvailableBuildings query={homeBuildingsQuery} />
-      <HomeConnect titleSettings={text?.supportTitle} descriptionSettings={text?.supportDescription} />
+      <div data-section="hero"><HomeHero imageSrc={banner.data?.image || '/images/home-hero-bedroom.png'} titleSettings={text?.heroTitle}><HomeImpact /></HomeHero></div>
+      <div data-section="about"><HomeAbout purposeSettings={text?.purposeTitle} /></div>
+      <div data-section="why"><HomeWhyChoose /></div>
+      <div data-section="press"><HomePress /></div>
+      <div data-section="videos"><HomeKocVideos videos={appearance.data?.homeReviewVideos ?? undefined} /></div>
+      <div data-section="buildings"><HomeAvailableBuildings query={homeBuildingsQuery} /></div>
+      <div data-section="support"><HomeConnect titleSettings={text?.supportTitle} descriptionSettings={text?.supportDescription} /></div>
     </Box></ThemeProvider>
   );
 }

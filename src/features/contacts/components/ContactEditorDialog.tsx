@@ -1,8 +1,9 @@
-import { CmsBadge as Chip } from '../../../components/cms';
+import { CmsBadge as Chip, CmsDialog } from '../../../components/cms';
 import { useState } from 'react';
-import { Autocomplete, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from '@mui/material';
+import { Autocomplete, Box, Button, MenuItem, Stack, TextField } from '@mui/material';
 import { collaboratorWriteSchema } from '@tinyhouse/contracts';
 import { Controller, useForm, z, zodResolver } from '../../../app/forms';
+import { AdvancedFields } from '../../../components/ui/forms/AdvancedFields';
 import { toast } from '../../../lib/toast';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { updateAutocompleteSearch, useStableAutocompleteOptions } from '../../../hooks/useStableAutocompleteOptions';
@@ -97,10 +98,12 @@ export function ContactEditorDialog({ kind, contact, onClose }: { kind: ContactK
   );
   const bookings = bookingAutocomplete.options;
   const lockedBookingIds = contact?.bookingIds || [];
+  // Reopens the section when one of its fields is refused, so the message is never hidden.
+  const linkError = Boolean(errors.userId || errors.bookingIds || errors.age);
 
   return (
-    <Dialog open fullWidth maxWidth="sm" onClose={isSubmitting ? undefined : onClose} aria-labelledby="contact-editor-title">
-      <Box component="form" noValidate aria-busy={isSubmitting} onSubmit={handleSubmit(async (values) => {
+    <CmsDialog plain title={contact ? `Chỉnh sửa ${labels.singular}` : labels.create} maxWidth="sm" busy={isSubmitting} onClose={onClose}
+      onSubmit={handleSubmit(async (values) => {
         try {
           const common = {
             name: values.name, phone: values.phone, email: values.email, address: values.address, notes: values.notes,
@@ -132,17 +135,64 @@ export function ContactEditorDialog({ kind, contact, onClose }: { kind: ContactK
           }
           toast.error(contactErrorMessage(error));
         }
-      })}>
-        <DialogTitle id="contact-editor-title">{contact ? `Chỉnh sửa ${labels.singular}` : labels.create}</DialogTitle>
-        <DialogContent dividers>
-          <Stack spacing={3}>
+      })}
+      footer={<>
+        <Button variant="outlined" color="secondary" onClick={onClose} disabled={isSubmitting}>Hủy</Button>
+          <Button variant="contained" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Đang lưu…' : contact ? 'Lưu thay đổi' : labels.create}</Button>
+      </>}>
+          <Stack spacing={2} useFlexGap>
             <TextField {...bind('name')} label="Họ và tên" autoComplete="name" required autoFocus disabled={isSubmitting} />
             <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
               <TextField {...bind('phone')} label="Số điện thoại" type="tel" autoComplete="tel" required disabled={isSubmitting} sx={{ minWidth: 0 }} />
               <TextField {...bind('email')} label="Email" type="email" autoComplete="email" disabled={isSubmitting} sx={{ minWidth: 0 }} />
             </Box>
-            {kind === 'customers' && <TextField {...bind('age')} label="Tuổi ghi nhận" disabled={isSubmitting}
-              helperText={errors.age?.message || (recorded ? `Ghi nhận ngày ${recorded}` : undefined)} slotProps={{ htmlInput: { inputMode: 'numeric' } }} />}
+            {kind === 'customers' && <>
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
+                <TextField {...bind('sourceType')} select label="Nguồn ban đầu" disabled={isSubmitting || Boolean(contact)}
+                  helperText={contact ? 'Nguồn ban đầu được giữ nguyên sau khi hồ sơ đã được tạo.' : errors.sourceType?.message}>
+                  <MenuItem value="">Chưa xác định</MenuItem>
+                  <MenuItem value="website">Website</MenuItem>
+                  <MenuItem value="ctv">CTV</MenuItem>
+                  <MenuItem value="ads">Ads</MenuItem>
+                  <MenuItem value="social">Social</MenuItem>
+                  <MenuItem value="other">Khác</MenuItem>
+                </TextField>
+                <TextField {...bind('sourceChannel')} label="Kênh nguồn" placeholder="Facebook, TikTok, trang giới thiệu…" disabled={isSubmitting || Boolean(contact)}
+                  helperText={contact ? 'Không tự ghi đè kênh nguồn đã ghi nhận.' : errors.sourceChannel?.message} />
+              </Box>
+              {(sourceType === 'ctv' || referredCollaboratorId) && <Controller control={control} name="referredByCollaboratorId" render={({ field }) => {
+                const options = collaboratorAutocomplete.options;
+                return <Autocomplete
+                  options={options}
+                  value={options.find((item) => item.id === field.value) || null}
+                  onChange={(_, item) => {
+                    collaboratorAutocomplete.rememberOption(item);
+                    field.onChange(item?.id || '');
+                  }}
+                  onInputChange={(_, value, reason) => {
+                    updateAutocompleteSearch(setCollaboratorSearch, value, reason);
+                  }}
+                  onBlur={field.onBlur}
+                  loading={collaboratorsQuery.isFetching}
+                  disabled={isSubmitting || Boolean(contact) || collaboratorsQuery.isPending}
+                  getOptionLabel={(item) => `${item.name} · ${item.phone}`}
+                  isOptionEqualToValue={(option, value) => option.id === value.id}
+                  noOptionsText="Không tìm thấy CTV"
+                  renderInput={(params) => <TextField
+                    {...params}
+                    label="CTV giới thiệu ban đầu"
+                    placeholder="Chưa gắn CTV · tìm theo tên hoặc SĐT"
+                    error={Boolean(errors.referredByCollaboratorId)}
+                    helperText={contact ? 'CTV giới thiệu ban đầu được giữ nguyên.' : errors.referredByCollaboratorId?.message}
+                  />}
+                  sx={{ '& .MuiInputBase-root': { minHeight: 44 } }}
+                />;
+              }} />}
+            </>}
+            <TextField {...bind('address')} label="Địa chỉ" autoComplete="street-address" disabled={isSubmitting} />
+            <TextField {...bind('notes')} label="Ghi chú" multiline minRows={3} disabled={isSubmitting} />
+            <AdvancedFields title="Liên kết hồ sơ" description="Tài khoản đăng nhập, lịch xem đã có." key={linkError ? 'error' : 'ok'} defaultExpanded={linkError}>
+              <Stack spacing={2}>
             <Controller control={control} name="userId" render={({ field }) => {
               const options = userAutocomplete.options;
               return <Autocomplete
@@ -171,49 +221,6 @@ export function ContactEditorDialog({ kind, contact, onClose }: { kind: ContactK
                 sx={{ '& .MuiInputBase-root': { minHeight: 44 } }}
               />;
             }} />
-            {kind === 'customers' && <>
-              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
-                <TextField {...bind('sourceType')} select label="Nguồn ban đầu" disabled={isSubmitting || Boolean(contact)}
-                  helperText={contact ? 'Nguồn ban đầu được giữ nguyên sau khi hồ sơ đã được tạo.' : errors.sourceType?.message}>
-                  <MenuItem value="">Chưa xác định</MenuItem>
-                  <MenuItem value="website">Website</MenuItem>
-                  <MenuItem value="ctv">CTV</MenuItem>
-                  <MenuItem value="ads">Ads</MenuItem>
-                  <MenuItem value="social">Social</MenuItem>
-                  <MenuItem value="other">Khác</MenuItem>
-                </TextField>
-                <TextField {...bind('sourceChannel')} label="Kênh nguồn" placeholder="Facebook, TikTok, trang giới thiệu…" disabled={isSubmitting || Boolean(contact)}
-                  helperText={contact ? 'Không tự ghi đè kênh nguồn đã ghi nhận.' : errors.sourceChannel?.message} />
-              </Box>
-              <Controller control={control} name="referredByCollaboratorId" render={({ field }) => {
-                const options = collaboratorAutocomplete.options;
-                return <Autocomplete
-                  options={options}
-                  value={options.find((item) => item.id === field.value) || null}
-                  onChange={(_, item) => {
-                    collaboratorAutocomplete.rememberOption(item);
-                    field.onChange(item?.id || '');
-                  }}
-                  onInputChange={(_, value, reason) => {
-                    updateAutocompleteSearch(setCollaboratorSearch, value, reason);
-                  }}
-                  onBlur={field.onBlur}
-                  loading={collaboratorsQuery.isFetching}
-                  disabled={isSubmitting || Boolean(contact) || sourceType !== 'ctv' || collaboratorsQuery.isPending}
-                  getOptionLabel={(item) => `${item.name} · ${item.phone}`}
-                  isOptionEqualToValue={(option, value) => option.id === value.id}
-                  noOptionsText="Không tìm thấy CTV"
-                  renderInput={(params) => <TextField
-                    {...params}
-                    label="CTV giới thiệu ban đầu"
-                    placeholder="Chưa gắn CTV · tìm theo tên hoặc SĐT"
-                    error={Boolean(errors.referredByCollaboratorId)}
-                    helperText={contact ? 'CTV giới thiệu ban đầu được giữ nguyên.' : errors.referredByCollaboratorId?.message}
-                  />}
-                  sx={{ '& .MuiInputBase-root': { minHeight: 44 } }}
-                />;
-              }} />
-            </>}
             <Controller control={control} name="bookingIds" render={({ field }) =>
               <Autocomplete
                 multiple
@@ -299,15 +306,11 @@ export function ContactEditorDialog({ kind, contact, onClose }: { kind: ContactK
                   },
                 }}
               />} />
-            <TextField {...bind('address')} label="Địa chỉ" autoComplete="street-address" disabled={isSubmitting} />
-            <TextField {...bind('notes')} label="Ghi chú" multiline minRows={3} disabled={isSubmitting} />
+            {kind === 'customers' && <TextField {...bind('age')} label="Tuổi ghi nhận" disabled={isSubmitting}
+              helperText={errors.age?.message || (recorded ? `Ghi nhận ngày ${recorded}` : undefined)} slotProps={{ htmlInput: { inputMode: 'numeric' } }} />}
+              </Stack>
+            </AdvancedFields>
           </Stack>
-        </DialogContent>
-        <DialogActions sx={{ p: 2.5 }}>
-          <Button color="inherit" onClick={onClose} disabled={isSubmitting}>Hủy</Button>
-          <Button variant="contained" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Đang lưu…' : contact ? 'Lưu thay đổi' : labels.create}</Button>
-        </DialogActions>
-      </Box>
-    </Dialog>
+        </CmsDialog>
   );
 }

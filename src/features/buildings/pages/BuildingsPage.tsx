@@ -3,9 +3,9 @@ import { CmsFilterField, CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCa
 import { useCmsPageBounds } from '../../cms/useCmsPageBounds';
 
 import { useState } from 'react';
-import { Avatar, Box, Button, Checkbox, Divider, InputAdornment, LinearProgress, MenuItem, Paper, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
-import { Archive, ArchiveRestore, Building2, ExternalLink, Eye, MapPin, Pencil, Plus, Search, ShieldCheck, Trash2, X } from 'lucide-react';
-import { useNavigate } from 'react-router';
+import { Avatar, Box, Button, Checkbox, Divider, InputAdornment, LinearProgress, MenuItem, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Archive, ArchiveRestore, Building2, ExternalLink, Eye, Filter, MapPin, Pencil, Plus, Search, ShieldCheck, Trash2, X } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router';
 import { routeHref } from '../../../app/router/routePaths';
 import { designTokens } from '../../../app/theme/tokens';
 import { ConfirmDialog } from '../../../components/ui/dialogs/ConfirmDialog';
@@ -35,9 +35,17 @@ function buildingNames(buildings: BuildingRecord[]) {
   return buildings.length > 5 ? `${names} và ${buildings.length - 5} tòa khác` : names;
 }
 
-function BuildingStatus({ building }: { building: BuildingRecord }) {
-  return <Chip size="small" variant="outlined" color={building.status === 'archived' ? 'warning' : 'success'}
-    label={building.status === 'archived' ? 'Đã lưu trữ' : 'Đang hoạt động'} />;
+/** Only what needs attention; a normal building shows no badge at all. */
+function BuildingWarnings({ building }: { building: BuildingRecord }) {
+  const archived = building.status === 'archived';
+  const noLocation = !archived && !hasBuildingLocation(building);
+  const noImage = !archived && !building.coverImage && !building.images.length;
+  if (!archived && !noLocation && !noImage) return null;
+  return <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap', mt: 0.5 }}>
+    {archived && <Chip size="small" label="Đã lưu trữ" />}
+    {noLocation && <Chip size="small" color="warning" icon={<MapPin size={13} />} label="Chưa có vị trí" />}
+    {noImage && <Chip size="small" color="warning" label="Chưa có ảnh" />}
+  </Stack>;
 }
 
 export function BuildingsPage({ currentUser }: { currentUser: AppIdentity }) {
@@ -50,7 +58,15 @@ export function BuildingsPage({ currentUser }: { currentUser: AppIdentity }) {
   const [statusFilter, setStatusFilter] = useSessionState<'' | 'active' | 'archived'>('buildings:status', 'active');
   const [search, setSearch] = useSessionState('buildings:search', '');
   const [ownerFilter, setOwnerFilter] = useSessionState('buildings:owner', '');
-  const [locationFilter, setLocationFilter] = useSessionState('buildings:location', '');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [storedLocation, setStoredLocation] = useSessionState('buildings:location', '');
+  const linkedLocation = searchParams.get('location') === 'missing' ? 'missing' : '';
+  const locationFilter = linkedLocation || storedLocation;
+  const setLocationFilter = (value: string) => {
+    setStoredLocation(value);
+    if (linkedLocation) setSearchParams({}, { replace: true });
+  };
+  const [moreOpen, setMoreOpen] = useState(false);
   const [sort, setSort] = useSessionState('buildings:sort', 'updated-desc');
   const [page, setPage] = useSessionState('buildings:page', 0);
   const [rowsPerPage, setRowsPerPage] = useSessionState('buildings:rows', 10);
@@ -95,9 +111,9 @@ export function BuildingsPage({ currentUser }: { currentUser: AppIdentity }) {
 
   const activeCount = stats?.active || 0;
   const archivedCount = stats?.archived || 0;
-  const partnerCount = stats?.partner || 0;
   const missingLocationCount = stats?.missingCoordinates || 0;
   const visible = buildings;
+  const showMore = moreOpen || Boolean(ownerFilter || locationFilter);
   const refresh = () => {
     void buildingsQuery.refetch();
     void statsQuery.refetch();
@@ -130,25 +146,13 @@ export function BuildingsPage({ currentUser }: { currentUser: AppIdentity }) {
  {id:'edit',label:'Chỉnh sửa',icon:<Pencil />,onClick:()=>navigate('/cms/buildings/'+encodeURIComponent(building.id)+'/edit')},
  {id:'rooms',label:'Xem phòng',icon:<Building2 />,onClick:()=>openRooms(building)},
  {id:'public',label:'Xem trên website',icon:<ExternalLink />,href:routeHref.building(building.slug || building.code || building.id),external:true,hidden:building.status==='archived'},
- {id:'permissions',label:'Phân quyền xem',icon:<ShieldCheck />,hidden:!admin,onClick:()=>setPermissions([building])},
+ {id:'permissions',label:'Giao tòa cho người dùng',icon:<ShieldCheck />,hidden:!admin,onClick:()=>setPermissions([building])},
  {id:'archive',label:building.status==='archived'?'Khôi phục':'Lưu trữ',icon:building.status==='archived'?<ArchiveRestore />:<Archive />,onClick:()=>setAction({buildings:[building],kind:building.status==='archived'?'restore':'archive'})},
  {id:'delete',label:'Xóa vĩnh viễn',icon:<Trash2 />,danger:true,hidden:!admin,onClick:()=>setAction({buildings:[building],kind:'delete'})},
 ]} />;
 
   return <Stack spacing={3}>
-    <CmsPageHeader title={<> Quản lý tòa nhà </>} description={<> Thông tin tòa, vị trí bản đồ, chủ nhà và album ảnh tĩnh. </>} actions={<><Button variant="contained" startIcon={<Plus size={18} />} onClick={() => navigate('/cms/buildings/new')}>Thêm tòa nhà</Button></>} />
-
-    <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', lg: 'repeat(4, 1fr)' } }}>
-      {[
-        ['Đang hoạt động', activeCount, 'success.main'],
-        ['Tòa đối tác', partnerCount, 'info.main'],
-        ['Chưa có tọa độ', missingLocationCount, 'warning.main'],
-        ['Đã lưu trữ', archivedCount, 'text.secondary'],
-      ].map(([label, value, color]) => <Paper key={String(label)} variant="outlined" sx={{ p: 2.25, borderRadius: 3 }}>
-        <Typography variant="caption" color="text.secondary">{label}</Typography>
-        <Typography variant="h5" sx={{ mt: 0.5, fontWeight: 800, color }}>{value}</Typography>
-      </Paper>)}
-    </Box>
+    <CmsPageHeader title="Tòa nhà" description="Bấm vào tòa để sửa. Bấm biểu tượng phòng để xem các phòng của tòa." actions={<><Button variant="contained" startIcon={<Plus size={18} />} onClick={() => navigate('/cms/buildings/new')}>Thêm tòa nhà</Button></>} />
 
     {buildingsQuery.isError && <ErrorState title="Không tải được tòa nhà" description="Vui lòng kiểm tra kết nối và thử lại."
       action={<Button color="inherit" onClick={refresh}>Thử lại</Button>} />}
@@ -164,20 +168,23 @@ export function BuildingsPage({ currentUser }: { currentUser: AppIdentity }) {
           <MenuItem value="active">Đang hoạt động ({activeCount})</MenuItem>
           <MenuItem value="archived">Lưu trữ ({archivedCount})</MenuItem>
         </CmsFilterField>
+        <Button variant={showMore ? 'contained' : 'outlined'} startIcon={<Filter size={17} />} onClick={() => setMoreOpen(!showMore)}>Lọc thêm</Button>
+      </CmsFilterBar>
+      {showMore && <CmsFilterBar sx={{ pt: 0 }}>
         <CmsFilterField label="Loại hình" select value={ownerFilter} onChange={(event) => { setOwnerFilter(event.target.value); setPage(0); }}>
           <MenuItem value="">Tất cả</MenuItem><MenuItem value="tiny">Homelax</MenuItem><MenuItem value="partner">Đối tác</MenuItem>
         </CmsFilterField>
         <CmsFilterField label="Vị trí" select value={locationFilter} onChange={(event) => { setLocationFilter(event.target.value); setPage(0); }}>
-          <MenuItem value="">Tất cả</MenuItem><MenuItem value="located">Đã có tọa độ</MenuItem><MenuItem value="missing">Chưa có tọa độ</MenuItem>
+          <MenuItem value="">Tất cả</MenuItem><MenuItem value="located">Đã có vị trí</MenuItem><MenuItem value="missing">Chưa có vị trí ({missingLocationCount})</MenuItem>
         </CmsFilterField>
         <CmsFilterField label="Sắp xếp" select value={sort} onChange={(event) => setSort(event.target.value)}>
           <MenuItem value="updated-desc">Cập nhật mới nhất</MenuItem><MenuItem value="vacant-desc">Phòng trống nhiều nhất</MenuItem><MenuItem value="price-asc">Giá thấp đến cao</MenuItem><MenuItem value="code">Mã tòa A–Z</MenuItem>
         </CmsFilterField>
-      </CmsFilterBar>
+      </CmsFilterBar>}
 
       {selected.length > 0 && <Stack direction="row" useFlexGap sx={{ px: 2, py: 1.25, gap: 1, alignItems: 'center', flexWrap: 'wrap', bgcolor: 'action.selected', borderTop: 1, borderBottom: 1, borderColor: 'divider' }}>
         <Typography variant="body2" sx={{ fontWeight: 700, mr: 1 }}>Đã chọn {selected.length} tòa</Typography>
-        {admin && <Button size="small" variant="outlined" startIcon={<ShieldCheck size={16} />} disabled={busy} onClick={() => setPermissions(selected)}>Phân quyền</Button>}
+        {admin && <Button size="small" variant="outlined" startIcon={<ShieldCheck size={16} />} disabled={busy} onClick={() => setPermissions(selected)}>Giao tòa</Button>}
         {selected.some((building) => building.status !== 'archived') && <Button size="small" variant="outlined" startIcon={<Archive size={16} />} disabled={busy}
           onClick={() => setAction({ buildings: selected.filter((building) => building.status !== 'archived'), kind: 'archive' })}>Lưu trữ</Button>}
         {selected.some((building) => building.status === 'archived') && <Button size="small" variant="outlined" startIcon={<ArchiveRestore size={16} />} disabled={busy}
@@ -196,7 +203,7 @@ export function BuildingsPage({ currentUser }: { currentUser: AppIdentity }) {
           <Table><TableHead><TableRow>
             <TableCell padding="checkbox"><Checkbox checked={pageSelected} indeterminate={!pageSelected && buildings.some(isSelected)} onChange={togglePage}
               slotProps={{ input: { 'aria-label': 'Chọn tất cả tòa trên trang' } }} /></TableCell>
-            <TableCell>Tòa nhà</TableCell><TableCell>Địa chỉ</TableCell><TableCell>Loại hình</TableCell><TableCell>Phòng / giá</TableCell><TableCell>Vị trí</TableCell><TableCell>Trạng thái</TableCell><CmsActionsCell>Thao tác</CmsActionsCell>
+            <TableCell>Tòa nhà</TableCell><TableCell>Địa chỉ</TableCell><TableCell>Loại hình</TableCell><TableCell>Phòng / giá</TableCell><CmsActionsCell>Thao tác</CmsActionsCell>
           </TableRow></TableHead><TableBody>
             {visible.map((building) => <TableRow
               key={building.id}
@@ -217,13 +224,12 @@ export function BuildingsPage({ currentUser }: { currentUser: AppIdentity }) {
               </TableCell>
               <TableCell><Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
                 <Avatar variant="rounded" src={building.coverImage || building.images[0] || undefined} sx={{ width: 48, height: 48, bgcolor: designTokens.colors.brand[100] }}><Building2 size={20} /></Avatar>
-                <Typography variant="body2" sx={{ fontWeight: 700 }}>{building.code}</Typography>
+                <Box><Typography variant="body2" sx={{ fontWeight: 700 }}>{building.code}</Typography>
+                  <BuildingWarnings building={building} /></Box>
               </Stack></TableCell>
               <TableCell><Typography variant="body2">{building.address}</Typography><Typography variant="caption" color="text.secondary">{building.ward || '-'}</Typography></TableCell>
               <TableCell><Chip size="small" variant="outlined" label={building.ownerType === 'tiny' ? 'Homelax' : 'Đối tác'} color={building.ownerType === 'tiny' ? 'primary' : 'default'} /></TableCell>
-              <TableCell><Typography variant="body2" sx={{ fontWeight: 700 }}>{building.vacantRoomsCount} phòng trống</Typography><Typography variant="caption" color="text.secondary">{formatPriceRange(building)}</Typography></TableCell>
-              <TableCell><Chip size="small" variant="outlined" icon={<MapPin size={13} />} color={hasBuildingLocation(building) ? 'success' : 'warning'} label={hasBuildingLocation(building) ? 'Đã định vị' : 'Chưa có tọa độ'} /></TableCell>
-              <TableCell><BuildingStatus building={building} /></TableCell>
+              <TableCell><Typography variant="body2" sx={{ fontWeight: 700 }}>{building.vacantRoomsCount} căn trống</Typography><Typography variant="caption" color="text.secondary">{formatPriceRange(building)}</Typography></TableCell>
               <CmsActionsCell>{renderActions(building)}</CmsActionsCell>
             </TableRow>)}
           </TableBody></Table>
@@ -238,8 +244,8 @@ export function BuildingsPage({ currentUser }: { currentUser: AppIdentity }) {
             </Stack>
             <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 1.5, flexWrap: 'wrap' }}>
               <Chip size="small" label={building.ownerType === 'tiny' ? 'Homelax' : 'Đối tác'} />
-              <BuildingStatus building={building} />
-              <Chip size="small" variant="outlined" label={`${building.vacantRoomsCount} phòng trống`} />
+              <BuildingWarnings building={building} />
+              <Chip size="small" variant="outlined" label={`${building.vacantRoomsCount} căn trống`} />
             </Stack>
           </Box>)}
         </Stack>

@@ -19,6 +19,8 @@ import {
   type BookingSelfLinkRequest,
   bookingTransitionTarget,
   normalizeBookingTime24h,
+  type StaffUnitOption,
+  type StaffUnitOptionsQuery,
   type BookingAssigneeListQuery,
   type BookingRescheduleRequest,
   type BookingTransition,
@@ -28,6 +30,7 @@ import {
 } from '@tinyhouse/contracts';
 import { PostgresService } from '../../database/postgres.service.js';
 import { mapBookingRow } from '../../database/row-mappers.js';
+import { findOrCreateWalkInCustomer } from '../../common/customers/walk-in-customer.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AffiliateService } from '../affiliate/affiliate.service.js';
 import { EmailService } from '../../common/email/email.service.js';
@@ -60,6 +63,13 @@ const BOOKING_SELECT = `
   LEFT JOIN users assignee ON assignee.id = b.assigned_user_id
   LEFT JOIN deals linked_deal ON linked_deal.booking_id = b.id
 `;
+
+const BOOKING_OPEN_SQL = "b.status IN ('Chờ xác nhận', 'Đã xác nhận')";
+const BOOKING_PAST_SQL = 'COALESCE(b.appointment_at < NOW(), b.appointment_date < (NOW() AT TIME ZONE \'Asia/Ho_Chi_Minh\')::date, FALSE)';
+const BOOKING_TODAY_SQL = `${BOOKING_OPEN_SQL} AND b.appointment_date = (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date`;
+const BOOKING_UPCOMING_SQL = `b.status = 'Đã xác nhận' AND NOT ${BOOKING_PAST_SQL}`;
+const BOOKING_OVERDUE_SQL = `${BOOKING_OPEN_SQL} AND ${BOOKING_PAST_SQL}`;
+const BOOKING_UNASSIGNED_SQL = `${BOOKING_OPEN_SQL} AND b.assigned_user_id IS NULL`;
 
 @Injectable()
 export class BookingsService {
@@ -106,12 +116,12 @@ export class BookingsService {
   }
 
   async linkSelf(id: string, data: BookingSelfLinkRequest, actor: AppIdentity) {
-    if (!['admin', 'superadmin', 'marketing_lead'].includes(actor.roleCode)) {
+    if (!['admin', 'marketing_lead'].includes(actor.roleCode)) {
       throw new ForbiddenException({ error: 'Chỉ Admin/Super Admin được liên kết lịch với tài khoản.' });
     }
     await this.db.transaction(async (client) => {
       const admin = await client.query(`SELECT id FROM users
-        WHERE id = $1 AND role_code IN ('admin', 'superadmin', 'marketing_lead')
+        WHERE id = $1 AND role_code IN ('admin', 'marketing_lead')
           AND lower(btrim(status)) IN ('hoạt động', 'active', 'approved', 'enabled')
         FOR SHARE`, [actor.id]);
       if (!admin.rows[0]) throw new ForbiddenException({ error: 'Quyền quản trị đã thay đổi.' });
@@ -226,6 +236,11 @@ export class BookingsService {
           OR ($9 NOT IN ('unassigned', 'me') AND b.assigned_user_id = $9)
         )
         AND ($10 = '' OR b.customer_id = $10)
+        AND ($11 = ''
+          OR ($11 = 'today' AND ${BOOKING_TODAY_SQL})
+          OR ($11 = 'upcoming' AND ${BOOKING_UPCOMING_SQL})
+          OR ($11 = 'overdue' AND ${BOOKING_OVERDUE_SQL})
+          OR ($11 = 'unassigned' AND ${BOOKING_UNASSIGNED_SQL}))
     `;
     const params = [
       accessMode,
@@ -238,12 +253,13 @@ export class BookingsService {
       query.dateTo,
       query.assignee,
       query.customerId,
+      query.queue,
     ];
     const [rows, count] = await Promise.all([
       this.db.query(
         `${BOOKING_SELECT} ${where}
          ORDER BY ${sortColumn} ${order}, b.id DESC
-         LIMIT $11 OFFSET $12`,
+         LIMIT $12 OFFSET $13`,
         [...params, query.pageSize, pageOffset(query.page, query.pageSize)],
       ),
       this.db.query<{ count: number }>(
@@ -280,12 +296,16 @@ export class BookingsService {
 
   async stats(identity: AppIdentity) {
     const accessMode = this.accessMode(identity);
-    const result = await this.db.query<{ total: number; pending: number }>(
+    const result = await this.db.query<{ total: number; pending: number; today: number; upcoming: number; overdue: number; unassigned: number }>(
       `
         SELECT
           COUNT(*)::int AS total,
-          COUNT(*) FILTER (WHERE status = 'Chờ xác nhận')::int AS pending
-        FROM bookings
+          COUNT(*) FILTER (WHERE b.status = 'Chờ xác nhận')::int AS pending,
+          COUNT(*) FILTER (WHERE ${BOOKING_TODAY_SQL})::int AS today,
+          COUNT(*) FILTER (WHERE ${BOOKING_UPCOMING_SQL})::int AS upcoming,
+          COUNT(*) FILTER (WHERE ${BOOKING_OVERDUE_SQL})::int AS overdue,
+          COUNT(*) FILTER (WHERE ${BOOKING_UNASSIGNED_SQL})::int AS unassigned
+        FROM bookings b
         WHERE (
           $1 = 'all'
           OR ($1 = 'assigned' AND assigned_user_id = $2)
@@ -297,6 +317,10 @@ export class BookingsService {
     return {
       total: Number(result.rows[0]?.total || 0),
       pending: Number(result.rows[0]?.pending || 0),
+      today: Number(result.rows[0]?.today || 0),
+      upcoming: Number(result.rows[0]?.upcoming || 0),
+      overdue: Number(result.rows[0]?.overdue || 0),
+      unassigned: Number(result.rows[0]?.unassigned || 0),
     };
   }
 
@@ -486,32 +510,10 @@ export class BookingsService {
   }
 
   async createAdmin(data: CreateAdminBookingRequest, user: AppIdentity) {
-    if (this.accessMode(user) !== 'all') {
+    // Read-only overview roles see every booking but cannot assign, and therefore cannot create.
+    if (this.accessMode(user) !== 'all' || !user.bookingCanAssign) {
       throw new ForbiddenException({ error: 'Bạn không có quyền tạo lịch xem cho khách hàng.' });
     }
-
-    const customerResult = await this.db.query<{
-      id: string;
-      name: string;
-      phone: string;
-      email: string;
-      source_type: string;
-      source_channel: string;
-      referred_by_collaborator_id: string | null;
-      source_recorded_at: string | Date | null;
-    }>(
-      `SELECT id, name, phone, email, source_type, source_channel,
-              referred_by_collaborator_id, source_recorded_at
-       FROM customers
-       WHERE id = $1 AND archived_at IS NULL
-       LIMIT 1`,
-      [data.customerId],
-    );
-    const customer = customerResult.rows[0];
-    if (!customer) {
-      throw new BadRequestException({ error: 'Không tìm thấy hồ sơ khách hàng đang hoạt động.' });
-    }
-
     const appointmentAt = bookingAppointmentAt(
       data.appointmentDate,
       data.appointmentTime,
@@ -548,6 +550,32 @@ export class BookingsService {
           error: 'Người phụ trách phải là tài khoản đang hoạt động có quyền Lịch xem phòng.',
         });
       }
+    }
+
+    // Last, so a rejected time or unit never leaves an empty customer profile behind.
+    const customerId = data.customerId
+      || await this.db.transaction((client) => findOrCreateWalkInCustomer(client, data.newCustomer!));
+
+    const customerResult = await this.db.query<{
+      id: string;
+      name: string;
+      phone: string;
+      email: string;
+      source_type: string;
+      source_channel: string;
+      referred_by_collaborator_id: string | null;
+      source_recorded_at: string | Date | null;
+    }>(
+      `SELECT id, name, phone, email, source_type, source_channel,
+              referred_by_collaborator_id, source_recorded_at
+       FROM customers
+       WHERE id = $1 AND archived_at IS NULL
+       LIMIT 1`,
+      [customerId],
+    );
+    const customer = customerResult.rows[0];
+    if (!customer) {
+      throw new BadRequestException({ error: 'Không tìm thấy hồ sơ khách hàng đang hoạt động.' });
     }
 
     const id = `BK-${Date.now()}-${crypto.randomInt(100, 999)}`;
@@ -595,6 +623,38 @@ export class BookingsService {
     }).catch(() => undefined);
 
     return this.detail(user, id);
+  }
+
+  /** Every word must match, so "DT0001 302" finds unit 302 of building DT0001. */
+  async unitOptions(identity: AppIdentity, query: StaffUnitOptionsQuery): Promise<StaffUnitOption[]> {
+    if (!(identity.bookingScope === 'all' && identity.bookingCanAssign)
+      && !(identity.dealScope === 'all' && (identity.dealCanCreate || identity.dealCanManageLifecycle))) {
+      throw new ForbiddenException({ error: 'Bạn không có quyền chọn căn cho khách.' });
+    }
+    const words = query.search.split(/[\s·,-]+/).filter(Boolean).slice(0, 8).map(escapedLike);
+    const result = await this.db.query(
+      `SELECT u.id, u.code, u.status, to_char(u.available_from, 'YYYY-MM-DD') AS available_from,
+              r.type, r.price, b.code AS building_code, b.name AS building_name
+       FROM room_units u
+       JOIN rooms r ON r.id = u.room_type_id
+       JOIN buildings b ON b.id = u.building_id
+       WHERE u.status <> 'archived' AND r.lifecycle_status = 'active' AND r.deleted_at IS NULL
+         AND b.deleted_at IS NULL AND b.status = 'active'
+         AND ($1 = '' OR u.id = $1)
+         AND ($2 = '' OR u.status = 'available')
+         AND NOT EXISTS (
+           SELECT 1 FROM unnest($3::text[]) AS word
+           WHERE concat_ws(' ', b.code, b.name, b.address, u.code, r.type) NOT ILIKE word
+         )
+       ORDER BY (u.status = 'available') DESC, lower(b.code), lower(u.code), u.id
+       LIMIT 50`,
+      [query.id, query.available, words],
+    );
+    return result.rows.map((row) => ({
+      id: row.id, code: row.code || '', status: row.status, availableFrom: row.available_from || null,
+      roomTypeName: row.type || '', buildingCode: row.building_code || '', buildingName: row.building_name || '',
+      price: Number(row.price || 0),
+    }));
   }
 
   async assignees(identity: AppIdentity, query: BookingAssigneeListQuery) {
@@ -828,6 +888,11 @@ export class BookingsService {
           ? 'Bạn không có quyền hủy lịch xem.'
           : 'Bạn không có quyền cập nhật tiến trình lịch xem.',
       });
+    }
+
+    // Confirming with the customer belongs to whoever coordinates every booking (D01, 2026-12-23).
+    if (transition === 'confirm' && user.bookingScope !== 'all') {
+      throw new ForbiddenException({ error: 'Chỉ người điều phối lịch mới xác nhận được. Bạn có thể đánh dấu đã xem hoặc dời lịch.' });
     }
 
     const result = await this.db.query(

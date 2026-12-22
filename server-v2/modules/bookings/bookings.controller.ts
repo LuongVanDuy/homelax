@@ -31,6 +31,9 @@ import {
   bookingPublicReceiptSchema,
   bookingRescheduleRequestSchema,
   bookingStatsSchema,
+  staffUnitOptionListSchema,
+  staffUnitOptionsQuerySchema,
+  type StaffUnitOptionsQuery,
   bookingSummarySchema,
   bookingTransitionRequestSchema,
   createAdminBookingRequestSchema,
@@ -101,6 +104,16 @@ export class BookingsController {
     return this.bookingsService.stats(request.user as AppIdentity);
   }
 
+  @Get('unit-options')
+  @ApiBearerAuth()
+  @ApiZodOk(staffUnitOptionListSchema, 'Units staff may offer to a customer')
+  unitOptions(
+    @Req() request: RequestWithIdentity,
+    @Query(new ZodValidationPipe(staffUnitOptionsQuerySchema)) query: StaffUnitOptionsQuery,
+  ) {
+    return this.bookingsService.unitOptions(request.user as AppIdentity, query);
+  }
+
   @Get('assignees')
   @ApiBearerAuth()
   @CmsScreen('bookings')
@@ -145,7 +158,7 @@ export class BookingsController {
 
   @Get(':id/self-link')
   @ApiBearerAuth()
-  @Roles('admin', 'superadmin', 'marketing_lead')
+  @Roles('admin', 'marketing_lead')
   @ApiZodOk(bookingSelfLinkSchema, 'Verified account link')
   selfLink(@Param('id') id: string) {
     return this.bookingsService.selfLink(id);
@@ -153,7 +166,7 @@ export class BookingsController {
 
   @Patch(':id/self-link')
   @ApiBearerAuth()
-  @Roles('admin', 'superadmin', 'marketing_lead')
+  @Roles('admin', 'marketing_lead')
   @ApiZodBody(bookingSelfLinkRequestSchema)
   @ApiZodOk(bookingSelfLinkSchema, 'Admin verified account link')
   linkSelf(

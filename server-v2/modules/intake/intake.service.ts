@@ -115,7 +115,7 @@ export class IntakeService {
       // Same authority lock used by user/role administration, before the request row lock.
       await client.query('SELECT pg_advisory_xact_lock(74120, 1)');
       const { rows: [currentActor] } = await client.query('SELECT role_code,status,name,email FROM users WHERE id=$1', [actor.id]);
-      if (!currentActor || !['admin','superadmin','marketing_lead'].includes(currentActor.role_code)
+      if (!currentActor || !['admin','marketing_lead'].includes(currentActor.role_code)
         || !['hoạt động','active','approved','enabled'].includes(currentActor.status.trim().toLowerCase())) {
         throw new ForbiddenException({ error: 'Bạn không có quyền xử lý yêu cầu.' });
       }

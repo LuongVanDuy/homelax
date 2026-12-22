@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { listQueryBaseSchema, pagedResponseSchema } from './list.js';
 import { affiliateTokenSchema } from './affiliate.js';
+import { walkInCustomerSchema } from './contacts.js';
 
 export const BOOKING_STATUSES = [
   'Chờ xác nhận',
@@ -284,8 +285,12 @@ export const bookingSummarySchema = z.object({
   updatedAt: z.string().nullable(),
 });
 
+/** Work queues over open bookings (waiting or confirmed), relative to the server clock. */
+export const bookingQueueSchema = z.enum(['today', 'upcoming', 'overdue', 'unassigned']);
+export type BookingQueue = z.infer<typeof bookingQueueSchema>;
 export const bookingListQuerySchema = listQueryBaseSchema.extend({
   status: z.union([bookingStatusSchema, z.literal('')]).default(''),
+  queue: z.union([bookingQueueSchema, z.literal('')]).default(''),
   customerId: z.string().trim().max(160).default(''),
   building: z.string().trim().max(200).default(''),
   dateFrom: z.string().trim().max(10).default(''),
@@ -320,6 +325,10 @@ export type BookingSelfLinkRequest = z.infer<typeof bookingSelfLinkRequestSchema
 export const bookingStatsSchema = z.object({
   total: z.number().int().nonnegative(),
   pending: z.number().int().nonnegative(),
+  today: z.number().int().nonnegative(),
+  upcoming: z.number().int().nonnegative(),
+  overdue: z.number().int().nonnegative(),
+  unassigned: z.number().int().nonnegative(),
 });
 
 export const bookingAssigneeSchema = z.object({
@@ -354,7 +363,8 @@ export const createBookingRequestSchema = z
 
 export const createAdminBookingRequestSchema = z
   .object({
-    customerId: z.string().trim().min(1).max(160),
+    customerId: z.string().trim().min(1).max(160).optional(),
+    newCustomer: walkInCustomerSchema.optional(),
     roomUnitId: z.string().trim().min(1, 'Vui lòng chọn căn cụ thể.').max(160),
     appointmentDate: bookingDateSchema,
     appointmentTime: bookingTimeSchema,
@@ -362,7 +372,30 @@ export const createAdminBookingRequestSchema = z
     notes: z.string().trim().max(2000).optional().default(''),
     assignedUserId: z.string().trim().min(1).max(160).nullable().optional().default(null),
   })
-  .strict();
+  .strict()
+  .refine((value) => Boolean(value.customerId) !== Boolean(value.newCustomer), {
+    path: ['customerId'], message: 'Chọn khách có sẵn hoặc nhập khách mới.',
+  });
+
+/** Unit picker for staff who schedule viewings or deals without inventory-management access. */
+export const staffUnitOptionsQuerySchema = z.object({
+  search: z.string().trim().max(120).default(''),
+  id: z.string().trim().max(160).default(''),
+  available: z.enum(['', 'true']).default(''),
+}).strict();
+export const staffUnitOptionSchema = z.object({
+  id: z.string().min(1),
+  code: z.string(),
+  status: z.enum(['available', 'occupied', 'maintenance']),
+  availableFrom: z.string().nullable(),
+  roomTypeName: z.string(),
+  buildingCode: z.string(),
+  buildingName: z.string(),
+  price: z.number().nonnegative(),
+}).strict();
+export const staffUnitOptionListSchema = z.array(staffUnitOptionSchema);
+export type StaffUnitOptionsQuery = z.infer<typeof staffUnitOptionsQuerySchema>;
+export type StaffUnitOption = z.infer<typeof staffUnitOptionSchema>;
 
 export const bookingTransitionRequestSchema = z
   .object({

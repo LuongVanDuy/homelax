@@ -17,6 +17,7 @@ import { isCmsAdministrator } from '../../features/cms/navigation';
 import { useCmsNavigation } from '../../features/cms/useCmsNavigation';
 import { isExactCmsPath, matchCmsEditorRoute } from '../../features/cms/cmsRoutes';
 import type { CmsNavigationItem } from '../../layouts/admin/CmsShell';
+import { RecordDialogProvider } from '../../features/cms/RecordDialogProvider';
 import { CmsShell } from '../../layouts/admin/CmsShell';
 import { AccountPage } from '../../features/account/pages/AccountPage';
 import { userDetailIdFromPath } from '../../features/account/accountRoutes';
@@ -262,10 +263,12 @@ export default function CMSLayout({ currentUser, onLogout }: CMSLayoutProps) {
     : unavailableReason === 'not-found' ? 'not-found' : 'forbidden';
 
   return (
+    <RecordDialogProvider key={identityScope} currentUser={currentUser}>
     <CmsShell
       user={shellUser}
       navigation={navigation}
       activeSection={activeSection}
+      showSectionTabs={navigation.some((item) => item.code === activeSection && item.path === normalizedPath)}
       onProfile={() => navigate('/cms/account')}
       onLogout={onLogout}
     >
@@ -277,5 +280,6 @@ export default function CMSLayout({ currentUser, onLogout }: CMSLayoutProps) {
         />
       )}
     </CmsShell>
+    </RecordDialogProvider>
   );
 }

@@ -21,6 +21,7 @@ import {
   dealNoteRequestSchema,
   dealPageSchema,
   dealRoomUnitHistorySchema,
+  dealStatsSchema,
   dealSummarySchema,
   updateDealCommercialTermsRequestSchema,
   updateDealContractDepositRequestSchema,
@@ -66,6 +67,13 @@ export class DealsController {
     @CurrentUser() actor: AppIdentity,
   ) {
     return this.deals.list(actor, query);
+  }
+
+  @Get('stats')
+  @ApiOperation({ summary: 'Deal work-queue counters within the current Deal row scope' })
+  @ApiZodOk(dealStatsSchema, 'Deal work-queue counters')
+  stats(@CurrentUser() actor: AppIdentity) {
+    return this.deals.stats(actor);
   }
 
   @Get('assignees')

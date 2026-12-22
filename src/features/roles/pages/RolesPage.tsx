@@ -70,7 +70,7 @@ export function RolesPage({ currentUser }: { currentUser: AppIdentity }) {
 
   return (
     <Stack spacing={3}>
-      <CmsPageHeader title={<> Vai trò & quyền </>} description={<> Quản lý vai trò và quyền truy cập hệ thống. </>} actions={<><Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+      <CmsPageHeader title="Vai trò & quyền" description="Mỗi vai trò quyết định người dùng thấy mục nào và được làm gì." actions={<><Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
           <Button component={RouterLink} to="/cms/users" color="inherit" startIcon={<Users size={18} />}>Tài khoản</Button>
           <Button variant="contained" startIcon={<Plus size={18} />} onClick={() => setEditor({})}>Tạo vai trò</Button>
         </Stack></>} />
@@ -91,7 +91,7 @@ export function RolesPage({ currentUser }: { currentUser: AppIdentity }) {
         ) : <>
           <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
             <Table aria-label="Danh sách vai trò">
-              <TableHead><TableRow><TableCell>Vai trò</TableCell><TableCell>Mã</TableCell><TableCell align="center">Tài khoản</TableCell><TableCell>Quyền truy cập</TableCell><CmsActionsCell>Thao tác</CmsActionsCell></TableRow></TableHead>
+              <TableHead><TableRow><TableCell>Vai trò</TableCell><TableCell align="center">Tài khoản</TableCell><TableCell>Quyền truy cập</TableCell><CmsActionsCell>Thao tác</CmsActionsCell></TableRow></TableHead>
               <TableBody>{visibleRoles.map((role) => <TableRow
                 key={role.id}
                 hover
@@ -110,7 +110,6 @@ export function RolesPage({ currentUser }: { currentUser: AppIdentity }) {
                   {role.description && <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25, overflowWrap: 'anywhere' }}>{role.description}</Typography>}
                   {role.code === currentUser?.roleCode && <Typography variant="caption" color="text.secondary">Vai trò của bạn</Typography>}
                 </TableCell>
-                <TableCell sx={{ fontFamily: 'monospace', overflowWrap: 'anywhere', maxWidth: 180 }}>{role.code}</TableCell>
                 <TableCell align="center">{countFor(role) ?? '-'}</TableCell>
                 <TableCell sx={{ maxWidth: 340 }}><RolePermissions role={role} /></TableCell>
                 <CmsActionsCell>{renderActions(role)}</CmsActionsCell>
@@ -122,7 +121,7 @@ export function RolesPage({ currentUser }: { currentUser: AppIdentity }) {
               <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'start', gap: 1 }}>
                 <Box sx={{ minWidth: 0 }}>
                   <Typography sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{role.name}</Typography>
-                  <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{role.code} · {countFor(role) ?? '-'} tài khoản</Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>{countFor(role) ?? '-'} tài khoản</Typography>
                 </Box>
                 {renderActions(role)}
               </Stack>

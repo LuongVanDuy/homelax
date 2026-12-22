@@ -1,8 +1,8 @@
 import { ArchiveRestore, BadgePercent, Pencil, Plus } from 'lucide-react';
-import { CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCard, CmsBadge as Chip, CmsTable as Table } from '../../../components/cms';
+import { CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCard, CmsBadge as Chip, CmsTable as Table, CmsDialog } from '../../../components/cms';
 
 import { useState } from 'react';
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Box, Button, MenuItem, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 
 import type { CollaboratorTypeSummary, CommissionAllocationTargetSummary } from '@tinyhouse/contracts';
 import { toast } from '../../../lib/toast';
@@ -113,7 +113,7 @@ export function CommissionConfigPage() {
   };
 
   return <Stack spacing={3}>
-    <CmsPageHeader title={<> Cấu hình hoa hồng </>} description={<> Thiết lập tỷ lệ phân bổ hoa hồng và quản lý loại cộng tác viên. </>} actions={<><Button variant="contained" startIcon={<Plus size={18} />} onClick={() => editAllocation()}>
+    <CmsPageHeader title={<> Cách chia hoa hồng </>} description={<> Thiết lập tỷ lệ phân bổ hoa hồng và quản lý loại cộng tác viên. </>} actions={<><Button variant="contained" startIcon={<Plus size={18} />} onClick={() => editAllocation()}>
         Thêm phòng ban / vị trí
       </Button></>} />
 
@@ -224,26 +224,24 @@ export function CommissionConfigPage() {
       </TableContainer>
     </CmsListCard>
 
-    <Dialog open={Boolean(typeEditor)} onClose={() => !saveTypeMutation.isPending && setTypeEditor(null)} fullWidth maxWidth="sm">
-      <DialogTitle>{typeEditor?.id ? 'Sửa loại cộng tác viên' : 'Thêm loại cộng tác viên'}</DialogTitle>
-      <DialogContent dividers><Stack spacing={2} sx={{ pt: 0.5 }}>
+    {typeEditor && <CmsDialog plain title={typeEditor?.id ? 'Sửa loại cộng tác viên' : 'Thêm loại cộng tác viên'} maxWidth="sm" busy={saveTypeMutation.isPending} onClose={() => setTypeEditor(null)}
+      footer={<>
+        <Button variant="outlined" color="secondary" onClick={() => setTypeEditor(null)} disabled={saveTypeMutation.isPending}>Hủy</Button>
+        <Button variant="contained" onClick={() => void saveType()} disabled={saveTypeMutation.isPending}>Lưu</Button>
+      </>}><Stack spacing={2}>
         <TextField label="Tên loại CTV" value={typeEditor?.name || ''}
           onChange={(event) => setTypeEditor((current) => current ? { ...current, name: event.target.value } : current)}
           autoFocus fullWidth />
         <TextField label="Mô tả" value={typeEditor?.description || ''}
           onChange={(event) => setTypeEditor((current) => current ? { ...current, description: event.target.value } : current)}
           multiline minRows={3} fullWidth />
-      </Stack></DialogContent>
-      <DialogActions>
-        <Button color="inherit" onClick={() => setTypeEditor(null)} disabled={saveTypeMutation.isPending}>Hủy</Button>
-        <Button variant="contained" onClick={() => void saveType()} disabled={saveTypeMutation.isPending}>Lưu</Button>
-      </DialogActions>
-    </Dialog>
+      </Stack></CmsDialog>}
 
-    <Dialog open={Boolean(allocationEditor)} onClose={() => !saveTargetMutation.isPending && setAllocationEditor(null)}
-      fullWidth maxWidth="sm">
-      <DialogTitle>{allocationEditor?.id ? 'Sửa cơ cấu phân bổ' : 'Thêm phòng ban / vị trí'}</DialogTitle>
-      <DialogContent dividers><Stack spacing={2} sx={{ pt: 0.5 }}>
+    {allocationEditor && <CmsDialog plain title={allocationEditor?.id ? 'Sửa cơ cấu phân bổ' : 'Thêm phòng ban / vị trí'} maxWidth="sm" busy={saveTargetMutation.isPending} onClose={() => setAllocationEditor(null)}
+      footer={<>
+        <Button variant="outlined" color="secondary" onClick={() => setAllocationEditor(null)} disabled={saveTargetMutation.isPending}>Hủy</Button>
+        <Button variant="contained" onClick={() => void saveAllocation()} disabled={saveTargetMutation.isPending}>Lưu cơ cấu</Button>
+      </>}><Stack spacing={2}>
         <TextField label="Tên phòng ban / vị trí" value={allocationEditor?.name || ''}
           onChange={(event) => setAllocationEditor((current) => current ? { ...current, name: event.target.value } : current)}
           autoFocus fullWidth />
@@ -271,11 +269,6 @@ export function CommissionConfigPage() {
         <TextField label="Ghi chú" value={allocationEditor?.notes || ''}
           onChange={(event) => setAllocationEditor((current) => current ? { ...current, notes: event.target.value } : current)}
           multiline minRows={3} />
-      </Stack></DialogContent>
-      <DialogActions>
-        <Button color="inherit" onClick={() => setAllocationEditor(null)} disabled={saveTargetMutation.isPending}>Hủy</Button>
-        <Button variant="contained" onClick={() => void saveAllocation()} disabled={saveTargetMutation.isPending}>Lưu cơ cấu</Button>
-      </DialogActions>
-    </Dialog>
+      </Stack></CmsDialog>}
   </Stack>;
 }

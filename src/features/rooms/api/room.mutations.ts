@@ -4,7 +4,9 @@ import {
   roomTypeWriteSchema,
   roomUnitSchema,
   roomUnitWriteSchema,
+  roomUnitsBatchSchema,
   type RoomTypeWrite,
+  type RoomUnitsBatch,
   type RoomUnitWrite,
 } from '@tinyhouse/contracts';
 import { ApiClient } from '../../../services/apiClient';
@@ -36,14 +38,12 @@ export function useSaveRoomMutation() {
   });
 }
 
-export function useCreateRoomUnitMutation() {
+/** Saves every unit change of a room in one transaction. */
+export function useSaveRoomUnitsMutation() {
   const invalidate = useRoomInvalidation();
   return useMutation({
-    mutationFn: async ({ roomTypeId, data }: { roomTypeId: string; data: RoomUnitWrite }) =>
-      roomUnitSchema.parse(await ApiClient.post(
-        `/v2/rooms/${encodeURIComponent(roomTypeId)}/units`,
-        roomUnitWriteSchema.parse(data),
-      )),
+    mutationFn: ({ roomTypeId, batch }: { roomTypeId: string; batch: RoomUnitsBatch }) =>
+      ApiClient.put(`/v2/rooms/${encodeURIComponent(roomTypeId)}/units`, roomUnitsBatchSchema.parse(batch)),
     onSuccess: invalidate,
   });
 }
@@ -56,15 +56,6 @@ export function useUpdateRoomUnitMutation() {
         `/v2/rooms/${encodeURIComponent(roomTypeId)}/units/${encodeURIComponent(unitId)}`,
         roomUnitWriteSchema.parse(data),
       )),
-    onSuccess: invalidate,
-  });
-}
-
-export function useDeleteRoomUnitMutation() {
-  const invalidate = useRoomInvalidation();
-  return useMutation({
-    mutationFn: ({ roomTypeId, unitId }: { roomTypeId: string; unitId: string }) =>
-      ApiClient.delete(`/v2/rooms/${encodeURIComponent(roomTypeId)}/units/${encodeURIComponent(unitId)}`),
     onSuccess: invalidate,
   });
 }

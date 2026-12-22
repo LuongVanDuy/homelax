@@ -5,6 +5,19 @@ export type DatabaseMigration = {
 
 // Keep applied entries immutable. Add a new migration to evolve the schema.
 // This compiled registry is shared by existing databases and fresh installs.
+/**
+ * `superadmin` duplicated `admin` authority (user decision 2026-12-23). Its accounts keep the same
+ * access as `admin`. Also runs after a restore because older backups still contain the role.
+ */
+export const RETIRED_ROLE_CLEANUP_SQL = `
+  UPDATE users SET role_code = 'admin', updated_at = NOW() WHERE role_code = 'superadmin';
+  UPDATE users SET extra_role_codes = extra_role_codes - 'superadmin' WHERE extra_role_codes ? 'superadmin';
+  DELETE FROM roles WHERE code = 'superadmin';
+  UPDATE roles SET allowed_screens = allowed_screens - 'ctv' WHERE allowed_screens ? 'ctv';
+  UPDATE users u SET role_name = r.name
+    FROM roles r WHERE r.code = u.role_code AND u.role_name IS DISTINCT FROM r.name;
+`;
+
 export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
   {
     id: '20260923_001_customer_collaborator_profiles',
@@ -2463,6 +2476,22 @@ export const DATABASE_MIGRATIONS: readonly DatabaseMigration[] = [
         CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'), CHECK (status <> 'published' OR published_at IS NOT NULL)
       );
       CREATE INDEX shop_products_category ON shop_products(category_id, status, sort_order, id);
+    `,
+  },
+  {
+    id: '20261223_057_retire_superadmin_role',
+    sql: RETIRED_ROLE_CLEANUP_SQL,
+  },
+  {
+    // User decision 2026-12-23: Sale handles their own viewings; B2C Lead reads the whole pipeline without edit rights.
+    id: '20261223_058_role_workflows',
+    sql: `
+      UPDATE roles SET booking_can_transition = TRUE, booking_can_reschedule = TRUE, updated_at = NOW()
+        WHERE code = 'sale' AND booking_scope <> 'none';
+      UPDATE roles SET booking_scope = 'all', deal_scope = 'all', updated_at = NOW(),
+          allowed_screens = (SELECT jsonb_agg(DISTINCT screen) FROM jsonb_array_elements(
+            COALESCE(allowed_screens, '[]'::jsonb) || '["dashboard","bookings","deals"]'::jsonb) AS screen)
+        WHERE code = 'b2c_lead';
     `,
   },
 ];

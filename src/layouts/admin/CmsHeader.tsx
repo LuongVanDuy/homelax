@@ -40,8 +40,8 @@ export function CmsHeader({ user, title, group, sidebarWidth, mobileOpen, onOpen
       <IconButton onClick={onOpenMenu} aria-label="Mở menu quản trị" aria-expanded={mobileOpen} aria-controls="cms-mobile-navigation"
         sx={{ display: { xs: 'inline-flex', lg: 'none' }, width: 44, height: 44, flexShrink: 0, color: colors.navy[900] }}><MenuIcon size={22} /></IconButton>
       <Breadcrumbs aria-label="Vị trí hiện tại" separator={<ChevronRight size={13} aria-hidden="true" />}
-        sx={{ minWidth: 0, flex: 1, '& .MuiBreadcrumbs-ol': { flexWrap: 'nowrap' }, '& .MuiBreadcrumbs-li:last-child': { minWidth: 0 }, '& .MuiBreadcrumbs-li:first-of-type': { display: { xs: 'none', sm: 'list-item' } }, '& .MuiBreadcrumbs-separator': { display: { xs: 'none', sm: 'flex' }, mx: 0.75 } }}>
-        <Typography component="span" variant="body2" color="text.secondary" sx={{ display: { xs: 'none', sm: 'inline' }, whiteSpace: 'nowrap' }}>{group}</Typography>
+        sx={{ minWidth: 0, flex: 1, '& .MuiBreadcrumbs-ol': { flexWrap: 'nowrap' }, '& .MuiBreadcrumbs-li:last-child': { minWidth: 0 }, '& .MuiBreadcrumbs-li:first-of-type:not(:last-of-type)': { display: { xs: 'none', sm: 'list-item' } }, '& .MuiBreadcrumbs-separator': { display: { xs: 'none', sm: 'flex' }, mx: 0.75 } }}>
+        {group !== title && <Typography component="span" variant="body2" color="text.secondary" sx={{ display: { xs: 'none', sm: 'inline' }, whiteSpace: 'nowrap' }}>{group}</Typography>}
         <Typography component="p" noWrap sx={{ fontSize: { xs: 15, sm: 17 }, fontWeight: 700, color: colors.navy[900], m: 0 }}>{title}</Typography>
       </Breadcrumbs>
       {help}

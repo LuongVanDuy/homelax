@@ -1,6 +1,6 @@
-import { CmsFilterField, CmsPageHeader, CmsBadge as Chip } from '../../../components/cms';
+import { CmsFilterField, CmsPageHeader, CmsBadge as Chip, CmsPanel, CmsListCard, CmsQueueTabs } from '../../../components/cms';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Autocomplete, Box, Button, CircularProgress, MenuItem, Paper, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Alert, Autocomplete, Box, Button, CircularProgress, MenuItem, Stack, Typography } from '@mui/material';
 import { Download, Image as ImageIcon, Phone, RefreshCw } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { PublicLink } from '../../../app/router/PublicLink';
@@ -293,9 +293,9 @@ export function SalesImagePage({ currentUser }: { currentUser: AppIdentity }) {
   return <Stack spacing={3}>
     <CmsPageHeader title={<> Tạo ảnh bán phòng </>} description={<> Tạo ảnh từ dữ liệu tòa/phòng đang có trên hệ thống và SĐT hồ sơ CTV của bạn. </>} />
 
-    <ToggleButtonGroup exclusive value={mode} aria-label="Kiểu ảnh bán phòng" onChange={(_, value: string | null) => { if (value) setMode(value); }}>
-      <ToggleButton value="single">Ảnh một phòng</ToggleButton><ToggleButton value="collection">Ảnh danh sách phòng</ToggleButton>
-    </ToggleButtonGroup>
+    <CmsListCard><CmsQueueTabs label="Kiểu ảnh bán phòng" value={mode} onChange={setMode} tabs={[
+      { value: 'single', label: 'Ảnh một phòng' }, { value: 'collection', label: 'Ảnh danh sách phòng' },
+    ]} /></CmsListCard>
     {mode === 'collection' ? <>
       {referralQuery.isError && <Alert severity="error" action={<Button onClick={() => void referralQuery.refetch()}>Thử lại</Button>}>Chưa tải được hồ sơ CTV.</Alert>}
       <SalesImageCollection phone={phone} name={referral?.collaboratorName || 'CTV'} ready={isCtv && !referralQuery.isError && !referralQuery.isPending} affiliateViewer={currentUser} />
@@ -322,9 +322,8 @@ export function SalesImagePage({ currentUser }: { currentUser: AppIdentity }) {
       alignItems: 'start',
     }}>
       <Stack spacing={2}>
-        <Paper variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
-          <Stack spacing={1.5}>
-            <Typography sx={{ fontWeight: 800 }}>1. Chọn dữ liệu</Typography>
+        <CmsPanel title="1. Chọn dữ liệu">
+          <Stack spacing={1.5} sx={{ pt: 0.75 }}>
             <Autocomplete
               options={buildingOptions}
               value={building}
@@ -388,11 +387,10 @@ export function SalesImagePage({ currentUser }: { currentUser: AppIdentity }) {
                 <MenuItem key={item.id} value={item.id}>{item.code}</MenuItem>)}
             </CmsFilterField>
           </Stack>
-        </Paper>
+        </CmsPanel>
 
-        <Paper variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
+        <CmsPanel title="2. Thông tin CTV trên ảnh">
           <Stack spacing={1.25}>
-            <Typography sx={{ fontWeight: 800 }}>2. Thông tin CTV trên ảnh</Typography>
             <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
               <Phone size={18} />
               <Box>
@@ -408,11 +406,10 @@ export function SalesImagePage({ currentUser }: { currentUser: AppIdentity }) {
               SĐT lấy trực tiếp từ hồ sơ CTV đang đăng nhập và không thể sửa tại công cụ này.
             </Typography>
           </Stack>
-        </Paper>
+        </CmsPanel>
 
-        <Paper variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
+        <CmsPanel title="3. Chọn ảnh nguồn">
           <Stack spacing={1.25}>
-            <Typography sx={{ fontWeight: 800 }}>3. Chọn ảnh nguồn</Typography>
             {roomsQuery.isPending && selectedRoomTypeId ? <CircularProgress size={24} /> : imageCandidates.length === 0
               ? <Typography variant="body2" color="text.secondary">
                   Tòa/phòng này chưa có ảnh tĩnh phù hợp.
@@ -443,10 +440,10 @@ export function SalesImagePage({ currentUser }: { currentUser: AppIdentity }) {
                   </Box>)}
                 </Box>}
           </Stack>
-        </Paper>
+        </CmsPanel>
       </Stack>
 
-      <Paper variant="outlined" sx={{ p: { xs: 1.25, md: 2 }, borderRadius: 3 }}>
+      <CmsPanel>
         <Stack spacing={1.5}>
           <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
             <Box>
@@ -523,7 +520,7 @@ export function SalesImagePage({ currentUser }: { currentUser: AppIdentity }) {
             Tải ảnh PNG
           </Button>
         </Stack>
-      </Paper>
+      </CmsPanel>
     </Box>
     </>}
   </Stack>;

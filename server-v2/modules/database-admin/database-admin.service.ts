@@ -16,6 +16,7 @@ import {
 import {
   PostgresService,
 } from '../../database/postgres.service.js';
+import { RETIRED_ROLE_CLEANUP_SQL } from '../../database/migrations.js';
 
 type TableConfig = {
   columns: readonly string[];
@@ -1395,6 +1396,7 @@ export class DatabaseAdminService {
             AND d.deposit_paid_amount >= d.deposit_required_amount
             AND u.status NOT IN ('maintenance', 'archived')
         `);
+        await client.query(RETIRED_ROLE_CLEANUP_SQL);
       },
     );
 

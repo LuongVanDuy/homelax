@@ -9,6 +9,9 @@ import crypto from 'crypto';
 import type { PoolClient, QueryResultRow } from 'pg';
 import {
   DEAL_FINANCE_BOUNDARY,
+  DEAL_TODO_STAGE_GROUPS,
+  type DealStageGroup,
+  type DealStats,
   type CancelDealRequest,
   type ChangeDealRoomUnitRequest,
   type CreateDealDirectRequest,
@@ -23,6 +26,7 @@ import {
 import type { AppIdentity } from '../../common/auth/auth.types.js';
 import { escapedLike, pageOffset, pageResult } from '../../common/list/list-utils.js';
 import { PostgresService } from '../../database/postgres.service.js';
+import { findOrCreateWalkInCustomer } from '../../common/customers/walk-in-customer.js';
 import { AuditService } from '../audit/audit.service.js';
 import { CommissionLedgerService } from '../commission-ledger/commission-ledger.service.js';
 
@@ -130,6 +134,17 @@ function mapDeal(row: Record<string, any>) {
     updatedAt: iso(row.updated_at),
   };
 }
+
+/** Mirrors getDealStage() in the CMS so filters, counters and labels agree. */
+const DEAL_STAGE_GROUP_SQL = `(CASE
+  WHEN d.lifecycle_status = 'cancelled' THEN 'cancelled'
+  WHEN d.contract_signed_at IS NULL THEN 'contract'
+  WHEN COALESCE(d.deposit_required_amount, 0) <= 0
+    OR COALESCE(d.deposit_paid_amount, 0) < d.deposit_required_amount THEN 'deposit'
+  WHEN d.rental_start_date IS NULL THEN 'schedule'
+  WHEN d.rental_end_date < (NOW() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date THEN 'ended'
+  ELSE 'renting'
+END)`;
 
 @Injectable()
 export class DealsService {
@@ -265,7 +280,7 @@ export class DealsService {
     );
     const unit = unitResult.rows[0];
     if (!unit) {
-      throw new ConflictException({ error: 'Room Unit của Deal không còn tồn tại.' });
+      throw new ConflictException({ error: 'Căn của giao dịch không còn tồn tại.' });
     }
     if (unit.status === 'maintenance' || unit.status === 'archived') {
       return {
@@ -311,7 +326,7 @@ export class DealsService {
     );
     const unit = unitResult.rows[0];
     if (!unit) {
-      throw new ConflictException({ error: 'Room Unit của Deal không còn tồn tại.' });
+      throw new ConflictException({ error: 'Căn của giao dịch không còn tồn tại.' });
     }
     if (unit.status === 'maintenance' || unit.status === 'archived') {
       return {
@@ -398,6 +413,8 @@ export class DealsService {
           )
         )
       )
+      AND ($11 = '' OR ${DEAL_STAGE_GROUP_SQL} = $11
+        OR ($11 = 'todo' AND ${DEAL_STAGE_GROUP_SQL} = ANY($12::text[])))
     `;
     const params = [
       accessMode,
@@ -410,12 +427,14 @@ export class DealsService {
       query.rentalSchedule,
       query.rentalDateFrom,
       query.rentalDateTo,
+      query.stageGroup,
+      [...DEAL_TODO_STAGE_GROUPS],
     ];
     const [rows, count] = await Promise.all([
       this.db.query(
         `${DEAL_SELECT} ${where}
          ORDER BY ${sortColumn} ${order}, d.id DESC
-         LIMIT $11 OFFSET $12`,
+         LIMIT $13 OFFSET $14`,
         [...params, query.pageSize, pageOffset(query.page, query.pageSize)],
       ),
       this.db.query<{ count: number }>(
@@ -431,6 +450,30 @@ export class DealsService {
       query.pageSize,
       Number(count.rows[0]?.count || 0),
     );
+  }
+
+  async stats(identity: AppIdentity): Promise<DealStats> {
+    const accessMode = this.accessMode(identity);
+    if (accessMode === 'none') {
+      throw new ForbiddenException({ error: 'Bạn không có quyền xem giao dịch thuê.' });
+    }
+    const result = await this.db.query<{ stage: DealStageGroup; count: number }>(
+      `SELECT ${DEAL_STAGE_GROUP_SQL} AS stage, COUNT(*)::int AS count
+       FROM deals d
+       LEFT JOIN bookings booking ON booking.id = d.booking_id
+       WHERE $1 = 'all'
+         OR ($1 = 'assigned' AND COALESCE(d.assigned_user_id, booking.assigned_user_id) = $2)
+       GROUP BY 1`,
+      [accessMode, identity.id],
+    );
+    const stats: DealStats = { total: 0, todo: 0, contract: 0, deposit: 0, schedule: 0, ended: 0, renting: 0, cancelled: 0 };
+    for (const row of result.rows) {
+      const count = Number(row.count);
+      stats[row.stage] = count;
+      stats.total += count;
+      if (DEAL_TODO_STAGE_GROUPS.includes(row.stage)) stats.todo += count;
+    }
+    return stats;
   }
 
   async detail(identity: AppIdentity, id: string) {
@@ -597,7 +640,7 @@ export class DealsService {
         throw new NotFoundException({ error: 'Không tìm thấy giao dịch thuê.' });
       }
       if (current.lifecycle_status === 'cancelled') {
-        throw new ConflictException({ error: 'Deal đã hủy không thể cập nhật điều khoản thuê.' });
+        throw new ConflictException({ error: 'Giao dịch đã hủy không thể cập nhật điều khoản thuê.' });
       }
 
       const previousFinalPrice = Number(current.final_price || 0);
@@ -679,7 +722,7 @@ export class DealsService {
         throw new NotFoundException({ error: 'Không tìm thấy giao dịch thuê.' });
       }
       if (current.lifecycle_status === 'cancelled') {
-        throw new ConflictException({ error: 'Deal đã hủy không thể cập nhật hợp đồng/cọc.' });
+        throw new ConflictException({ error: 'Giao dịch đã hủy không thể cập nhật hợp đồng/cọc.' });
       }
 
       const previousSignedAt = iso(current.contract_signed_at);
@@ -822,7 +865,7 @@ export class DealsService {
         throw new NotFoundException({ error: 'Không tìm thấy giao dịch thuê.' });
       }
       if (current.lifecycle_status === 'cancelled') {
-        throw new ConflictException({ error: 'Deal đã hủy không thể cập nhật lịch thuê.' });
+        throw new ConflictException({ error: 'Giao dịch đã hủy không thể cập nhật lịch thuê.' });
       }
 
       const before = {
@@ -943,7 +986,7 @@ export class DealsService {
 
   async changeRoomUnit(actor: AppIdentity, id: string, data: ChangeDealRoomUnitRequest) {
     if (actor.dealScope !== 'all' || !actor.dealCanManageLifecycle) {
-      throw new ForbiddenException({ error: 'Bạn không có quyền đổi căn của Deal.' });
+      throw new ForbiddenException({ error: 'Bạn không có quyền đổi căn của giao dịch.' });
     }
 
     const change = await this.db.transaction(async (client) => {
@@ -964,7 +1007,7 @@ export class DealsService {
       const current = currentResult.rows[0];
       if (!current) throw new NotFoundException({ error: 'Không tìm thấy giao dịch thuê.' });
       if (current.lifecycle_status === 'cancelled') {
-        throw new ConflictException({ error: 'Deal đã hủy không thể đổi căn.' });
+        throw new ConflictException({ error: 'Giao dịch đã hủy không thể đổi căn.' });
       }
       if (current.room_unit_id === data.roomUnitId) {
         throw new BadRequestException({ error: 'Căn mới trùng với căn hiện tại.' });
@@ -991,7 +1034,7 @@ export class DealsService {
       const target = targetResult.rows[0];
       if (!target) {
         throw new ConflictException({
-          error: 'Căn mới phải đang available và thuộc tòa/loại phòng đang hoạt động.',
+          error: 'Căn mới phải đang trống và thuộc tòa, phòng đang hoạt động.',
         });
       }
 
@@ -1002,7 +1045,7 @@ export class DealsService {
       );
       if (conflictingDealId) {
         throw new ConflictException({
-          error: `Căn ${target.code} đang gắn với Deal active ${conflictingDealId}. Mỗi Room Unit chỉ có tối đa 1 Deal active.`,
+          error: `Căn ${target.code} đang thuộc giao dịch ${conflictingDealId}. Mỗi căn chỉ có một giao dịch còn hiệu lực.`,
         });
       }
 
@@ -1089,7 +1132,7 @@ export class DealsService {
 
   async cancel(actor: AppIdentity, id: string, data: CancelDealRequest) {
     if (actor.dealScope !== 'all' || !actor.dealCanManageLifecycle) {
-      throw new ForbiddenException({ error: 'Bạn không có quyền hủy Deal.' });
+      throw new ForbiddenException({ error: 'Bạn không có quyền hủy giao dịch.' });
     }
 
     const change = await this.db.transaction(async (client) => {
@@ -1104,7 +1147,7 @@ export class DealsService {
       const current = currentResult.rows[0];
       if (!current) throw new NotFoundException({ error: 'Không tìm thấy giao dịch thuê.' });
       if (current.lifecycle_status === 'cancelled') {
-        throw new ConflictException({ error: 'Deal đã hủy; không có thao tác mở lại trong U06.4.' });
+        throw new ConflictException({ error: 'Giao dịch đã hủy và không mở lại được.' });
       }
 
       const inventorySync = await this.releaseRoomUnit(client, current.room_unit_id);
@@ -1213,12 +1256,12 @@ export class DealsService {
       }
       if (!['Đã xem phòng', 'Đã cọc', 'Đã chốt'].includes(booking.status)) {
         throw new ConflictException({
-          error: 'Chỉ tạo giao dịch thuê sau khi khách đã xem phòng. Trường hợp thuê trực tiếp hãy dùng luồng tạo Deal trực tiếp.',
+          error: 'Chỉ tạo giao dịch thuê sau khi khách đã xem phòng. Khách thuê luôn thì chọn Khách thuê luôn khi tạo giao dịch.',
         });
       }
       if (!booking.customer_id) {
         throw new BadRequestException({
-          error: 'Lịch xem chưa liên kết Customer ID canonical. Hãy liên kết khách hàng trước khi tạo giao dịch.',
+          error: 'Lịch xem chưa có hồ sơ khách hàng nên chưa tạo được giao dịch.',
         });
       }
 
@@ -1228,7 +1271,7 @@ export class DealsService {
       );
       if (existingDeal.rows[0]) {
         throw new ConflictException({
-          error: `Lịch xem ${booking.id} đã có Deal ${existingDeal.rows[0].id}. Quan hệ Booking → Deal là 1-1.`,
+          error: `Lịch xem ${booking.id} đã có giao dịch ${existingDeal.rows[0].id}. Mỗi lịch xem chỉ tạo một giao dịch.`,
         });
       }
 
@@ -1271,13 +1314,13 @@ export class DealsService {
       const unit = unitResult.rows[0];
       if (!unit) {
         throw new ConflictException({
-          error: 'Căn thuê thực tế phải đang available và thuộc tòa/loại phòng hoạt động.',
+          error: 'Căn thuê phải đang trống và thuộc tòa, phòng đang hoạt động.',
         });
       }
       const activeDealId = await this.activeDealForRoomUnit(client, unit.id);
       if (activeDealId) {
         throw new ConflictException({
-          error: `Căn ${unit.code} đang gắn với Deal active ${activeDealId}. Mỗi Room Unit chỉ có tối đa 1 Deal active.`,
+          error: `Căn ${unit.code} đang thuộc giao dịch ${activeDealId}. Mỗi căn chỉ có một giao dịch còn hiệu lực.`,
         });
       }
 
@@ -1354,6 +1397,7 @@ export class DealsService {
       throw new ForbiddenException({ error: 'Bạn không có quyền tạo giao dịch thuê trực tiếp.' });
     }
     const createdId = await this.db.transaction(async (client) => {
+      const customerId = data.customerId || await findOrCreateWalkInCustomer(client, data.newCustomer!);
       const customerResult = await client.query<{
         id: string;
         archived_at: string | Date | null;
@@ -1367,7 +1411,7 @@ export class DealsService {
          FROM customers
          WHERE id = $1
          FOR UPDATE`,
-        [data.customerId],
+        [customerId],
       );
       const customer = customerResult.rows[0];
       if (!customer || customer.archived_at) {
@@ -1401,13 +1445,13 @@ export class DealsService {
       const unit = unitResult.rows[0];
       if (!unit) {
         throw new ConflictException({
-          error: 'Căn thuê thực tế phải đang available và thuộc tòa/loại phòng hoạt động.',
+          error: 'Căn thuê phải đang trống và thuộc tòa, phòng đang hoạt động.',
         });
       }
       const activeDealId = await this.activeDealForRoomUnit(client, unit.id);
       if (activeDealId) {
         throw new ConflictException({
-          error: `Căn ${unit.code} đang gắn với Deal active ${activeDealId}. Mỗi Room Unit chỉ có tối đa 1 Deal active.`,
+          error: `Căn ${unit.code} đang thuộc giao dịch ${activeDealId}. Mỗi căn chỉ có một giao dịch còn hiệu lực.`,
         });
       }
 

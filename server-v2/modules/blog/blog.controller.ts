@@ -27,17 +27,17 @@ export class PublicBlogController {
 @ApiTags('blog')
 @ApiBearerAuth()
 @ApiStandardErrors()
-@Roles('admin','superadmin','marketing_lead','building_manager')
+@Roles('admin','marketing_lead','building_manager')
 @Controller('blog')
 export class BlogController {
   constructor(private readonly blog:BlogService) {}
   @Get('categories') @ApiZodOk(blogCategoriesSchema)
   categories() {return this.blog.categories();}
-  @Post('categories') @Roles('admin','superadmin','marketing_lead') @ApiZodBody(blogCategoryWriteSchema) @ApiZodOk(blogCategorySchema)
+  @Post('categories') @Roles('admin','marketing_lead') @ApiZodBody(blogCategoryWriteSchema) @ApiZodOk(blogCategorySchema)
   createCategory(@Body(new ZodValidationPipe(blogCategoryWriteSchema)) input:BlogCategoryWrite,@CurrentUser() actor:AppIdentity) {return this.blog.saveCategory(input,actor);}
-  @Patch('categories/:id') @Roles('admin','superadmin','marketing_lead') @ApiZodBody(blogCategoryWriteSchema) @ApiZodOk(blogCategorySchema)
+  @Patch('categories/:id') @Roles('admin','marketing_lead') @ApiZodBody(blogCategoryWriteSchema) @ApiZodOk(blogCategorySchema)
   updateCategory(@Param('id') id:string,@Body(new ZodValidationPipe(blogCategoryWriteSchema)) input:BlogCategoryWrite,@CurrentUser() actor:AppIdentity) {return this.blog.saveCategory(input,actor,id);}
-  @Delete('categories/:id') @Roles('admin','superadmin','marketing_lead') @ApiZodOk(success)
+  @Delete('categories/:id') @Roles('admin','marketing_lead') @ApiZodOk(success)
   deleteCategory(@Param('id') id:string,@CurrentUser() actor:AppIdentity) {return this.blog.deleteCategory(id,actor);}
   @Get('posts') @ApiZodOk(blogAdminPageSchema)
   list(@Query(new ZodValidationPipe(blogListQuerySchema)) query:BlogListQuery) {return this.blog.list(query);}
@@ -47,6 +47,6 @@ export class BlogController {
   create(@Body(new ZodValidationPipe(blogPostWriteSchema)) input:BlogPostWrite,@CurrentUser() actor:AppIdentity) {return this.blog.savePost(input,actor);}
   @Patch('posts/:id') @ApiZodBody(blogPostUpdateSchema) @ApiZodOk(blogAdminPostSchema)
   update(@Param('id') id:string,@Body(new ZodValidationPipe(blogPostUpdateSchema)) input:BlogPostUpdate,@CurrentUser() actor:AppIdentity) {return this.blog.savePost(input,actor,id);}
-  @Delete('posts/:id') @Roles('admin','superadmin','marketing_lead') @ApiZodBody(blogDeleteSchema) @ApiZodOk(success)
+  @Delete('posts/:id') @Roles('admin','marketing_lead') @ApiZodBody(blogDeleteSchema) @ApiZodOk(success)
   remove(@Param('id') id:string,@Body(new ZodValidationPipe(blogDeleteSchema)) input:{expectedRevision:number},@CurrentUser() actor:AppIdentity) {return this.blog.deletePost(id,input.expectedRevision,actor);}
 }

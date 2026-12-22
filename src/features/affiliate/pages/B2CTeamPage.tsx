@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Avatar, Box, Button, Divider, InputAdornment, MenuItem, Stack, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
+import { Avatar, Box, Button, Divider, InputAdornment, Stack, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import { Check, LockKeyhole, Search, Users } from 'lucide-react';
 import { b2cTeamPageSchema } from '@tinyhouse/contracts';
 import type { z } from 'zod';
@@ -12,6 +12,7 @@ import { LoadingState } from '../../../components/ui/feedback/LoadingState';
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue';
 import { toast } from '../../../lib/toast';
 import { ApiClient } from '../../../services/apiClient';
+import { SearchSelect } from '../../../components/ui/forms/SearchSelect';
 import { getIdentityScope, type AppIdentity } from '../../auth/identityStore';
 import { canonicalUserStatus } from '../../users/userPresentation';
 
@@ -79,13 +80,9 @@ export function B2CTeamPage({ currentUser }: { currentUser: AppIdentity }) {
   const renderManager = (member: TeamMember) => {
     if (member.roleCode === 'b2c_admin') return <Typography variant="body2" color="text.secondary">—</Typography>;
     if (!managers.data) return <Typography variant="body2" color="text.secondary">{managers.isError ? 'Chưa tải được' : 'Đang tải…'}</Typography>;
-    return <CmsFilterField select label="Người phụ trách" value={member.managerId ?? ''} sx={{ ...fieldSx, maxWidth: 340 }}
-      disabled={save.isPending} onChange={event => save.mutate({ id: member.id, managerId: event.target.value || null })}>
-      <MenuItem value="">Chưa phân công</MenuItem>
-      {member.managerId && !managers.data.some(manager => manager.id === member.managerId) &&
-        <MenuItem value={member.managerId} disabled>Người phụ trách không hoạt động</MenuItem>}
-      {managers.data.map(manager => <MenuItem key={manager.id} value={manager.id}>{manager.name}</MenuItem>)}
-    </CmsFilterField>;
+    return <SearchSelect label="Người phụ trách" people placeholder="Chưa phân công" value={member.managerId ?? ''} currentLabel="Người phụ trách không hoạt động"
+      options={managers.data.map(manager => ({ id: manager.id, label: manager.name }))} disabled={save.isPending} sx={{ maxWidth: 340 }}
+      onChange={id => save.mutate({ id: member.id, managerId: id || null })} />;
   };
 
   const renderActions = (member: TeamMember) => {
@@ -98,7 +95,7 @@ export function B2CTeamPage({ currentUser }: { currentUser: AppIdentity }) {
 
   const members = team.data?.items ?? [];
   return <Stack spacing={2}>
-    <CmsPageHeader title="Đội ngũ B2C" description="Phân công người phụ trách và cập nhật trạng thái tài khoản B2C, CTV." />
+    <CmsPageHeader title="Người phụ trách" description="Phân công người phụ trách và cập nhật trạng thái tài khoản B2C, CTV." />
     <CmsListCard>
       <CmsFilterBar sx={{ borderBottom: 1, borderColor: 'divider' }}>
         <CmsFilterField label="Tìm tài khoản" placeholder="Nhập tên tài khoản" value={search}

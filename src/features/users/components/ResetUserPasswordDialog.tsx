@@ -1,4 +1,5 @@
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
+import { Button, Stack, TextField } from '@mui/material';
+import { CmsDialog } from '../../../components/cms';
 import type { UserSummary } from '@tinyhouse/contracts';
 import { Controller, useForm, z, zodResolver } from '../../../app/forms';
 import { toast } from '../../../lib/toast';
@@ -19,18 +20,19 @@ export function ResetUserPasswordDialog({ user, onClose }: { user: UserSummary; 
   });
   const confirm = register('confirmPassword');
   return (
-    <Dialog open fullWidth maxWidth="sm" onClose={isSubmitting ? undefined : onClose} aria-labelledby="reset-password-title">
-      <Box component="form" noValidate onSubmit={handleSubmit(async ({ password }) => {
+    <CmsDialog plain title="Đặt lại mật khẩu" subtitle={`${user.name}, ${user.email}`} maxWidth="sm" busy={isSubmitting} onClose={onClose}
+      onSubmit={handleSubmit(async ({ password }) => {
         try {
           await mutation.mutateAsync({ id: user.id, newPassword: password });
           toast.success('Đã đặt lại mật khẩu.');
           onClose();
         } catch (error) { toast.error(userErrorMessage(error)); }
-      })}>
-        <DialogTitle id="reset-password-title">Đặt lại mật khẩu</DialogTitle>
-        <DialogContent dividers>
+      })}
+      footer={<>
+        <Button variant="outlined" color="secondary" onClick={onClose} disabled={isSubmitting}>Hủy</Button>
+          <Button type="submit" variant="contained" disabled={isSubmitting}>{isSubmitting ? 'Đang lưu…' : 'Xác nhận đặt lại'}</Button>
+      </>}>
           <Stack spacing={3}>
-            <Typography><strong>{user.name}</strong><br />{user.email}</Typography>
             <Controller name="password" control={control} render={({ field }) => (
               <UserPasswordField field={field} disabled={isSubmitting} error={errors.password?.message} onGenerate={(password) => {
                 setValue('password', password, { shouldValidate: true });
@@ -40,12 +42,6 @@ export function ResetUserPasswordDialog({ user, onClose }: { user: UserSummary; 
             <TextField {...confirm} inputRef={confirm.ref} ref={undefined} label="Nhập lại mật khẩu" required type="password" autoComplete="new-password"
               disabled={isSubmitting} error={Boolean(errors.confirmPassword)} helperText={errors.confirmPassword?.message} />
           </Stack>
-        </DialogContent>
-        <DialogActions sx={{ p: 2.5 }}>
-          <Button color="inherit" onClick={onClose} disabled={isSubmitting}>Hủy</Button>
-          <Button type="submit" variant="contained" disabled={isSubmitting}>{isSubmitting ? 'Đang lưu…' : 'Xác nhận đặt lại'}</Button>
-        </DialogActions>
-      </Box>
-    </Dialog>
+        </CmsDialog>
   );
 }

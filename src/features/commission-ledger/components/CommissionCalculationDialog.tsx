@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { commissionFromReceivedRent, commissionReceivedRentRequestSchema, type CommissionHistoryItem } from '@tinyhouse/contracts';
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, Stack, TextField, Typography } from '@mui/material';
+import { CmsDialog, CmsFacts } from '../../../components/cms';
 import { toast } from '../../../lib/toast';
 import { useCommissionAllocationStatusQuery } from '../../commission-config/api';
 import { useCalculateCommissionMutation } from '../api';
@@ -43,9 +44,11 @@ function ReceivedRentDialog({ item, policy, onClose, onCalculated }: Calculation
       toast.error(error instanceof Error ? error.message : 'Không lưu được hoa hồng.');
     }
   };
-  return <Dialog open fullWidth maxWidth="xs" onClose={mutation.isPending ? undefined : onClose}>
-    <DialogTitle>Hoa hồng theo tiền thuê thực thu</DialogTitle>
-    <DialogContent dividers><Stack spacing={2}>
+  return <CmsDialog plain title="Hoa hồng theo tiền thuê thực thu" maxWidth="xs" busy={mutation.isPending} onClose={onClose}
+      footer={<>
+        <Button variant="outlined" color="secondary" onClick={onClose} disabled={mutation.isPending}>Hủy</Button>
+      <Button variant="contained" onClick={() => void submit()} disabled={mutation.isPending || !value.success || policy.defaultPercent === null}>Lưu hoa hồng</Button>
+      </>}><Stack spacing={2}>
       <Typography variant="body2">Hợp đồng {policy.months} tháng{policy.defaultPercent === null ? '' : ` · Mặc định ${policy.defaultPercent.toLocaleString('vi-VN')}%`}</Typography>
       {policy.defaultPercent === null ? <Alert severity="info">Kỳ hợp đồng này chưa có tỷ lệ hoa hồng.</Alert> : <>
         <TextField autoFocus size="small" label="Tiền thuê đã thực thu (đ)" type="number" value={rent} onChange={event => setRent(event.target.value)}
@@ -54,12 +57,7 @@ function ReceivedRentDialog({ item, policy, onClose, onCalculated }: Calculation
           helperText="Để trống để dùng tỷ lệ mặc định." slotProps={{ htmlInput: { min: 0, max: 100, step: 'any' } }} sx={{ '& .MuiInputBase-root': { minHeight: 44 } }} />
         {value.success && percent !== null && <Typography variant="body2" sx={{ fontWeight: 700 }}>Hoa hồng dự kiến {money(commissionFromReceivedRent(value.data.rentReceivedVnd, percent))}</Typography>}
       </>}
-    </Stack></DialogContent>
-    <DialogActions>
-      <Button onClick={onClose} disabled={mutation.isPending}>Hủy</Button>
-      <Button variant="contained" onClick={() => void submit()} disabled={mutation.isPending || !value.success || policy.defaultPercent === null}>Lưu hoa hồng</Button>
-    </DialogActions>
-  </Dialog>;
+    </Stack></CmsDialog>;
 }
 
 function AllocationDialog({
@@ -107,9 +105,13 @@ function AllocationDialog({
     }
   };
 
-  return <Dialog open fullWidth maxWidth="sm" onClose={mutation.isPending ? undefined : onClose}>
-    <DialogTitle>Tính hoa hồng</DialogTitle>
-    <DialogContent dividers>
+  return <CmsDialog plain title="Tính hoa hồng" maxWidth="sm" busy={mutation.isPending} onClose={onClose}
+      footer={<>
+        <Button variant="outlined" color="secondary" onClick={onClose} disabled={mutation.isPending}>Hủy</Button>
+      <Button variant="contained" onClick={() => void submit()} disabled={mutation.isPending || !statusQuery.data?.readyForCalculation}>
+        {mutation.isPending ? 'Đang tính…' : 'Tính hoa hồng'}
+      </Button>
+      </>}>
       <Stack spacing={2}>
         <Alert severity={statusQuery.data?.readyForCalculation ? 'success' : 'warning'}>
           Cơ cấu hiện tại: {statusQuery.data?.activePercentageTotal ?? 0}% ·
@@ -134,24 +136,16 @@ function AllocationDialog({
           helperText="Cộng nguyên sau hoa hồng cơ bản, không khấu trừ 10%."
         />
 
-        <Box sx={{ p: 1.75, border: 1, borderColor: 'divider', borderRadius: 2 }}>
-          <Typography variant="body2"><strong>Tổng hoa hồng (X):</strong> {money(Number.isFinite(gross) ? gross : 0)}</Typography>
-          <Typography variant="body2"><strong>Khấu trừ 10%:</strong> {money(estimatedTax)}</Typography>
-          <Typography variant="body2"><strong>Quỹ phân bổ còn lại:</strong> {money(estimatedPool)}</Typography>
-          {ctvRate !== null && <Typography variant="body2">
-            <strong>Tỷ lệ CTV lần tính trước:</strong> {ctvRate}%
-          </Typography>}
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>
-            Hệ thống sẽ ghi lại cơ cấu phân bổ của lần tính này để các thay đổi sau không ảnh hưởng khoản đã tính.
-          </Typography>
+        <Box sx={{ p: 2, borderRadius: '12px', bgcolor: 'background.default' }}>
+          <Typography variant="body2" sx={{ fontWeight: 700, mb: 1.25 }}>Tạm tính</Typography>
+          <CmsFacts items={[
+            { label: 'Tổng hoa hồng', value: money(Number.isFinite(gross) ? gross : 0) },
+            { label: 'Khấu trừ 10%', value: money(estimatedTax) },
+            { label: 'Quỹ phân bổ', value: money(estimatedPool) },
+            { label: 'Tỷ lệ CTV', value: ctvRate !== null && `${ctvRate}% (lần tính trước)` },
+          ]} />
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1.25 }}>Cơ cấu của lần tính này được lưu lại. Thay đổi sau đó không ảnh hưởng khoản đã tính.</Typography>
         </Box>
       </Stack>
-    </DialogContent>
-    <DialogActions sx={{ p: 2 }}>
-      <Button onClick={onClose} disabled={mutation.isPending}>Hủy</Button>
-      <Button variant="contained" onClick={() => void submit()} disabled={mutation.isPending || !statusQuery.data?.readyForCalculation}>
-        {mutation.isPending ? 'Đang tính…' : 'Tính hoa hồng'}
-      </Button>
-    </DialogActions>
-  </Dialog>;
+    </CmsDialog>;
 }

@@ -259,7 +259,7 @@ export class CommissionLedgerService {
 
   private async collaboratorScope(identity: AppIdentity) {
     const role = String(identity.roleCode || '').toLowerCase();
-    if (role === 'admin' || role === 'superadmin' || role === 'marketing_lead' || role === 'commission_accountant') {
+    if (role === 'admin' || role === 'marketing_lead' || role === 'commission_accountant') {
       return { mode: 'all' as const, collaboratorId: '' };
     }
     const result = await this.db.query<{ id: string } & QueryResultRow>(
@@ -573,7 +573,7 @@ export class CommissionLedgerService {
         throw new ConflictException({ error: 'Khoản hoa hồng đang cần rà soát nên chưa thể tính lại.' });
       }
       if (!row.collaborator_id || row.status === 'blocked_no_collaborator') {
-        throw new ConflictException({ error: 'Deal chưa có CTV nên chưa thể tính hoa hồng CTV.' });
+        throw new ConflictException({ error: 'Giao dịch chưa có CTV nên chưa tính được hoa hồng.' });
       }
 
       const targets = await client.query<{
@@ -739,7 +739,7 @@ export class CommissionLedgerService {
         });
       }
       if (!row.collaborator_id || row.status === 'blocked_no_collaborator') {
-        throw new ConflictException({ error: 'Deal chưa có CTV nên chưa thể resolve hoa hồng.' });
+        throw new ConflictException({ error: 'Giao dịch chưa có CTV nên chưa xử lý được hoa hồng.' });
       }
 
       type AllocationBasis = {
@@ -916,7 +916,7 @@ export class CommissionLedgerService {
     kind: 'admin' | 'accountant',
   ) {
     const role = String(actor.roleCode || '').toLowerCase();
-    if (kind === 'admin' && role !== 'admin' && role !== 'superadmin' && role !== 'marketing_lead') {
+    if (kind === 'admin' && role !== 'admin' && role !== 'marketing_lead') {
       throw new NotFoundException({ error: 'Không tìm thấy thao tác duyệt phù hợp.' });
     }
     if (kind === 'accountant' && role !== 'commission_accountant') {

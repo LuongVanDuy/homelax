@@ -1,10 +1,11 @@
 import type { AppIdentity } from '../../auth/identityStore';
+import { isCmsAdministrator } from '../../cms/navigation';
 import { ContactsPage } from '../components/ContactsPage';
 
 export function CustomersPage({ currentUser }: { currentUser: AppIdentity }) {
   return <ContactsPage
     kind="customers"
-    canCreateBooking={currentUser?.bookingScope === 'all'}
-    canCreateDirectDeal={Boolean(currentUser?.dealCanCreate && currentUser?.dealCanCreateDirect)}
+    canEdit={isCmsAdministrator(currentUser)}
+    currentUser={currentUser}
   />;
 }

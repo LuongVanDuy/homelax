@@ -31,7 +31,7 @@ import { CommissionLedgerService } from './commission-ledger.service.js';
 @ApiTags('commission-ledger')
 @ApiBearerAuth()
 @ApiStandardErrors()
-@Roles('admin', 'superadmin', 'marketing_lead')
+@Roles('admin', 'marketing_lead')
 @Controller('commission-ledger')
 export class CommissionLedgerController {
   constructor(
@@ -48,7 +48,7 @@ export class CommissionLedgerController {
   }
 
   @Get('history-boundary')
-  @Roles('admin', 'superadmin', 'marketing_lead', 'commission_accountant', ...AFFILIATE_ROLE_CODES)
+  @Roles('admin', 'marketing_lead', 'commission_accountant', ...AFFILIATE_ROLE_CODES)
   @ApiOperation({ summary: 'U07.4 history/monthly-statement boundary with D09 canonical month axis/timezone' })
   @ApiZodOk(commissionHistoryBoundarySchema, 'Commission history boundary')
   historyBoundary() {
@@ -83,7 +83,7 @@ export class CommissionLedgerController {
   }
 
   @Get('payout-boundary')
-  @Roles('admin', 'superadmin', 'marketing_lead', 'commission_accountant', ...AFFILIATE_ROLE_CODES)
+  @Roles('admin', 'marketing_lead', 'commission_accountant', ...AFFILIATE_ROLE_CODES)
   @ApiOperation({ summary: 'A05 dual approval and payout-cycle boundary; transfer remains external/manual' })
   @ApiZodOk(commissionPayoutBoundarySchema, 'Commission payout boundary')
   payoutBoundary() {
@@ -172,7 +172,7 @@ export class CommissionLedgerController {
 
   @Post('entries/:ledgerId/admin-approval')
   @HttpCode(200)
-  @Roles('admin', 'superadmin', 'marketing_lead')
+  @Roles('admin', 'marketing_lead')
   @ApiOperation({ summary: 'A05 Admin approval for one resolved commission payout' })
   @ApiZodOk(commissionLedgerNullableSchema, 'Admin-approved payout state')
   async approveAdmin(
@@ -246,7 +246,7 @@ export class CommissionLedgerController {
 
   @Post('entries/:ledgerId/mark-paid')
   @HttpCode(200)
-  @Roles('admin', 'superadmin', 'marketing_lead', 'commission_accountant')
+  @Roles('admin', 'marketing_lead', 'commission_accountant')
   @ApiOperation({ summary: 'A05 Admin or Accountant confirms external payment after both approvals and payout cycle is due' })
   @ApiZodOk(commissionLedgerNullableSchema, 'A05 external payment confirmation state')
   async markPaid(

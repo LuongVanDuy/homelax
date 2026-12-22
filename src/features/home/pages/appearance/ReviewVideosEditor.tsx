@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Stack, Switch, TextField, Typography } from '@mui/material';
+import { Alert, Box, Button, IconButton, Stack, Switch, TextField, Typography } from '@mui/material';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, ArrowUp, Pencil, Play, Plus, Trash2, Upload } from 'lucide-react';
 import { MAX_REVIEW_VIDEOS, reviewVideoSchema, reviewVideosSchema, type ReviewVideo } from '@tinyhouse/contracts';
-import { CmsListCard } from '../../../../components/cms';
+import { CmsPanel, CmsSaveBar, CmsDialog } from '../../../../components/cms';
 import { ApiClient } from '../../../../services/apiClient';
 import { toast } from '../../../../lib/toast';
 import { compressImageClientSide } from '../../../../utils/imageCompressor';
@@ -39,16 +39,11 @@ export function ReviewVideosEditor({ initial }: { initial: ReviewVideo[] | null 
     else toast.error(parsed.error.issues[0].message);
   };
 
-  return <CmsListCard sx={{ p: { xs: 2, sm: 3 }, maxWidth: 1100 }}>
+  return <Stack spacing={2}>
+    <CmsPanel title="Video trên Trang chủ" action={<Button size="small" color="secondary" startIcon={<Plus size={16} />}
+      disabled={save.isPending || items.length >= MAX_REVIEW_VIDEOS} onClick={() => setEditing('new')}>Thêm video</Button>}>
     <Stack spacing={2}>
-      <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-        <Box>
-          <Typography variant="h6" component="h2">Video trên Trang chủ</Typography>
-          <Typography variant="body2" color="text.secondary">Khách bấm thẻ video để mở TikTok hoặc YouTube.</Typography>
-        </Box>
-        <Button variant="outlined" startIcon={<Plus size={18} />} disabled={save.isPending || items.length >= MAX_REVIEW_VIDEOS}
-          onClick={() => setEditing('new')}>Thêm video</Button>
-      </Stack>
+      <Typography variant="body2" color="text.secondary">Khách bấm thẻ video để mở TikTok hoặc YouTube.</Typography>
       {!items.length && <Alert severity="info">Khối video sẽ ẩn trên Trang chủ khi danh sách trống.</Alert>}
       <Stack component="ul" spacing={1} sx={{ listStyle: 'none', pl: 0, m: 0 }}>
         {items.map((video, index) => <Box component="li" key={video.url} sx={{
@@ -73,18 +68,16 @@ export function ReviewVideosEditor({ initial }: { initial: ReviewVideo[] | null 
           </Stack>
         </Box>)}
       </Stack>
-      <Stack direction="row" useFlexGap sx={{ gap: 1, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
-        <Button disabled={save.isPending || items === saved} onClick={() => setItems(saved)}>Hủy thay đổi</Button>
-        <Button variant="contained" disabled={save.isPending || items === saved} onClick={publish}>{save.isPending ? 'Đang lưu…' : 'Lưu video'}</Button>
-      </Stack>
     </Stack>
+    </CmsPanel>
+    <CmsSaveBar dirty={items !== saved} saving={save.isPending} onReset={() => setItems(saved)} onSave={publish} />
     {editing !== null && <ReviewVideoDialog video={editing === 'new' ? blank : items[editing]} adding={editing === 'new'}
       isDuplicate={url => items.some((item, index) => item.url === url && index !== editing)}
       onClose={() => setEditing(null)} onApply={video => {
         setItems(list => editing === 'new' ? [...list, video] : list.map((item, index) => index === editing ? video : item));
         setEditing(null);
       }} />}
-  </CmsListCard>;
+  </Stack>;
 }
 
 function ReviewVideoDialog({ video, adding, isDuplicate, onClose, onApply }: {
@@ -107,11 +100,13 @@ function ReviewVideoDialog({ video, adding, isDuplicate, onClose, onApply }: {
     if (isDuplicate(parsed.data.url)) return setFailure('Liên kết video này đã có trong danh sách.');
     onApply(parsed.data);
   };
-  return <Dialog open onClose={upload.isPending ? undefined : onClose} aria-labelledby="review-video-editor" fullWidth maxWidth="sm">
-    <Box component="form" noValidate onSubmit={event => { event.preventDefault(); apply(); }}>
-      <DialogTitle id="review-video-editor">{adding ? 'Thêm video review' : 'Sửa video review'}</DialogTitle>
-      <DialogContent dividers>
-        <Stack spacing={2} sx={{ pt: 0.5 }}>
+  return <CmsDialog plain title={adding ? 'Thêm video review' : 'Sửa video review'} maxWidth="sm" busy={upload.isPending} onClose={onClose}
+      onSubmit={event => { event.preventDefault(); apply(); }}
+      footer={<>
+        <Button variant="outlined" color="secondary" disabled={upload.isPending} onClick={onClose}>Hủy</Button>
+        <Button type="submit" variant="contained" disabled={upload.isPending}>Áp dụng</Button>
+      </>}>
+        <Stack spacing={2}>
           {failure && <Alert severity="error">{failure}</Alert>}
           <TextField autoFocus fullWidth required label="Liên kết TikTok hoặc YouTube" value={draft.url}
             onChange={event => { setFailure(''); setDraft({ ...draft, url: event.target.value }); }} />
@@ -130,11 +125,5 @@ function ReviewVideoDialog({ video, adding, isDuplicate, onClose, onApply }: {
             }} />
           </Button>
         </Stack>
-      </DialogContent>
-      <DialogActions>
-        <Button disabled={upload.isPending} onClick={onClose}>Hủy</Button>
-        <Button type="submit" variant="contained" disabled={upload.isPending}>Áp dụng</Button>
-      </DialogActions>
-    </Box>
-  </Dialog>;
+      </CmsDialog>;
 }

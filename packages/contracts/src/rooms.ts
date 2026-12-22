@@ -46,6 +46,13 @@ export const roomUnitSchema = roomUnitWriteSchema.extend({
   updatedAt: z.string().nullable(),
 }).strict();
 
+/** All unit edits of one room type are saved together or not at all. */
+export const roomUnitsBatchSchema = z.object({
+  save: z.array(roomUnitWriteSchema.extend({ id: z.string().trim().min(1).max(160).optional() }).strict()).max(200),
+  removeIds: z.array(z.string().trim().min(1).max(160)).max(200),
+}).strict();
+export type RoomUnitsBatch = z.infer<typeof roomUnitsBatchSchema>;
+
 export const roomTypeWriteSchema = z
   .object({
     buildingId: z.string().trim().optional(),

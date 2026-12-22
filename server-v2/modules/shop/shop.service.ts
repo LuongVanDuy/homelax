@@ -98,7 +98,7 @@ export class ShopService {
         });
       });
     } catch (error) {
-      if ((error as { code?: string }).code === '23505') throw new ConflictException({ error: 'Slug đã tồn tại. Vui lòng chọn slug khác.' });
+      if ((error as { code?: string }).code === '23505') throw new ConflictException({ error: 'Đường dẫn đã được dùng. Vui lòng chọn đường dẫn khác.' });
       if ((error as { code?: string }).code === '23503') throw new ConflictException({ error: 'Danh mục không tồn tại hoặc còn sản phẩm. Hãy chuyển sản phẩm trước khi xóa.' });
       throw error;
     }

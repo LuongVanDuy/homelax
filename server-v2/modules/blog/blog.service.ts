@@ -47,7 +47,7 @@ export class BlogService {
       return await this.db.transaction(async client => {
         await client.query('SELECT pg_advisory_xact_lock(74120,1)');
         const {rows:[user]} = await client.query('SELECT role_code,status,name,email FROM users WHERE id=$1',[actor.id]);
-        if (!user || !['admin','superadmin','marketing_lead','building_manager'].includes(user.role_code) || !['hoạt động','active','approved','enabled'].includes(user.status.trim().toLowerCase())) {
+        if (!user || !['admin','marketing_lead','building_manager'].includes(user.role_code) || !['hoạt động','active','approved','enabled'].includes(user.status.trim().toLowerCase())) {
           throw new ForbiddenException({error:'Bạn không có quyền quản lý Blog.'});
         }
         return action(client, async (entity,id,verb) => {
@@ -56,7 +56,7 @@ export class BlogService {
         });
       });
     } catch (error) {
-      if ((error as {code?:string}).code === '23505') throw new ConflictException({error:'Slug đã tồn tại. Vui lòng chọn slug khác.'});
+      if ((error as {code?:string}).code === '23505') throw new ConflictException({error:'Đường dẫn đã được dùng. Vui lòng chọn đường dẫn khác.'});
       if ((error as {code?:string}).code === '23503') throw new ConflictException({error:'Chuyên mục không tồn tại hoặc còn bài viết. Hãy chuyển bài trước khi xóa.'});
       throw error;
     }
@@ -88,7 +88,7 @@ export class BlogService {
       const old=id ? (await client.query('SELECT * FROM blog_posts WHERE id=$1 FOR UPDATE',[id])).rows[0] : null;
       if (id && !old) throw new NotFoundException({error:'Không tìm thấy bài viết.'});
       if (old && (!('expectedRevision' in input) || old.revision!==input.expectedRevision)) throw new ConflictException({error:'Bài viết đã thay đổi. Đóng và mở lại để tải dữ liệu mới.'});
-      if (old?.published_at && old.slug!==input.slug) throw new ConflictException({error:'Slug của bài đã xuất bản phải giữ ổn định.'});
+      if (old?.published_at && old.slug!==input.slug) throw new ConflictException({error:'Bài đã xuất bản không đổi được đường dẫn.'});
       const values=[key,input.categoryId,input.title,input.slug,input.excerpt,input.coverImage,input.content,input.status];
       if (old) await client.query(`UPDATE blog_posts SET category_id=$2,title=$3,slug=$4,excerpt=$5,cover_image=$6,content=$7,status=$8,
         published_at=COALESCE(published_at,CASE WHEN $8='published' THEN now() END),revision=revision+1,updated_at=now() WHERE id=$1`,values);

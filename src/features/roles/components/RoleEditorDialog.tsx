@@ -1,7 +1,10 @@
-import { CmsBadge as Chip } from '../../../components/cms';
-import { Box, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, FormHelperText, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { CmsBadge as Chip, CmsDialog, CmsDialogColumns, CmsPanel } from '../../../components/cms';
+import { Alert, Box, Button, Checkbox, FormControlLabel, FormHelperText, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { CMS_ROLE_SCREENS, COMMISSION_HISTORY_ROLE_CODES, ROLE_RESERVED_CODES, roleWriteSchema, type RoleSummary, type RoleWrite } from '@tinyhouse/contracts';
 import { Controller, useForm, z, zodResolver } from '../../../app/forms';
+import { AdvancedFields } from '../../../components/ui/forms/AdvancedFields';
+import { getCmsNavigation } from '../../cms/navigation';
+import { BOOKING_LEVELS, bookingLevelOf, DEAL_LEVELS, dealLevelOf } from '../roleLevels';
 import { toast } from '../../../lib/toast';
 import { useSaveRoleMutation, useUpdateRoleMutation } from '../api';
 import { editableRoleScreens, isFixedAuthorityRole, isSystemRole, roleErrorMessage, unsupportedRoleScreens } from '../rolePresentation';
@@ -15,12 +18,25 @@ const formSchema = roleWriteSchema.safeExtend({
   allowedScreens: z.array(z.enum(CMS_ROLE_SCREENS.map((screen) => screen.code))),
 });
 type Values = z.infer<typeof formSchema>;
-const configurableScreens = CMS_ROLE_SCREENS.filter(screen => screen.code !== 'commissionHistory');
-const screenGroups = [
-  { name: 'Tổng quan', codes: ['dashboard'] },
-  { name: 'Vận hành', codes: ['buildings', 'rooms', 'bookings', 'deals'] },
-  { name: 'Hoa hồng', codes: ['commissionHistory'] },
-  { name: 'Hệ thống', codes: ['auditlog'] },
+// Booking and deal pages follow their access level below, so the two can never disagree.
+const LEVEL_SCREENS = ['bookings', 'deals'];
+const SCREENS = CMS_ROLE_SCREENS.filter((screen) => !LEVEL_SCREENS.includes(screen.code));
+type Switch = { name: 'bookingCanAssign' | 'bookingCanReassign' | 'bookingCanTransition' | 'bookingCanCancel' | 'bookingCanReschedule'
+  | 'dealCanCreate' | 'dealCanCreateDirect' | 'dealCanManageContractDeposit' | 'dealCanManageRentalSchedule' | 'dealCanManageLifecycle'; label: string; assigned?: boolean };
+/** `assigned` rights also work for people who only see their own records. */
+const BOOKING_SWITCHES: Switch[] = [
+  { name: 'bookingCanAssign', label: 'Phân công lịch chưa có người phụ trách' },
+  { name: 'bookingCanReassign', label: 'Giao lại hoặc gỡ người phụ trách' },
+  { name: 'bookingCanTransition', label: 'Ghi nhận đã xem (xác nhận lịch: chỉ khi xem mọi lịch)', assigned: true },
+  { name: 'bookingCanReschedule', label: 'Đổi ngày, giờ xem', assigned: true },
+  { name: 'bookingCanCancel', label: 'Hủy lịch', assigned: true },
+];
+const DEAL_SWITCHES: Switch[] = [
+  { name: 'dealCanCreate', label: 'Tạo giao dịch từ lịch xem' },
+  { name: 'dealCanCreateDirect', label: 'Tạo giao dịch khi khách thuê luôn' },
+  { name: 'dealCanManageContractDeposit', label: 'Cập nhật hợp đồng và tiền cọc' },
+  { name: 'dealCanManageRentalSchedule', label: 'Cập nhật ngày ở' },
+  { name: 'dealCanManageLifecycle', label: 'Đổi căn, hủy giao dịch' },
 ];
 
 export function RoleEditorDialog({ role, duplicate = false, onClose }: Props) {
@@ -38,7 +54,7 @@ export function RoleEditorDialog({ role, duplicate = false, onClose }: Props) {
       context.addIssue({ code: 'custom', path: ['code'], message: 'Mã này dành riêng cho hệ thống.' });
     }
   });
-  const { register, control, handleSubmit, setError, watch, formState: { errors, isSubmitting } } = useForm<Values>({
+  const { register, control, handleSubmit, setError, setValue, watch, formState: { errors, isSubmitting } } = useForm<Values>({
     resolver: zodResolver(schema), mode: 'onTouched',
     defaultValues: {
       name: role ? duplicate ? `${role.name} (bản sao)` : role.name : '',
@@ -58,6 +74,16 @@ export function RoleEditorDialog({ role, duplicate = false, onClose }: Props) {
       dealCanManageLifecycle: system ? true : fixedAuthority ? false : role?.dealCanManageLifecycle || false,
     },
   });
+  const values = watch();
+  const bookingLevel = bookingLevelOf(values);
+  const dealLevel = dealLevelOf(values);
+  const applyLevel = (screen: 'bookings' | 'deals', rights: Partial<Values>, enabled: boolean) => {
+    for (const [key, value] of Object.entries(rights)) setValue(key as keyof Values, value as never, { shouldDirty: true });
+    const others = values.allowedScreens.filter((code) => code !== screen);
+    setValue('allowedScreens', enabled ? [...others, screen] : others, { shouldDirty: true, shouldValidate: true });
+  };
+  const preview = getCmsNavigation({ roleCode: editing ? values.code : 'custom_role', allowedScreens: system ? ['*'] : values.allowedScreens })
+    .filter((item) => !('navigationOnly' in item && item.navigationOnly));
   const bookingScope = watch('bookingScope');
   const dealScope = watch('dealScope');
   const bind = (name: 'name' | 'code' | 'description') => {
@@ -65,9 +91,16 @@ export function RoleEditorDialog({ role, duplicate = false, onClose }: Props) {
     return { ...field, inputRef: field.ref, ref: undefined, error: Boolean(errors[name]), helperText: errors[name]?.message };
   };
 
+  const renderSwitch = ({ name, label, assigned }: Switch, scope: string) => <Controller key={name} name={name} control={control} render={({ field }) => <Box>
+    <FormControlLabel label={label} sx={{ mr: 0, minHeight: 40 }} control={<Checkbox checked={field.value} onChange={(_, checked) => field.onChange(checked)}
+      disabled={isSubmitting || (assigned ? scope === 'none' : scope !== 'all')} />} />
+    {errors[name]?.message && <FormHelperText error>{errors[name].message}</FormHelperText>}
+  </Box>} />;
+
   return (
-    <Dialog open maxWidth="md" fullWidth onClose={isSubmitting ? undefined : onClose} aria-labelledby="role-editor-title">
-      <Box component="form" noValidate aria-busy={isSubmitting} onSubmit={handleSubmit(async (values) => {
+    <CmsDialog subtitle={authorityLocked ? 'Quyền của vai trò này do hệ thống cố định. Bạn chỉ sửa được tên và mô tả.' : undefined}
+      badge={system ? <Chip label="Toàn quyền" size="small" color="primary" /> : undefined} title={editing ? 'Chỉnh sửa vai trò' : duplicate ? 'Nhân bản vai trò' : 'Tạo vai trò'} busy={isSubmitting} onClose={onClose}
+      onSubmit={handleSubmit(async (values) => {
         try {
           const payload: RoleWrite = {
             name: values.name,
@@ -102,140 +135,82 @@ export function RoleEditorDialog({ role, duplicate = false, onClose }: Props) {
           if (failure.status === 409 && !details.length) setError('code', { message: 'Mã vai trò đã được sử dụng.' }, { shouldFocus: true });
           toast.error(roleErrorMessage(error));
         }
-      })}>
-        <DialogTitle id="role-editor-title">{editing ? 'Chỉnh sửa vai trò' : duplicate ? 'Nhân bản vai trò' : 'Tạo vai trò'}</DialogTitle>
-        <DialogContent dividers>
-          <Stack spacing={3}>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'minmax(0, 1fr) minmax(0, 1fr)' }, gap: 2 }}>
-              <TextField {...bind('name')} label="Tên vai trò" required autoFocus disabled={isSubmitting} />
-              <TextField {...bind('code')} label="Mã vai trò" required disabled={isSubmitting} placeholder="vi_du_vai_tro"
-                slotProps={{ input: { readOnly: editing }, htmlInput: { autoCapitalize: 'none', spellCheck: false } }} />
-              <TextField {...bind('description')} label="Mô tả" multiline minRows={2} disabled={isSubmitting} sx={{ gridColumn: '1 / -1' }} />
-            </Box>
-            <Box>
-              <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', mb: 1 }}>
-                <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 700 }}>Quyền truy cập</Typography>
-                {system && <Chip label="Toàn quyền quản trị" size="small" />}
-                {fixedAuthority && <Chip label="Quyền nghiệp vụ cố định" size="small" color="info" variant="outlined" />}
-              </Stack>
-              <Controller name="allowedScreens" control={control} render={({ field }) => {
-                const selected = field.value.filter(code => code !== 'commissionHistory');
-                return <>
-                  <FormControlLabel label="Chọn tất cả" control={<Checkbox disabled={isSubmitting || authorityLocked}
-                    checked={selected.length === configurableScreens.length} indeterminate={selected.length > 0 && selected.length < configurableScreens.length}
-                    onChange={(_, checked) => field.onChange(checked ? configurableScreens.map(screen => screen.code) : [])} />} />
-                  <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2 }}>
-                    {screenGroups.map((group) => <Box component="fieldset" key={group.name} sx={{ m: 0, px: 2, py: 1, border: 1, borderColor: 'divider', borderRadius: 2, minWidth: 0 }}>
-                      <Typography component="legend" variant="body2" sx={{ px: 0.75, fontWeight: 700 }}>{group.name}</Typography>
-                      <Stack>{CMS_ROLE_SCREENS.filter((screen) => group.codes.includes(screen.code)).map((screen) => (
-                        <FormControlLabel key={screen.code} label={screen.code === 'commissionHistory' ? 'Lịch sử hoa hồng (theo vai trò)' : screen.label} control={<Checkbox name={`${field.name}.${screen.code}`}
-                          checked={screen.code === 'commissionHistory' ? hasCommissionHistory : selected.includes(screen.code)}
-                          disabled={isSubmitting || authorityLocked || screen.code === 'commissionHistory'} onBlur={field.onBlur}
-                          onChange={(_, checked) => field.onChange(checked ? [...selected, screen.code] : selected.filter((code) => code !== screen.code))} />} />
-                      ))}</Stack>
-                    </Box>)}
-                  </Box>
-                </>;
-              }} />
-              {errors.allowedScreens?.message && <FormHelperText error>{errors.allowedScreens.message}</FormHelperText>}
-              {unsupported.length > 0 && <Typography variant="body2" color="warning.main" sx={{ mt: 1.5 }}>Quyền cũ sẽ bỏ khi lưu: {unsupported.join(', ')}.</Typography>}
-            </Box>
-
-            <Box component="fieldset" sx={{ m: 0, px: 2, py: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}>
-              <Typography component="legend" variant="body2" sx={{ px: 0.75, fontWeight: 700 }}>
-                Chính sách Lịch xem phòng
-              </Typography>
-              <Stack spacing={1.5}>
-                <Controller name="bookingScope" control={control} render={({ field }) => <TextField
-                  {...field}
-                  select
-                  label="Phạm vi dữ liệu lịch xem"
-                  disabled={isSubmitting || authorityLocked}
-                  error={Boolean(errors.bookingScope)}
-                  helperText={errors.bookingScope?.message || 'Không có / Toàn bộ / Chỉ lịch được phân cho tài khoản.'}
-                >
-                  <MenuItem value="none">Không có quyền dữ liệu lịch xem</MenuItem>
-                  <MenuItem value="all">Xem toàn bộ lịch</MenuItem>
-                  <MenuItem value="assigned">Chỉ lịch được phân cho mình</MenuItem>
-                </TextField>} />
-                <Controller name="bookingCanAssign" control={control} render={({ field }) => <FormControlLabel
-                  label="Được phân công lịch chưa có người phụ trách"
-                  control={<Checkbox checked={field.value} onChange={(_, checked) => field.onChange(checked)} disabled={isSubmitting || authorityLocked || bookingScope !== 'all'} />}
-                />} />
-                <Controller name="bookingCanReassign" control={control} render={({ field }) => <FormControlLabel
-                  label="Được giao lại hoặc gỡ người phụ trách"
-                  control={<Checkbox checked={field.value} onChange={(_, checked) => field.onChange(checked)} disabled={isSubmitting || authorityLocked || bookingScope !== 'all'} />}
-                />} />
-                <Controller name="bookingCanTransition" control={control} render={({ field }) => <FormControlLabel
-                  label="Được cập nhật tiến trình trạng thái lịch xem"
-                  control={<Checkbox checked={field.value} onChange={(_, checked) => field.onChange(checked)} disabled={isSubmitting || authorityLocked || bookingScope === 'none'} />}
-                />} />
-                <Controller name="bookingCanCancel" control={control} render={({ field }) => <FormControlLabel
-                  label="Được hủy lịch theo state machine"
-                  control={<Checkbox checked={field.value} onChange={(_, checked) => field.onChange(checked)} disabled={isSubmitting || authorityLocked || bookingScope === 'none'} />}
-                />} />
-                <Controller name="bookingCanReschedule" control={control} render={({ field }) => <FormControlLabel
-                  label="Được đổi ngày/giờ lịch xem"
-                  control={<Checkbox checked={field.value} onChange={(_, checked) => field.onChange(checked)} disabled={isSubmitting || authorityLocked || bookingScope === 'none'} />}
-                />} />
-                {errors.bookingCanReassign?.message && <FormHelperText error>{errors.bookingCanReassign.message}</FormHelperText>}
-                {errors.bookingCanTransition?.message && <FormHelperText error>{errors.bookingCanTransition.message}</FormHelperText>}
-                {errors.bookingCanCancel?.message && <FormHelperText error>{errors.bookingCanCancel.message}</FormHelperText>}
-                {errors.bookingCanReschedule?.message && <FormHelperText error>{errors.bookingCanReschedule.message}</FormHelperText>}
-              </Stack>
-            </Box>
-
-            <Box component="fieldset" sx={{ m: 0, px: 2, py: 1.5, border: 1, borderColor: 'divider', borderRadius: 2 }}>
-              <Typography component="legend" variant="body2" sx={{ px: 0.75, fontWeight: 700 }}>
-                Chính sách Giao dịch thuê
-              </Typography>
-              <Stack spacing={1.5}>
-                <Controller name="dealScope" control={control} render={({ field }) => <TextField
-                  {...field}
-                  select
-                  label="Phạm vi giao dịch thuê"
-                  disabled={isSubmitting || authorityLocked}
-                  error={Boolean(errors.dealScope)}
-                  helperText={errors.dealScope?.message || 'Không có / Toàn bộ / Chỉ giao dịch từ lịch xem được phân cho tài khoản.'}
-                >
-                  <MenuItem value="none">Không có quyền xem giao dịch</MenuItem>
-                  <MenuItem value="all">Xem toàn bộ giao dịch</MenuItem>
-                  <MenuItem value="assigned">Chỉ giao dịch từ lịch xem được phân cho mình</MenuItem>
-                </TextField>} />
-                <Controller name="dealCanCreate" control={control} render={({ field }) => <FormControlLabel
-                  label="Được tạo giao dịch từ lịch xem"
-                  control={<Checkbox checked={field.value} onChange={(_, checked) => field.onChange(checked)} disabled={isSubmitting || authorityLocked || dealScope !== 'all'} />}
-                />} />
-                <Controller name="dealCanCreateDirect" control={control} render={({ field }) => <FormControlLabel
-                  label="Được tạo giao dịch trực tiếp không cần lịch xem"
-                  control={<Checkbox checked={field.value} onChange={(_, checked) => field.onChange(checked)} disabled={isSubmitting || authorityLocked || dealScope !== 'all'} />}
-                />} />
-                <Controller name="dealCanManageContractDeposit" control={control} render={({ field }) => <FormControlLabel
-                  label="Được cập nhật hợp đồng và tiền cọc"
-                  control={<Checkbox checked={field.value} onChange={(_, checked) => field.onChange(checked)} disabled={isSubmitting || authorityLocked || dealScope !== 'all'} />}
-                />} />
-                <Controller name="dealCanManageRentalSchedule" control={control} render={({ field }) => <FormControlLabel
-                  label="Được cập nhật lịch thuê"
-                  control={<Checkbox checked={field.value} onChange={(_, checked) => field.onChange(checked)} disabled={isSubmitting || authorityLocked || dealScope !== 'all'} />}
-                />} />
-                <Controller name="dealCanManageLifecycle" control={control} render={({ field }) => <FormControlLabel
-                  label="Được đổi căn / hủy giao dịch"
-                  control={<Checkbox checked={field.value} onChange={(_, checked) => field.onChange(checked)} disabled={isSubmitting || authorityLocked || dealScope !== 'all'} />}
-                />} />
-                {errors.dealCanCreate?.message && <FormHelperText error>{errors.dealCanCreate.message}</FormHelperText>}
-                {errors.dealCanCreateDirect?.message && <FormHelperText error>{errors.dealCanCreateDirect.message}</FormHelperText>}
-                {errors.dealCanManageContractDeposit?.message && <FormHelperText error>{errors.dealCanManageContractDeposit.message}</FormHelperText>}
-                {errors.dealCanManageRentalSchedule?.message && <FormHelperText error>{errors.dealCanManageRentalSchedule.message}</FormHelperText>}
-                {errors.dealCanManageLifecycle?.message && <FormHelperText error>{errors.dealCanManageLifecycle.message}</FormHelperText>}
-              </Stack>
-            </Box>
-          </Stack>
-        </DialogContent>
-        <DialogActions sx={{ p: 2.5 }}>
-          <Button color="inherit" onClick={onClose} disabled={isSubmitting}>Hủy</Button>
+      })}
+      footer={<>
+        <Button variant="outlined" color="secondary" onClick={onClose} disabled={isSubmitting}>Hủy</Button>
           <Button variant="contained" type="submit" disabled={isSubmitting}>{isSubmitting ? 'Đang lưu…' : editing ? 'Lưu thay đổi' : 'Tạo vai trò'}</Button>
-        </DialogActions>
-      </Box>
-    </Dialog>
+      </>}>
+      <CmsDialogColumns main={<>
+        <CmsPanel title="Thông tin">
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 2, pt: 0.75 }}>
+            <TextField {...bind('name')} label="Tên vai trò" required autoFocus disabled={isSubmitting} />
+            <TextField {...bind('code')} label="Mã vai trò" required disabled={isSubmitting || editing} placeholder="vi_du_vai_tro"
+              slotProps={{ htmlInput: { autoCapitalize: 'none', spellCheck: false } }} />
+            <TextField {...bind('description')} label="Mô tả" multiline minRows={2} disabled={isSubmitting} sx={{ gridColumn: '1 / -1' }} />
+          </Box>
+        </CmsPanel>
+
+        {!authorityLocked && <CmsPanel title="Xử lý khách hàng">
+          <Box sx={{ display: 'grid', gap: 2, pt: 0.75, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' } }}>
+            <TextField select label="Lịch xem phòng" value={bookingLevel} disabled={isSubmitting}
+              error={Boolean(errors.bookingScope)} helperText={errors.bookingScope?.message}
+              onChange={(event) => { const level = BOOKING_LEVELS.find((item) => item.id === event.target.value); if (level) applyLevel('bookings', level.rights, level.id !== 'none'); }}>
+              {BOOKING_LEVELS.map((level) => <MenuItem key={level.id} value={level.id}>{level.label}</MenuItem>)}
+              {bookingLevel === 'custom' && <MenuItem value="custom">Tùy chỉnh riêng</MenuItem>}
+            </TextField>
+            <TextField select label="Giao dịch thuê" value={dealLevel} disabled={isSubmitting}
+              error={Boolean(errors.dealScope)} helperText={errors.dealScope?.message}
+              onChange={(event) => { const level = DEAL_LEVELS.find((item) => item.id === event.target.value); if (level) applyLevel('deals', level.rights, level.id !== 'none'); }}>
+              {DEAL_LEVELS.map((level) => <MenuItem key={level.id} value={level.id}>{level.label}</MenuItem>)}
+              {dealLevel === 'custom' && <MenuItem value="custom">Tùy chỉnh riêng</MenuItem>}
+            </TextField>
+          </Box>
+        </CmsPanel>}
+
+        {!authorityLocked && <CmsPanel title="Các mục khác">
+          <Controller name="allowedScreens" control={control} render={({ field }) => {
+            const selected = field.value.filter(code => code !== 'commissionHistory');
+            return <Box sx={{ display: 'grid', columnGap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' } }}>
+              {SCREENS.map((screen) => <FormControlLabel key={screen.code} sx={{ mr: 0, minHeight: 44 }}
+                label={screen.code === 'commissionHistory' ? 'Hoa hồng (cố định theo vai trò)' : screen.label}
+                control={<Checkbox name={`${field.name}.${screen.code}`}
+                  checked={screen.code === 'commissionHistory' ? hasCommissionHistory : selected.includes(screen.code)}
+                  disabled={isSubmitting || screen.code === 'commissionHistory'} onBlur={field.onBlur}
+                  onChange={(_, checked) => field.onChange(checked ? [...selected, screen.code] : selected.filter((code) => code !== screen.code))} />} />)}
+            </Box>;
+          }} />
+          {errors.allowedScreens?.message && <FormHelperText error>{errors.allowedScreens.message}</FormHelperText>}
+          {unsupported.length > 0 && <Alert severity="warning" sx={{ mt: 1 }}>Quyền cũ sẽ bỏ khi lưu: {unsupported.join(', ')}.</Alert>}
+        </CmsPanel>}
+
+        {!authorityLocked && <AdvancedFields title="Tùy chỉnh từng quyền" description="Chỉ cần khi các mức có sẵn chưa phù hợp.">
+          <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' } }}>
+            <Stack spacing={0.5}>
+              <Controller name="bookingScope" control={control} render={({ field }) => <TextField {...field} select label="Lịch được xem" disabled={isSubmitting} sx={{ mb: 1 }}>
+                <MenuItem value="none">Không xem lịch</MenuItem>
+                <MenuItem value="assigned">Chỉ lịch được giao</MenuItem>
+                <MenuItem value="all">Mọi lịch</MenuItem>
+              </TextField>} />
+              {BOOKING_SWITCHES.map((item) => renderSwitch(item, bookingScope))}
+            </Stack>
+            <Stack spacing={0.5}>
+              <Controller name="dealScope" control={control} render={({ field }) => <TextField {...field} select label="Giao dịch được xem" disabled={isSubmitting} sx={{ mb: 1 }}>
+                <MenuItem value="none">Không xem giao dịch</MenuItem>
+                <MenuItem value="assigned">Chỉ giao dịch được giao</MenuItem>
+                <MenuItem value="all">Mọi giao dịch</MenuItem>
+              </TextField>} />
+              {DEAL_SWITCHES.map((item) => renderSwitch(item, dealScope))}
+            </Stack>
+          </Box>
+        </AdvancedFields>}
+      </>} side={<CmsPanel title="Người dùng sẽ thấy trong menu">
+        {preview.length ? <Stack component="ul" spacing={0.25} sx={{ listStyle: 'none', m: 0, p: 0 }}>
+          {preview.map(({ code, label, icon: Icon }) => <Stack component="li" key={code} direction="row" sx={{ alignItems: 'center', gap: 1.25, minHeight: 36 }}>
+            <Box sx={{ display: 'flex', color: 'text.secondary' }}><Icon size={18} aria-hidden="true" /></Box>
+            <Typography variant="body2" sx={{ fontWeight: 600 }}>{label}</Typography>
+          </Stack>)}
+        </Stack> : <Typography variant="body2" color="text.secondary">Chưa có mục nào. Tài khoản sẽ không vào được trang quản trị.</Typography>}
+      </CmsPanel>} />
+    </CmsDialog>
   );
 }

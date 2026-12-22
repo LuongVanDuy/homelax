@@ -92,7 +92,7 @@ export function getDealStage(deal: DealSummary): DealStage {
       key: 'waiting-move-in',
       label: 'Chờ vào ở',
       tone: 'success',
-      nextAction: `Bắt đầu thuê ngày ${deal.rentalStartDate}.`,
+      nextAction: `Bắt đầu thuê ngày ${formatDealDate(deal.rentalStartDate)}.`,
     };
   }
 
@@ -110,7 +110,34 @@ export function getDealStage(deal: DealSummary): DealStage {
     label: 'Đang thuê',
     tone: 'success',
     nextAction: deal.rentalEndDate
-      ? `Theo dõi đến ngày ${deal.rentalEndDate}.`
+      ? `Theo dõi đến ngày ${formatDealDate(deal.rentalEndDate)}.`
       : 'Theo dõi giao dịch và cập nhật ngày kết thúc khi xác định.',
   };
+}
+
+/** Last day of an N-month term, e.g. 2026-12-01 + 12 months → 2027-11-30. */
+export function rentalEndForMonths(startDate: string, months: number) {
+  const [year, month, day] = startDate.split('-').map(Number);
+  if (!year || !month || !day || !Number.isInteger(months) || months <= 0) return '';
+  const lastDayOfTarget = new Date(Date.UTC(year, month - 1 + months + 1, 0)).getUTCDate();
+  const end = day > lastDayOfTarget
+    ? new Date(Date.UTC(year, month - 1 + months, lastDayOfTarget))
+    : new Date(Date.UTC(year, month - 1 + months, day - 1));
+  return end.toISOString().slice(0, 10);
+}
+
+/** A reminder only: schedule and agreed term are separate facts, so staff decide which one is right. */
+export function rentalTermWarning(months: number | null, startDate: string | null, endDate: string | null) {
+  if (!months || !startDate || !endDate) return '';
+  const expected = rentalEndForMonths(startDate, months);
+  if (!expected) return '';
+  const days = Math.abs(Date.parse(endDate) - Date.parse(expected)) / 86_400_000;
+  return days > 7
+    ? `Lịch thuê chưa khớp thời hạn hợp đồng ${months} tháng (dự kiến kết thúc ${formatDealDate(expected)}). Hãy kiểm tra lại.`
+    : '';
+}
+
+export function formatDealDate(value: string) {
+  const [year, month, day] = value.split('-');
+  return day ? `${day}/${month}/${year}` : value;
 }

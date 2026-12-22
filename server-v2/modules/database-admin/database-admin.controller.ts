@@ -36,7 +36,7 @@ import {
 @ApiBearerAuth()
 @ApiStandardErrors()
 @CmsScreen('database')
-@Roles('admin', 'superadmin', 'marketing_lead')
+@Roles('admin', 'marketing_lead')
 @Controller('database')
 export class DatabaseAdminController {
   constructor(

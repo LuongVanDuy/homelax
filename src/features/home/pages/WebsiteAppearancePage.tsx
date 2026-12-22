@@ -1,31 +1,28 @@
 import { useState } from 'react';
-import { Alert, Button, Stack, Tab, Tabs } from '@mui/material';
+import { Alert, Button, Stack } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
-import { CmsPageHeader } from '../../../components/cms';
+import { CmsListCard, CmsPageHeader, CmsQueueTabs } from '../../../components/cms';
 import { LoadingState } from '../../../components/ui/feedback/LoadingState';
 import { readWebsiteAppearance, websiteAppearanceAdminKey } from '../api/websiteAppearance';
 import { ReviewVideosEditor } from './appearance/ReviewVideosEditor';
+import { SiteCssEditor } from './appearance/SiteCssEditor';
 import { ResponsiveTextEditor } from './appearance/ResponsiveTextEditor';
 
 export function WebsiteAppearancePage() {
-  const [section, setSection] = useState<'videos' | 'text'>('videos');
+  const [section, setSection] = useState<'videos' | 'text' | 'css'>('videos');
   const settings = useQuery({ queryKey: websiteAppearanceAdminKey, queryFn: () => readWebsiteAppearance(true) });
   return <Stack spacing={2}>
-    <CmsPageHeader title="Giao diện website" description="Quản lý video review và hiển thị chữ trên Trang chủ." />
-    <Tabs value={section} onChange={(_, value) => setSection(value)} aria-label="Cài đặt giao diện" variant="scrollable">
-      <Tab value="videos" label="Video review" id="appearance-tab-videos" aria-controls="appearance-panel-videos" />
-      <Tab value="text" label="CSS theo thiết bị" id="appearance-tab-text" aria-controls="appearance-panel-text" />
-    </Tabs>
+    <CmsPageHeader title="Giao diện & CSS" description="Chỉnh video review, chữ Trang chủ và giao diện từng trang theo thiết bị." />
+    <CmsListCard><CmsQueueTabs label="Cài đặt giao diện" value={section} onChange={setSection} tabs={[
+      { value: 'videos', label: 'Video review' }, { value: 'text', label: 'Chữ trên Trang chủ' }, { value: 'css', label: 'CSS toàn website' },
+    ]} /></CmsListCard>
     {settings.isPending ? <LoadingState label="Đang tải cài đặt giao diện…" />
       : !settings.data ? <Alert severity="error"
         action={<Button color="inherit" onClick={() => void settings.refetch()}>Thử lại</Button>}>Không tải được cài đặt giao diện.</Alert>
         : <>
-          <div role="tabpanel" id="appearance-panel-videos" aria-labelledby="appearance-tab-videos" hidden={section !== 'videos'}>
-            <ReviewVideosEditor initial={settings.data.homeReviewVideos} />
-          </div>
-          <div role="tabpanel" id="appearance-panel-text" aria-labelledby="appearance-tab-text" hidden={section !== 'text'}>
-            <ResponsiveTextEditor initial={settings.data.responsiveText} />
-          </div>
+          <div hidden={section !== 'videos'}><ReviewVideosEditor initial={settings.data.homeReviewVideos} /></div>
+          <div hidden={section !== 'text'}><ResponsiveTextEditor initial={settings.data.responsiveText} /></div>
+          <div hidden={section !== 'css'}><SiteCssEditor initial={settings.data.siteCss} /></div>
         </>}
   </Stack>;
 }

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, InputAdornment, Stack, TextField, Typography } from '@mui/material';
+import { Button, IconButton, InputAdornment, Stack, TextField, Typography } from '@mui/material';
+import { CmsDialog } from '../../../components/cms';
 import { Eye, EyeOff } from 'lucide-react';
 import { useNavigate } from 'react-router';
 import { useForm, z, zodResolver } from '../../../app/forms';
@@ -21,8 +22,8 @@ export function AccountPasswordDialog({ onClose, loginTo = '/admin/login?returnT
     resolver: zodResolver(schema), mode: 'onTouched',
     defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
   });
-  return <Dialog open fullWidth maxWidth="sm" onClose={isSubmitting ? undefined : onClose} aria-labelledby="account-password-title">
-    <Box component="form" noValidate onSubmit={event => { void handleSubmit(async values => {
+  return <CmsDialog plain title="Đổi mật khẩu" maxWidth="sm" busy={isSubmitting} onClose={onClose}
+      onSubmit={event => { void handleSubmit(async values => {
       if (locked.current) return;
       locked.current = true;
       try {
@@ -37,9 +38,11 @@ export function AccountPasswordDialog({ onClose, loginTo = '/admin/login?returnT
         }
         toast.error(error instanceof Error ? error.message : 'Không thể xác nhận kết quả đổi mật khẩu.');
       } finally { locked.current = false; }
-    })(event); }}>
-      <DialogTitle id="account-password-title">Đổi mật khẩu</DialogTitle>
-      <DialogContent dividers>
+    })(event); }}
+      footer={<>
+        <Button variant="outlined" color="secondary" onClick={onClose} disabled={isSubmitting}>Hủy</Button>
+        <Button type="submit" variant="contained" disabled={isSubmitting}>{isSubmitting ? 'Đang cập nhật…' : 'Đổi mật khẩu'}</Button>
+      </>}>
         <Stack spacing={3}>
           <Typography variant="body2" color="text.secondary">Sau khi đổi mật khẩu, bạn cần đăng nhập lại.</Typography>
           {([
@@ -56,11 +59,5 @@ export function AccountPasswordDialog({ onClose, loginTo = '/admin/login?returnT
               >{visible ? <EyeOff size={18} /> : <Eye size={18} />}</IconButton></InputAdornment> } }} />;
           })}
         </Stack>
-      </DialogContent>
-      <DialogActions sx={{ p: 2.5 }}>
-        <Button onClick={onClose} color="inherit" disabled={isSubmitting}>Hủy</Button>
-        <Button type="submit" variant="contained" disabled={isSubmitting}>{isSubmitting ? 'Đang cập nhật…' : 'Đổi mật khẩu'}</Button>
-      </DialogActions>
-    </Box>
-  </Dialog>;
+      </CmsDialog>;
 }

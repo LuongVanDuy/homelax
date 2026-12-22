@@ -31,7 +31,7 @@ export function RoomImageGalleryField({
     const selected = Array.from(files || []).filter((file) => file.type.startsWith('image/'));
     if (!selected.length) return;
     if (images.length + selected.length > MAX_IMAGES) {
-      setError(`Tối đa ${MAX_IMAGES} ảnh cho một loại phòng.`);
+      setError(`Tối đa ${MAX_IMAGES} ảnh cho một phòng.`);
       return;
     }
 
@@ -62,7 +62,7 @@ export function RoomImageGalleryField({
   return <Stack spacing={1}>
     <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} sx={{ alignItems: { sm: 'center' }, justifyContent: 'space-between' }}>
       <Box>
-        <Typography variant="body2" sx={{ fontWeight: 700 }}>Ảnh loại phòng</Typography>
+        <Typography variant="body2" sx={{ fontWeight: 700 }}>Ảnh phòng</Typography>
         <Typography variant="caption" color="text.secondary">Tối đa {MAX_IMAGES} ảnh · ảnh đầu tiên là ảnh bìa.</Typography>
       </Box>
       <Button component="label" variant="outlined" startIcon={uploading ? <CircularProgress size={16} /> : <ImagePlus size={18} />} disabled={disabled || uploading}>
@@ -76,7 +76,7 @@ export function RoomImageGalleryField({
     {error && <Alert severity="error">{error}</Alert>}
     {!images.length ? <Paper variant="outlined" sx={{ p: 2.5, textAlign: 'center', borderStyle: 'dashed' }}>
       <ImagePlus size={28} />
-      <Typography variant="body2" sx={{ mt: 0.75, fontWeight: 700 }}>Chưa có ảnh loại phòng</Typography>
+      <Typography variant="body2" sx={{ mt: 0.75, fontWeight: 700 }}>Chưa có ảnh phòng</Typography>
     </Paper> : <Box sx={{ display: 'grid', gap: 1, gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))' }}>
       {images.map((url, index) => <Paper key={url + index} variant="outlined" sx={{ overflow: 'hidden', position: 'relative' }}>
         <Box component="img" src={url} alt="" sx={{ width: '100%', aspectRatio: '4 / 3', objectFit: 'cover', display: 'block', maxHeight: 120 }} />

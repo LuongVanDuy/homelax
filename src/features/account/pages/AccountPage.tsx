@@ -1,7 +1,7 @@
-import { CmsActionsCell, CmsPageHeader, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
+import { CmsPageHeader, CmsBadge as Chip, CmsTable as Table, CmsTablePagination as TablePagination, CmsDialogColumns, CmsFacts, CmsLinkRow, CmsListCard, CmsPanel, CmsQueueTabs } from '../../../components/cms';
 
 import { useState, type ReactNode } from 'react';
-import { Alert, Avatar, Box, Button, Divider, LinearProgress, Paper, Stack, Tab, Tabs, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Alert, Avatar, Box, Button, Divider, LinearProgress, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { ArrowLeft, KeyRound, LockKeyhole, Pencil, Settings2, ShieldCheck, UserRound, UsersRound } from 'lucide-react';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import { CMS_ROLE_SCREENS, isAffiliateOnlyRole, isAffiliateRole, type AccountDetail, type UserStatus } from '@tinyhouse/contracts';
@@ -27,22 +27,7 @@ function accountDisplayTime(value: string | null | undefined) {
   }).format(parsed);
 }
 
-function Field({ label, value }: { label: string; value: ReactNode }) {
-  return <Box sx={{ minWidth: 0 }}>
-    <Typography component="dt" variant="caption" color="text.secondary">{label}</Typography>
-    <Typography component="dd" variant="body2" sx={{ m: 0, mt: 0.5, fontWeight: 600, overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>
-      {value || 'Chưa cung cấp'}
-    </Typography>
-  </Box>;
-}
-
-function Panel({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
-  return <Paper variant="outlined" sx={{ p: { xs: 2, sm: 2.5 }, borderRadius: 3, minWidth: 0 }}>
-    <Stack direction="row" spacing={1} sx={{ mb: 2, justifyContent: 'space-between', alignItems: 'center' }}>
-      <Typography component="h2" sx={{ fontWeight: 800 }}>{title}</Typography>{action}
-    </Stack>{children}
-  </Paper>;
-}
+const orMissing = (value: ReactNode) => value || 'Chưa cung cấp';
 
 const scopeLabels = { none: 'Không có quyền', assigned: 'Chỉ dữ liệu được phân công', all: 'Toàn bộ dữ liệu' };
 function AccessPanel({ data }: { data: AccountDetail }) {
@@ -61,22 +46,21 @@ function AccessPanel({ data }: { data: AccountDetail }) {
     [p.dealCanCreateDirect, 'Tạo giao dịch trực tiếp'], [p.dealCanManageContractDeposit, 'Quản lý hợp đồng/cọc'],
     [p.dealCanManageRentalSchedule, 'Cập nhật lịch thuê'], [p.dealCanManageLifecycle, 'Đổi căn / hủy giao dịch'],
   ] as const;
-  return <Panel title="Vai trò và phạm vi truy cập">
-    <Stack spacing={3}>
-      <Box><Typography variant="body2" sx={{ fontWeight: 700 }}>{data.user.roleName || role}</Typography>
-        <Typography variant="caption" color="text.secondary">Các quyền đang áp dụng cho tài khoản này.</Typography></Box>
+  return <CmsPanel title="Quyền đang áp dụng">
+    <Stack spacing={2}>
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
         {screens.length ? screens.map(label => <Chip key={label} label={label} size="small" variant="outlined" />) : <Typography color="text.secondary" variant="body2">Chưa được cấp màn hình nghiệp vụ.</Typography>}
       </Stack>
-      <Box component="dl" sx={{ m: 0, display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
-        <Field label="Lịch xem phòng" value={scopeLabels[p.bookingScope]} />
-        <Field label="Giao dịch thuê" value={scopeLabels[p.dealScope]} />
-      </Box>
+      <CmsFacts items={[
+        { label: 'Vai trò', value: data.user.roleName || role },
+        { label: 'Lịch xem', value: scopeLabels[p.bookingScope] },
+        { label: 'Giao dịch', value: scopeLabels[p.dealScope] },
+      ]} />
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
         {actions.filter(([enabled]) => enabled).map(([, label]) => <Chip key={label} label={label} color="primary" size="small" variant="outlined" />)}
       </Stack>
     </Stack>
-  </Panel>;
+  </CmsPanel>;
 }
 
 function Pagination({ page, total, onPage }: { page: number; total: number; onPage: (page: number) => void }) {
@@ -92,7 +76,7 @@ export function AccountPage({ currentUser, userId }: { currentUser: AppIdentity;
   const administrator = isCmsAdministrator(currentUser);
   const permitted = Boolean(currentUser?.id) && (!userId || administrator);
   const self = !userId || userId === currentUser?.id;
-  const [tab, setTab] = useState('profile');
+  const [tab, setTab] = useState<'profile' | 'access' | 'links' | 'activity'>('profile');
   const [profileOpen, setProfileOpen] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [adminEditor, setAdminEditor] = useState(false);
@@ -119,12 +103,14 @@ export function AccountPage({ currentUser, userId }: { currentUser: AppIdentity;
   const statusColor = status === 'Hoạt động' ? 'success' : status === 'Chờ duyệt' ? 'warning' : status === 'Đã khóa' ? 'error' : 'default';
   const birth = user.birthDate ? user.birthDate.split('-').reverse().join('/') : '';
 
-  return <Stack spacing={3}>
-    <CmsPageHeader title={userId ? 'Chi tiết tài khoản' : 'Tài khoản của tôi'} description={<> Quản lý thông tin cá nhân và bảo mật tài khoản. </>} navigation={<>{userId && <Button component={RouterLink} to="/cms/users" color="inherit" startIcon={<ArrowLeft size={17} />} sx={{ ml: -1, mb: 0.5 }}>Danh sách tài khoản</Button>}</>} actions={<>{userId && self && <Button component={RouterLink} to="/cms/account" startIcon={<UserRound size={17} />}>Trang cá nhân của tôi</Button>}</>} />
+  return <Stack spacing={2}>
+    <CmsPageHeader title={userId ? 'Chi tiết tài khoản' : 'Tài khoản của tôi'} description={userId ? 'Hồ sơ, quyền và lịch sử của tài khoản này.' : 'Thông tin cá nhân và bảo mật.'}
+      navigation={userId && <Button component={RouterLink} to="/cms/users" color="secondary" size="small" startIcon={<ArrowLeft size={17} />} sx={{ ml: -1 }}>Danh sách tài khoản</Button>}
+      actions={userId && self && <Button component={RouterLink} to="/cms/account" variant="outlined" color="secondary" startIcon={<UserRound size={17} />}>Trang cá nhân của tôi</Button>} />
 
-    <Paper variant="outlined" sx={{ p: { xs: 2, sm: 3 }, borderRadius: 3 }}>
+    <CmsPanel>
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2.5} sx={{ alignItems: { md: 'center' } }}>
-        <Avatar src={user.avatar || undefined} alt={user.name} sx={{ width: 80, height: 80, fontSize: 28, bgcolor: 'primary.light' }}>{user.name.slice(0, 1)}</Avatar>
+        <Avatar src={user.avatar || undefined} alt={user.name} sx={{ width: 64, height: 64, fontSize: 24, fontWeight: 700, bgcolor: 'primary.light', color: 'primary.dark' }}>{user.name.slice(0, 1)}</Avatar>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography component="h2" variant="h6" sx={{ fontWeight: 800, overflowWrap: 'anywhere' }}>{user.name}</Typography>
           <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere', mb: 1 }}>{user.email}</Typography>
@@ -136,84 +122,78 @@ export function AccountPage({ currentUser, userId }: { currentUser: AppIdentity;
         </Box>
         <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
           <Button variant="contained" startIcon={<Pencil size={17} />} onClick={() => setProfileOpen(true)}>Sửa hồ sơ</Button>
-          {related && <Button variant="outlined" startIcon={<Settings2 size={17} />} onClick={() => setAdminEditor(true)} disabled={!roles.data?.length || roles.isError}>Quản lý tài khoản</Button>}
+          {related && <Button variant="outlined" color="secondary" startIcon={<Settings2 size={17} />} onClick={() => setAdminEditor(true)} disabled={!roles.data?.length || roles.isError}>Quản lý tài khoản</Button>}
         </Stack>
       </Stack>
-    </Paper>
+    </CmsPanel>
 
-    <Tabs value={tab} onChange={(_, value) => setTab(value)} variant="scrollable" scrollButtons="auto" aria-label="Thông tin tài khoản">
-      <Tab value="profile" label="Thông tin chung" />
-      <Tab value="access" label="Vai trò & quyền" />
-      {related && <Tab value="links" label="Hồ sơ liên kết" />}
-      {related && <Tab value="activity" label="Nhật ký tài khoản" />}
-    </Tabs>
+    <CmsListCard><CmsQueueTabs label="Thông tin tài khoản" value={tab} onChange={setTab} tabs={[
+      { value: 'profile', label: 'Thông tin chung' }, { value: 'access', label: 'Vai trò & quyền' },
+      ...(related ? [{ value: 'links' as const, label: 'Hồ sơ liên kết' }, { value: 'activity' as const, label: 'Nhật ký' }] : []),
+    ]} /></CmsListCard>
 
-    {tab === 'profile' && <Box sx={{ display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 1.35fr) minmax(0, 1fr)' }, alignItems: 'start' }}>
-      <Panel title="Hồ sơ cá nhân">
-        <Box component="dl" sx={{ m: 0, display: 'grid', gap: 2.5, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2,minmax(0,1fr))' } }}>
-          <Field label="Họ và tên" value={user.name} /><Field label="Số điện thoại" value={user.phone} />
-          <Field label="Giới tính" value={user.gender ? { male: 'Nam', female: 'Nữ', other: 'Khác' }[user.gender] : ''} />
-          <Field label="Ngày sinh" value={birth} />
-          <Box sx={{ gridColumn: '1 / -1' }}><Field label="Địa chỉ cá nhân" value={user.address} /></Box>
-          <Box sx={{ gridColumn: '1 / -1' }}><Field label="Email đăng nhập" value={user.email} /></Box>
-        </Box>
-        <Box sx={{ mt: 3, pt: 2, borderTop: 1, borderColor: 'divider' }}>
-          {self ? <EmailVerificationPanel key={user.id} verifiedAt={user.emailVerifiedAt} />
-            : <Field label="Xác thực email" value={user.emailVerifiedAt ? `Đã xác thực · ${accountDisplayTime(user.emailVerifiedAt)}` : 'Chưa xác thực'} />}
-        </Box>
-      </Panel>
-      <Stack spacing={3}>
-        <Panel title="Bảo mật và phiên truy cập">
-          <Stack spacing={2}>
-            <Box component="dl" sx={{ m: 0, display: 'grid', gap: 2 }}>
-              <Field label="Phương thức đăng nhập" value={user.authProvider === 'local' ? 'Email và mật khẩu' : user.authProvider} />
-              <Field label="Mật khẩu" value={data.security.passwordSet ? 'Đã thiết lập' : 'Chưa thiết lập mật khẩu nội bộ'} />
-              <Field label="Phiên làm mới còn hiệu lực" value={String(data.security.activeRefreshSessions)} />
-              <Field label="Lần làm mới phiên gần nhất (UTC+7)" value={accountDisplayTime(data.security.lastRefreshAt)} />
-            </Box>
-            <Typography variant="caption" color="text.secondary">Số phiên dựa trên refresh session, không phải danh sách thiết bị. Không hiển thị mã phiên hoặc mã.</Typography>
-            {self ? <Button variant="outlined" startIcon={<KeyRound size={17} />} onClick={() => setPasswordOpen(true)} disabled={!data.security.passwordSet}>Đổi mật khẩu</Button>
-              : <Button variant="outlined" startIcon={<KeyRound size={17} />} onClick={() => setResetPassword(true)}>Đặt lại mật khẩu</Button>}
-            {related && !self && <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-              <Button startIcon={<LockKeyhole size={17} />} color={status === 'Hoạt động' ? 'warning' : 'primary'} onClick={() => setNextStatus(status === 'Hoạt động' ? 'Đã khóa' : 'Hoạt động')} disabled={changeStatus.isPending}>
-                {status === 'Hoạt động' ? 'Khóa tài khoản' : status === 'Chờ duyệt' ? 'Duyệt tài khoản' : 'Kích hoạt tài khoản'}
-              </Button>
-              {status === 'Chờ duyệt' && <Button color="error" onClick={() => setNextStatus('Từ chối')} disabled={changeStatus.isPending}>Từ chối</Button>}
-            </Stack>}
+    {tab === 'profile' && <CmsDialogColumns main={<>
+      <CmsPanel title="Hồ sơ cá nhân">
+        <CmsFacts items={[
+          { label: 'Họ và tên', value: user.name },
+          { label: 'Điện thoại', value: orMissing(user.phone) },
+          { label: 'Email', value: user.email },
+          { label: 'Giới tính', value: orMissing(user.gender && { male: 'Nam', female: 'Nữ', other: 'Khác' }[user.gender]) },
+          { label: 'Ngày sinh', value: orMissing(birth) },
+          { label: 'Địa chỉ', value: orMissing(user.address) },
+          { label: 'Xác thực email', value: !self && (user.emailVerifiedAt ? `Đã xác thực lúc ${accountDisplayTime(user.emailVerifiedAt)}` : 'Chưa xác thực') },
+        ]} />
+        {self && <Box sx={{ mt: 2, pt: 2, borderTop: 1, borderColor: 'divider' }}><EmailVerificationPanel key={user.id} verifiedAt={user.emailVerifiedAt} /></Box>}
+      </CmsPanel>
+      <CmsPanel title="Thông tin hệ thống">
+        <CmsFacts items={[
+          { label: 'Mã tài khoản', value: user.id },
+          { label: 'Ngày tạo', value: accountDisplayTime(user.createdAt) },
+          { label: 'Cập nhật', value: accountDisplayTime(user.updatedAt) },
+        ]} />
+      </CmsPanel>
+    </>} side={<>
+      <CmsPanel title="Bảo mật">
+        <Stack spacing={2}>
+          <CmsFacts items={[
+            { label: 'Đăng nhập', value: user.authProvider === 'local' ? 'Email và mật khẩu' : user.authProvider },
+            { label: 'Mật khẩu', value: data.security.passwordSet ? 'Đã thiết lập' : 'Chưa thiết lập' },
+            { label: 'Phiên đang mở', value: String(data.security.activeRefreshSessions) },
+            { label: 'Hoạt động cuối', value: accountDisplayTime(data.security.lastRefreshAt) },
+          ]} />
+          {self ? <Button variant="outlined" color="secondary" startIcon={<KeyRound size={17} />} onClick={() => setPasswordOpen(true)} disabled={!data.security.passwordSet}>Đổi mật khẩu</Button>
+            : <Button variant="outlined" color="secondary" startIcon={<KeyRound size={17} />} onClick={() => setResetPassword(true)}>Đặt lại mật khẩu</Button>}
+        </Stack>
+      </CmsPanel>
+      {related && !self && <CmsPanel title="Trạng thái tài khoản">
+        <Stack spacing={1.5}>
+          <Typography variant="body2" color="text.secondary">{status === 'Hoạt động' ? 'Khóa sẽ chặn đăng nhập. Dữ liệu vẫn được giữ và có thể mở lại.' : status === 'Chờ duyệt' ? 'Tài khoản đang chờ duyệt để đăng nhập.' : 'Tài khoản hiện không đăng nhập được.'}</Typography>
+          <Stack direction="row" useFlexGap sx={{ gap: 1, flexWrap: 'wrap' }}>
+            <Button variant={status === 'Hoạt động' ? 'outlined' : 'contained'} color={status === 'Hoạt động' ? 'error' : 'primary'} startIcon={<LockKeyhole size={17} />}
+              onClick={() => setNextStatus(status === 'Hoạt động' ? 'Đã khóa' : 'Hoạt động')} disabled={changeStatus.isPending}>
+              {status === 'Hoạt động' ? 'Khóa tài khoản' : status === 'Chờ duyệt' ? 'Duyệt tài khoản' : 'Kích hoạt tài khoản'}
+            </Button>
+            {status === 'Chờ duyệt' && <Button variant="outlined" color="error" onClick={() => setNextStatus('Từ chối')} disabled={changeStatus.isPending}>Từ chối</Button>}
           </Stack>
-        </Panel>
-        <Panel title="Thông tin hệ thống">
-          <Box component="dl" sx={{ m: 0, display: 'grid', gap: 2 }}>
-            <Field label="Mã tài khoản" value={user.id} />
-            <Field label="Ngày tạo (UTC+7)" value={accountDisplayTime(user.createdAt)} />
-            <Field label="Cập nhật gần nhất (UTC+7)" value={accountDisplayTime(user.updatedAt)} />
-          </Box>
-        </Panel>
-      </Stack>
-    </Box>}
+        </Stack>
+      </CmsPanel>}
+    </>} />}
     {tab === 'access' && <AccessPanel data={data} />}
 
-    {related && tab === 'links' && <Panel title="Hồ sơ nghiệp vụ liên kết">
+    {related && tab === 'links' && <CmsPanel title="Hồ sơ liên kết">
       <Stack spacing={2}>
-        <Typography variant="body2" color="text.secondary">Chỉ hiển thị hồ sơ có liên kết trực tiếp bằng mã tài khoản; không ghép theo email hoặc số điện thoại.</Typography>
-        {links.isPending ? <LinearProgress /> : links.isError ? <Alert severity="error" action={<Button color="inherit" onClick={() => void links.refetch()}>Thử lại</Button>}>Không tải được hồ sơ liên kết.</Alert> : !links.data?.items.length ? <Typography color="text.secondary">Chưa có hồ sơ liên kết.</Typography> : links.data.items.map(item => <Box key={`${item.kind}-${item.id}`} sx={{ p: 2, border: 1, borderColor: 'divider', borderRadius: 2 }}>
-          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
-            <UsersRound size={18} /><Typography sx={{ fontWeight: 700 }}>{item.name || item.id}</Typography>
-            <Chip size="small" label={item.kind === 'customer' ? 'Khách hàng' : 'Cộng tác viên'} variant="outlined" />
-            {item.archivedAt && <Chip size="small" label="Đã lưu trữ" />}
-          </Stack>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1, overflowWrap: 'anywhere' }}>{item.id}</Typography>
-          <Button component={RouterLink} to={item.kind === 'customer' ? '/cms/customers' : '/cms/ctv'} sx={{ mt: 0.5 }}>Đến mục quản lý {item.kind === 'customer' ? 'khách hàng' : 'cộng tác viên'}</Button>
-        </Box>)}
+                {links.isPending ? <LinearProgress /> : links.isError ? <Alert severity="error" action={<Button color="inherit" onClick={() => void links.refetch()}>Thử lại</Button>}>Không tải được hồ sơ liên kết.</Alert> : !links.data?.items.length ? <Typography color="text.secondary">Chưa có hồ sơ liên kết.</Typography> : links.data.items.map((item, index) => <CmsLinkRow key={`${item.kind}-${item.id}`} icon={UsersRound} divider={index > 0} title={item.name || item.id}
+          caption={[item.kind === 'customer' ? 'Khách hàng' : 'Cộng tác viên', item.archivedAt && 'Đã lưu trữ'].filter(Boolean).join(', ')}
+          onClick={() => navigate(item.kind === 'customer' ? `/cms/customers?customer=${encodeURIComponent(item.id)}` : '/cms/ctv')} />)}
         {links.data && <Pagination page={linksPage} total={links.data.pagination.total} onPage={setLinksPage} />}
       </Stack>
-    </Panel>}
+    </CmsPanel>}
 
-    {related && tab === 'activity' && <Panel title="Nhật ký tài khoản">
+    {related && tab === 'activity' && <CmsPanel title="Nhật ký tài khoản">
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Thao tác của người dùng và các lần quản trị trực tiếp tài khoản{activity.data ? ` trong ${activity.data.retentionDays} ngày lưu trữ` : ''}. Thời gian UTC+7.</Typography>
       {activity.isPending ? <LinearProgress /> : activity.isError ? <Alert severity="error" action={<Button color="inherit" onClick={() => void activity.refetch()}>Thử lại</Button>}>Không tải được nhật ký.</Alert> : !activity.data?.items.length ? <Typography color="text.secondary">Chưa có hoạt động trong thời hạn lưu trữ.</Typography> : <>
         <TableContainer sx={{ display: { xs: 'none', md: 'block' } }}>
-          <Table size="small" aria-label="Nhật ký tài khoản"><TableHead><TableRow><TableCell>Thời gian</TableCell><TableCell>Người thực hiện</TableCell><CmsActionsCell>Thao tác</CmsActionsCell><TableCell>Nội dung</TableCell></TableRow></TableHead>
+          <Table size="small" aria-label="Nhật ký tài khoản"><TableHead><TableRow><TableCell>Thời gian</TableCell><TableCell>Người thực hiện</TableCell><TableCell>Thao tác</TableCell><TableCell>Nội dung</TableCell></TableRow></TableHead>
             <TableBody>{activity.data.items.map(item => <TableRow key={item.id}>
               <TableCell sx={{ whiteSpace: 'nowrap' }}>{accountDisplayTime(item.createdAt)}</TableCell>
               <TableCell><Typography variant="body2">{item.userName || 'Hệ thống'}</Typography><Typography variant="caption" color="text.secondary">{item.userEmail}</Typography></TableCell>
@@ -228,15 +208,15 @@ export function AccountPage({ currentUser, userId }: { currentUser: AppIdentity;
         </Box>)}</Stack>
       </>}
       {activity.data && <Pagination page={activityPage} total={activity.data.pagination.total} onPage={setActivityPage} />}
-    </Panel>}
+    </CmsPanel>}
 
-    {!userId && isAffiliateRole(user.roleCode) && <Panel title="Không gian làm việc CTV">
+    {!userId && isAffiliateRole(user.roleCode) && <CmsPanel title="Không gian làm việc CTV">
       <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-        <Button component={RouterLink} to="/cms/my-customers" startIcon={<UsersRound size={17} />}>Khách của tôi</Button>
-        <Button component={RouterLink} to="/cms/commission-history" startIcon={<ShieldCheck size={17} />}>Lịch sử hoa hồng</Button>
-        <Button component={RouterLink} to="/cms/sales-image">Tạo ảnh bán phòng</Button>
+        <Button component={RouterLink} to="/cms/my-customers" variant="outlined" color="secondary" startIcon={<UsersRound size={17} />}>Khách của tôi</Button>
+        <Button component={RouterLink} to="/cms/commission-history" variant="outlined" color="secondary" startIcon={<ShieldCheck size={17} />}>Hoa hồng</Button>
+        <Button component={RouterLink} to="/cms/sales-image" variant="outlined" color="secondary">Tạo ảnh bán phòng</Button>
       </Stack>
-    </Panel>}
+    </CmsPanel>}
     {roles.isError && related && <Alert severity="warning" action={<Button color="inherit" onClick={() => void roles.refetch()}>Thử lại</Button>}>Không tải được danh mục vai trò để chỉnh sửa quyền.</Alert>}
     {profileOpen && <AccountProfileDialog user={user} self={self} onClose={() => setProfileOpen(false)} />}
     {passwordOpen && self && <AccountPasswordDialog onClose={() => setPasswordOpen(false)} />}

@@ -14,6 +14,7 @@ export const componentOverrides: Components<Theme> = {
         fontWeight: designTokens.typography.weights.bold,
         textTransform: 'none',
         boxShadow: 'none',
+        '&.MuiButton-outlinedSecondary:not(.Mui-disabled)': { borderColor: designTokens.colors.neutral[300] },
       },
       sizeLarge: {
         minHeight: 46,
@@ -107,7 +108,21 @@ export const componentOverrides: Components<Theme> = {
   MuiDialogTitle: {
     styleOverrides: {
       root: {
-        fontWeight: designTokens.typography.weights.extrabold,
+        fontSize: 18,
+        fontWeight: designTokens.typography.weights.bold,
+        padding: '20px 24px',
+      },
+    },
+  },
+  // Footers share one rhythm; the quiet choice is neutral so only the main action carries the brand colour.
+  MuiDialogActions: {
+    defaultProps: { disableSpacing: true },
+    styleOverrides: {
+      root: {
+        gap: designTokens.spacing.sm,
+        padding: '16px 24px',
+        flexWrap: 'wrap',
+        '& .MuiButton-textPrimary': { color: designTokens.colors.neutral[700] },
       },
     },
   },
@@ -129,6 +144,11 @@ export const componentOverrides: Components<Theme> = {
         fontSize: '0.78rem',
         fontWeight: designTokens.typography.weights.semibold,
       },
+    },
+  },
+  MuiTab: {
+    styleOverrides: {
+      root: { textTransform: 'none', fontWeight: 600 },
     },
   },
   MuiTableCell: {
