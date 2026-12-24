@@ -50,9 +50,10 @@ export const routeAliases = {
 } as const;
 
 export const routeHref = {
+  // Lowercase to match the canonical URL; the API accepts codes and IDs in any case.
   building: (buildingId: string) =>
-    generatePath(routePaths.building, { buildingId }),
-  room: (roomId: string) => generatePath(routePaths.room, { roomId }),
+    generatePath(routePaths.building, { buildingId: buildingId.toLowerCase() }),
+  room: (roomId: string) => generatePath(routePaths.room, { roomId: roomId.toLowerCase() }),
   blog: (blogId: string) => generatePath(routePaths.blogDetail, { blogId }),
 };
 
@@ -83,12 +84,6 @@ export function getDocumentTitle(pathname: string) {
   if (pathname === '/dang-ky') return 'Đăng ký - Homelax';
   if (pathname === '/dang-nhap' || pathname === '/auth/login') return 'Đăng nhập - Homelax';
   const tab = pathnameToTab(pathname);
-  if (tab === 'building-detail') {
-    let id = pathname.split('/toa-nha/')[1] || '';
-    try { id = decodeURIComponent(id); } catch { /* Keep malformed paths readable. */ }
-    return `Chi tiết tòa nhà ${id} - Homelax`;
-  }
-
   const titles: Record<LegacyTab, string> = {
     'not-found': 'Trang không khả dụng - Homelax',
     home: 'Homelax - Quản gia vận hành phòng trọ/ccmn',

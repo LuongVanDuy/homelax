@@ -113,7 +113,7 @@ export function CommissionConfigPage() {
   };
 
   return <Stack spacing={3}>
-    <CmsPageHeader title={<> Cách chia hoa hồng </>} description={<> Thiết lập tỷ lệ phân bổ hoa hồng và quản lý loại cộng tác viên. </>} actions={<><Button variant="contained" startIcon={<Plus size={18} />} onClick={() => editAllocation()}>
+    <CmsPageHeader title={<> Cấu hình hoa hồng </>} description={<> Thiết lập tỷ lệ phân bổ hoa hồng và quản lý loại cộng tác viên. </>} actions={<><Button variant="contained" startIcon={<Plus size={18} />} onClick={() => editAllocation()}>
         Thêm phòng ban / vị trí
       </Button></>} />
 

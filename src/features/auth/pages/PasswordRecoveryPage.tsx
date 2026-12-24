@@ -78,7 +78,7 @@ function ResetPasswordForm({ token, onComplete }: { token: string; onComplete: (
     resolver: zodResolver(passwordSchema), defaultValues: { newPassword: '', confirmPassword: '' }, mode: 'onTouched',
   });
   if (invalid) return <Stack spacing={2}>
-    <Alert severity="warning">liên kết khôi phục không hợp lệ, đã dùng hoặc đã hết hạn. Vui lòng yêu cầu liên kết mới.</Alert>
+    <Alert severity="warning">Liên kết khôi phục không hợp lệ, đã dùng hoặc đã hết hạn. Vui lòng yêu cầu liên kết mới.</Alert>
     <Button component={Link} to="/quen-mat-khau" variant="contained" sx={{ minHeight: 50 }}>Yêu cầu liên kết mới</Button>
   </Stack>;
   return <Box component="form" sx={authFormSx} noValidate aria-label="Đặt lại mật khẩu" aria-busy={isSubmitting}

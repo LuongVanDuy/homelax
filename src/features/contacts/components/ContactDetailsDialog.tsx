@@ -217,6 +217,7 @@ export function ContactDetailsDialog({
             { label: 'Tuổi', value: 'age' in contact && contact.age !== null ? `${contact.age}${recorded ? ` (ghi nhận ${recorded})` : ''}` : '' },
             { label: 'Nguồn', value: 'sourceType' in contact ? customerSourceLabel(contact.sourceType, contact.sourceChannel) || 'Chưa ghi nhận' : '' },
             { label: 'Ngày ghi nhận', value: sourceRecorded },
+            { label: 'Người phụ trách', value: 'account' in contact ? contact.account?.managerName || (contact.account?.managed ? 'Chưa phân công' : '') : '' },
             { label: 'Tài khoản', value: contact.userId ? 'Đã có tài khoản' : 'Chưa có tài khoản' },
             { label: 'Ghi chú', value: contact.notes },
           ]} />

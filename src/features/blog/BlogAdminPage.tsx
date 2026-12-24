@@ -35,7 +35,7 @@ export function BlogAdminPage({ canManageTaxonomy }: { canManageTaxonomy: boolea
   const categories=useBlogCategories(true), posts=useBlogPosts({page:page+1,pageSize:10,search:useDebouncedValue(search,300),category,status},true),save=useBlogWrite();
   const rows=(posts.data?.items||[]) as BlogAdminPost[];
   return <Stack spacing={2}>
-    <CmsPageHeader title="Bài viết" description={<> Biên tập tin tức và nội dung trên trang web. </>} actions={<><Button variant="contained" startIcon={<Plus size={18}/>} disabled={tab===0&&(!categories.data?.length||categories.isError)} onClick={()=>tab===0?navigate('/cms/blog/new'):setCategoryEditor('new')}>{tab===0?'Thêm bài viết':'Thêm chuyên mục'}</Button></>} />
+    <CmsPageHeader title="Blog Tin tức" description={<> Biên tập tin tức và nội dung trên trang web. </>} actions={<><Button variant="contained" startIcon={<Plus size={18}/>} disabled={tab===0&&(!categories.data?.length||categories.isError)} onClick={()=>tab===0?navigate('/cms/blog/new'):setCategoryEditor('new')}>{tab===0?'Thêm bài viết':'Thêm chuyên mục'}</Button></>} />
     {(categories.isError||posts.isError)&&<Alert severity="error" action={<Button onClick={()=>{void categories.refetch();void posts.refetch();}}>Tải lại</Button>}>Không tải được dữ liệu Blog.</Alert>}
     <CmsListCard variant="outlined" sx={{borderRadius:3,overflow:'hidden'}}>
       {canManageTaxonomy && <CmsQueueTabs label="Mục của Bài viết" value={tab === 0 ? 'posts' : 'categories'} onChange={value => setTab(value === 'posts' ? 0 : 1)}

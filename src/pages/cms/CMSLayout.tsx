@@ -165,9 +165,6 @@ function renderCmsPage({
     case 'websiteTracking':
       return isExactCmsPath(pathname, '/cms/website-tracking') ? <WebsiteTrackingPage /> : null;
 
-    case 'b2cTeam':
-      return isExactCmsPath(pathname, '/cms/b2c-team') ? <B2CTeamPage currentUser={currentUser} /> : null;
-
     case 'roomQuotes':
       return isExactCmsPath(pathname, '/cms/room-quotes') ? <RoomQuotesPage currentUser={currentUser} /> : null;
 
@@ -181,7 +178,8 @@ function renderCmsPage({
 
     case 'ctv':
       return isExactCmsPath(pathname, '/cms/ctv')
-        ? <CollaboratorsPage currentUser={currentUser} />
+        // B2C staff manage their own team; full CTV profiles stay with administrators.
+        ? isCmsAdministrator(currentUser) ? <CollaboratorsPage currentUser={currentUser} /> : <B2CTeamPage currentUser={currentUser} />
         : null;
 
     case 'commissionConfig':

@@ -213,18 +213,20 @@ export function CmsSidebar({
           py: 2,
         }}
       >
-        {menu.map(({ group, entries }, index) => (
-          <Box key={group} sx={{ mt: index === 0 ? 0 : collapsed ? 1.5 : 2.25 }}>
-            {!collapsed && entries[0]?.item.code !== "dashboard" && (
-              <Typography component="p" sx={{ px: 1.5, mb: 0.5, color: colors.neutral[400], fontSize: 12, fontWeight: 600 }}>
+        {menu.map(({ group, entries }, index) => {
+          // A group holding only the page it is named after is a top-level link.
+          const nested = !collapsed && !(entries.length === 1 && entries[0].item.label === group);
+          return <Box key={group} sx={{ mt: index === 0 ? 0 : nested ? 1.75 : 0.5 }}>
+            {nested && (
+              <Typography component="p" sx={{ px: 1.5, mb: 0.5, color: colors.neutral[0], fontSize: 14, fontWeight: 700 }}>
                 {group}
               </Typography>
             )}
-            <List component="div" disablePadding sx={{ display: "grid", gap: 0.25 }}>
+            <List component="div" disablePadding sx={{ display: "grid", gap: 0.25, ...(nested && { ml: 1.5, pl: 1, borderLeft: `1px solid ${colors.navy[700]}` }) }}>
               {entries.map(({ item, pages }) => renderNavigationItem(item, pages))}
             </List>
-          </Box>
-        ))}
+          </Box>;
+        })}
       </Box>
 
       {!mobile && (

@@ -1,4 +1,6 @@
 import { siteCssSchema, type SiteCss, responsiveTextSettingsSchema, reviewVideosSchema, websiteAppearanceSchema, type ResponsiveTextSettings, type ReviewVideo } from '@tinyhouse/contracts';
+import { useQuery } from '@tanstack/react-query';
+import { initialAppearance } from './pageSettings';
 import { ApiClient } from '../../../services/apiClient';
 
 const endpoint = '/v2/website-appearance';
@@ -7,6 +9,10 @@ export const websiteAppearanceAdminKey = [...websiteAppearanceKey, 'admin'];
 
 export async function readWebsiteAppearance(admin = false) {
   return websiteAppearanceSchema.parse(await ApiClient.get(admin ? endpoint + '/admin' : endpoint, { bypassCache: true }));
+}
+
+export function useWebsiteAppearanceQuery() {
+  return useQuery({ queryKey: websiteAppearanceKey, queryFn: () => readWebsiteAppearance(), ...initialAppearance });
 }
 
 export async function saveReviewVideos(videos: ReviewVideo[]) {

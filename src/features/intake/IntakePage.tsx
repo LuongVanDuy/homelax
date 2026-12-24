@@ -29,7 +29,7 @@ export function IntakePage() {
   const { correcting, canShowPagination } = useCmsPageBounds(page, pageSize, query, setPage);
   const hasFilters = Boolean(search.trim() || kind || status);
   return <Stack spacing={3}>
-    <CmsPageHeader title={<> Yêu cầu tư vấn / hợp tác </>} description={<> Tiếp nhận, liên hệ và theo dõi kết quả xử lý. </>} />
+    <CmsPageHeader title={<> Tư vấn/Hợp tác </>} description={<> Tiếp nhận, liên hệ và theo dõi kết quả xử lý. </>} />
     {query.isError && <Alert severity="error" action={<Button onClick={()=>void query.refetch()} color="inherit">Thử lại</Button>}>Không tải được danh sách yêu cầu.</Alert>}
     <CmsListCard variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
       <Box sx={{ height: 3 }}>{query.isFetching && <LinearProgress sx={{ height: 3 }} />}</Box>

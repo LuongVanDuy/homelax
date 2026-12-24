@@ -2,7 +2,7 @@ import type { ContactKind } from './api/contact.keys';
 
 export const contactLabels: Record<ContactKind, { title: string; singular: string; create: string }> = {
   customers: { title: 'Khách hàng', singular: 'khách hàng', create: 'Thêm khách hàng' },
-  collaborators: { title: 'Cộng tác viên', singular: 'cộng tác viên', create: 'Thêm cộng tác viên' },
+  collaborators: { title: 'Đội ngũ CTV', singular: 'cộng tác viên', create: 'Thêm cộng tác viên' },
 };
 
 export function contactSearchText(value: string) {

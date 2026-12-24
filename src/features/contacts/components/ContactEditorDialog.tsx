@@ -86,7 +86,7 @@ export function ContactEditorDialog({ kind, contact, onClose }: { kind: ContactK
     linkedUserId ? [linkedUserId] : [],
     (user) => user.id,
   );
-  const collaboratorAutocomplete = useStableAutocompleteOptions(
+  const collaboratorAutocomplete = useStableAutocompleteOptions<ContactSummary>(
     collaboratorsQuery.data?.items || [],
     referredCollaboratorId ? [referredCollaboratorId] : [],
     (item) => item.id,

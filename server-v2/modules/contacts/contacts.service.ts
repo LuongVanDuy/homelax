@@ -1,5 +1,6 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
-import type { CollaboratorSummary, CollaboratorWrite, ContactListQuery, CustomerSummary, CustomerWrite } from '@tinyhouse/contracts';
+import { AFFILIATE_ONLY_ROLE_CODES, UNASSIGNED_MANAGER } from '@tinyhouse/contracts';
+import type { CollaboratorListQuery, CollaboratorSummary, CollaboratorWrite, ContactListQuery, CustomerSummary, CustomerWrite } from '@tinyhouse/contracts';
 import crypto from 'crypto';
 import type { PoolClient, QueryResultRow } from 'pg';
 import type { AppIdentity } from '../../common/auth/auth.types.js';
@@ -23,6 +24,7 @@ type ContactRow = QueryResultRow & {
   source_channel?: string | null;
   referred_by_collaborator_id?: string | null;
   source_recorded_at?: string | Date | null;
+  account?: CollaboratorSummary['account'];
   archived_at: string | Date | null;
   created_at: string | Date;
   updated_at: string | Date;
@@ -50,6 +52,14 @@ function bookingLinkColumn(kind: ContactKind) {
   return kind === 'customer' ? 'customer_id' : 'collaborator_id';
 }
 
+const MANAGED_ROLES = AFFILIATE_ONLY_ROLE_CODES.map((code) => `'${code}'`).join(',');
+const ACCOUNT_COLUMN = `(
+    SELECT json_build_object('status', COALESCE(u.status, ''), 'managerId', u.b2c_manager_id, 'managerName', manager.name,
+      'managed', u.role_code IN (${MANAGED_ROLES}))
+    FROM users u LEFT JOIN users manager ON manager.id = u.b2c_manager_id
+    WHERE u.id = collaborators.user_id
+  ) AS account`;
+
 function selectColumns(kind: ContactKind) {
   const table = CONTACT_TABLES[kind];
   const bookingColumn = bookingLinkColumn(kind);
@@ -61,14 +71,14 @@ function selectColumns(kind: ContactKind) {
     SELECT array_agg(d.id ORDER BY d.created_at DESC)
     FROM deals d
     WHERE d.${bookingColumn} = ${table}.id
-  ), ARRAY[]::text[]) AS deal_ids`;
+  ), ARRAY[]::text[]) AS deal_ids${kind === 'collaborator' ? `, ${ACCOUNT_COLUMN}` : ''}`;
 }
 
 function isoDate(value: string | Date) {
   return value instanceof Date ? value.toISOString() : value;
 }
 
-function mapContact(row: ContactRow): CollaboratorSummary {
+function mapContact(row: ContactRow): Omit<CollaboratorSummary, 'account'> {
   return {
     id: row.id,
     name: row.name ?? '',
@@ -83,6 +93,10 @@ function mapContact(row: ContactRow): CollaboratorSummary {
     createdAt: isoDate(row.created_at),
     updatedAt: isoDate(row.updated_at),
   };
+}
+
+function mapCollaborator(row: ContactRow): CollaboratorSummary {
+  return { ...mapContact(row), account: row.account ?? null };
 }
 
 function mapCustomer(row: ContactRow): CustomerSummary {
@@ -104,7 +118,7 @@ export class ContactsService {
     private readonly access: ContactsAccessService,
   ) {}
 
-  private async list(kind: ContactKind, query: ContactListQuery) {
+  private async list(kind: ContactKind, query: ContactListQuery, managerId = '') {
     const search = query.search.trim();
     const pattern = escapedLike(search);
     const sortColumn = {
@@ -116,14 +130,17 @@ export class ContactsService {
     const where = `
       WHERE ($1 = 'all' OR ($1 = 'active' AND archived_at IS NULL) OR ($1 = 'archived' AND archived_at IS NOT NULL))
         AND ($2 = '' OR name ILIKE $3 OR phone ILIKE $3 OR email ILIKE $3 OR id ILIKE $3)
+        ${managerId === UNASSIGNED_MANAGER ? `AND EXISTS (SELECT 1 FROM users u WHERE u.id = collaborators.user_id
+          AND u.b2c_manager_id IS NULL AND u.role_code IN (${MANAGED_ROLES}))`
+    : managerId ? 'AND EXISTS (SELECT 1 FROM users u WHERE u.id = collaborators.user_id AND u.b2c_manager_id = $4)' : ''}
     `;
-    const params = [query.archived, search, pattern];
+    const params = [query.archived, search, pattern, ...(managerId && managerId !== UNASSIGNED_MANAGER ? [managerId] : [])];
     const [rows, count] = await Promise.all([
       this.db.query<ContactRow>(
         `SELECT ${selectColumns(kind)} FROM ${CONTACT_TABLES[kind]}
          ${where}
          ORDER BY ${sortColumn} ${order}, id DESC
-         LIMIT $4 OFFSET $5`,
+         LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
         [...params, query.pageSize, pageOffset(query.page, query.pageSize)],
       ),
       this.db.query<{ count: number }>(
@@ -506,10 +523,10 @@ export class ContactsService {
     return mapCustomer(await this.setArchived('customer', id, false, actor));
   }
 
-  async listCollaborators(query: ContactListQuery) {
-    const result = await this.list('collaborator', query);
+  async listCollaborators(query: CollaboratorListQuery) {
+    const result = await this.list('collaborator', query, query.managerId);
     return pageResult(
-      result.rows.map(mapContact),
+      result.rows.map(mapCollaborator),
       query.page,
       query.pageSize,
       result.total,
@@ -517,7 +534,7 @@ export class ContactsService {
   }
 
   async getCollaborator(id: string): Promise<CollaboratorSummary> {
-    return mapContact(await this.detail('collaborator', id));
+    return mapCollaborator(await this.detail('collaborator', id));
   }
 
   async createCollaborator(_data: CollaboratorWrite, _actor: AppIdentity): Promise<CollaboratorSummary> {

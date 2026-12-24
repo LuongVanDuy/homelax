@@ -194,7 +194,7 @@ export function BookingsPage({ currentUser }: { currentUser: AppIdentity }) {
   };
 
   return <Stack spacing={3}>
-    <CmsPageHeader title={<> Lịch xem phòng </>} description={guideOnly ? 'Lịch được giao cho bạn. Sau khi dẫn khách, bấm Đã xem phòng.' : 'Xác nhận lịch, phân người dẫn khách và tạo giao dịch khi khách muốn thuê.'} actions={<><Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+    <CmsPageHeader title={<> Lịch xem </>} description={guideOnly ? 'Lịch được giao cho bạn. Sau khi dẫn khách, bấm Đã xem phòng.' : 'Xác nhận lịch, phân người dẫn khách và tạo giao dịch khi khách muốn thuê.'} actions={<><Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
         {canCreateBooking && <Button
           variant="contained"
           startIcon={<Plus size={17} />}

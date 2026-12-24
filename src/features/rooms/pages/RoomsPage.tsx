@@ -141,7 +141,7 @@ export function RoomsPage({ currentUser }: { currentUser: AppIdentity }) {
 ]} />;
 
   return <Stack spacing={3}>
-    <CmsPageHeader title="Phòng & căn" description="Mỗi dòng là một phòng của tòa, bên trong có các mã căn cụ thể." actions={<><Button variant="contained" startIcon={<Plus size={18} />} onClick={() => navigate('/cms/rooms/new')}>
+    <CmsPageHeader title="Phòng" description="Mỗi dòng là một phòng của tòa, bên trong có các mã căn cụ thể." actions={<><Button variant="contained" startIcon={<Plus size={18} />} onClick={() => navigate('/cms/rooms/new')}>
         Thêm phòng
       </Button></>} />
 

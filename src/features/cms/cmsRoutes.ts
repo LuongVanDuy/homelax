@@ -1,6 +1,7 @@
 const CMS_PATH_ALIASES: Readonly<Record<string, string>> = {
   '/cms/rooms/amenities': '/cms/amenities/rooms',
   '/cms/settings': '/cms/users',
+  '/cms/b2c-team': '/cms/ctv',
 };
 
 function trimCmsPath(pathname: string) {

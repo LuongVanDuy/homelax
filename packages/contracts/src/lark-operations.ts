@@ -68,6 +68,7 @@ export const b2cTeamPageSchema = pagedResponseSchema(z.object({
   id: z.string(), name: z.string(), role: z.string(), roleCode: z.string(), status: z.string(),
   managerId: z.string().nullable(),
 }));
+export const b2cManagersSchema = z.array(z.object({ id: z.string(), name: z.string(), collaboratorCount: z.number().int().nonnegative() }));
 export const b2cTeamWriteSchema = z.strictObject({
   managerId: z.string().trim().min(1).nullable().optional(),
   status: z.enum(['Hoạt động', 'Đã khóa']).optional(),

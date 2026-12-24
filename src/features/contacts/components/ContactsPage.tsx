@@ -1,10 +1,11 @@
-import { CmsFilterField, CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCard, CmsFilterBar, CmsTable as Table, CmsTablePagination as TablePagination } from '../../../components/cms';
+import { CmsFilterField, CmsActionsCell, CmsRowActions, CmsPageHeader, CmsListCard, CmsFilterBar, CmsTable as Table, CmsTablePagination as TablePagination, type CmsRowAction } from '../../../components/cms';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Box, Button, Divider, InputAdornment, LinearProgress, MenuItem, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Archive, ArchiveRestore, Eye, Pencil, Plus, Search, Users } from 'lucide-react';
 import { ConfirmDialog } from '../../../components/ui/dialogs/ConfirmDialog';
 import { EmptyState } from '../../../components/ui/feedback/EmptyState';
+import { SearchSelect, type SearchSelectOption } from '../../../components/ui/forms/SearchSelect';
 import { ErrorState } from '../../../components/ui/feedback/ErrorState';
 import { LoadingState } from '../../../components/ui/feedback/LoadingState';
 import { toast } from '../../../lib/toast';
@@ -14,10 +15,21 @@ import { useCmsRecordDialog } from '../../cms/useCmsRecordDialog';
 import { useContactArchiveMutation, useContactsPageQuery, type ContactKind } from '../api';
 import { contactErrorMessage, contactLabels } from '../contactPresentation';
 import { customerSourceLabel } from '../customerSource';
+import type { CollaboratorSummary } from '@tinyhouse/contracts';
 import type { ContactSummary } from '../contact.types';
 import type { AppIdentity } from '../../auth/identityStore';
 import { ContactRecordDialog } from './ContactRecordDialog';
 import { ContactEditorDialog } from './ContactEditorDialog';
+
+export type CollaboratorTeam = {
+  managerOptions: SearchSelectOption[];
+  renderManager: (contact: CollaboratorSummary) => ReactNode;
+  renderStatus: (contact: CollaboratorSummary) => ReactNode;
+  actions: (contact: CollaboratorSummary) => CmsRowAction[];
+};
+
+const isCollaborator = (contact: ContactSummary): contact is CollaboratorSummary => 'account' in contact;
+const stop = { onClick: (event: { stopPropagation: () => void }) => event.stopPropagation(), onKeyDown: (event: { stopPropagation: () => void }) => event.stopPropagation() };
 
 function sourceLabel(contact: ContactSummary) {
   if (!('sourceType' in contact)) return '-';
@@ -32,6 +44,7 @@ export function ContactsPage({
   allowArchive: archiveAllowed = true,
   canEdit = true,
   collaboratorMeta = {},
+  team,
 }: {
   kind: ContactKind;
   currentUser: AppIdentity;
@@ -41,6 +54,8 @@ export function ContactsPage({
   /** False for staff who only look customers up; new callers are added while booking. */
   canEdit?: boolean;
   collaboratorMeta?: Record<string, { typeName: string; affiliateToken: string | null }>;
+  /** Who looks after each CTV and the state of their account. */
+  team?: CollaboratorTeam;
 }) {
   const allowArchive = archiveAllowed && canEdit;
   const detailParam = kind === 'customers' ? 'customer' : 'ctv';
@@ -49,6 +64,7 @@ export function ContactsPage({
   const labels = contactLabels[kind];
   const [statusFilter, setStatusFilter] = useState<'' | 'active' | 'archived'>('active');
   const [search, setSearch] = useState('');
+  const [managerId, setManagerId] = useState('');
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [editor, setEditor] = useState<{ contact?: ContactSummary } | null>(null);
@@ -61,6 +77,7 @@ export function ContactsPage({
     pageSize: rowsPerPage,
     search: debouncedSearch,
     archived: statusFilter || 'all',
+    ...(team ? { managerId } : {}),
     sort: 'createdAt',
     order: 'desc',
   });
@@ -74,11 +91,12 @@ export function ContactsPage({
   const renderActions = (contact: ContactSummary) => <CmsRowActions disabled={archiveMutation.isPending} actions={[
  {id:'view',label:'Xem hồ sơ',icon:<Eye />,onClick:()=>openDetails(contact.id)},
  {id:'edit',label:kind==='collaborators'?'Chỉnh sửa tài khoản':'Chỉnh sửa hồ sơ',icon:<Pencil />,hidden:!canEdit||Boolean(contact.archivedAt),onClick:()=>openEdit(contact)},
+ ...(team && isCollaborator(contact) && !contact.archivedAt ? team.actions(contact) : []),
  {id:'archive',label:contact.archivedAt?'Khôi phục hồ sơ':'Lưu trữ hồ sơ',icon:contact.archivedAt?<ArchiveRestore />:<Archive />,hidden:!allowArchive,onClick:()=>setArchiveAction({contact,archive:!contact.archivedAt})},
 ]} />;
 
   return <Stack spacing={3}>
-    <CmsPageHeader title={labels.title} description={kind === 'customers' ? 'Quản lý hồ sơ, nguồn khách và lịch sử giao dịch.' : 'Hồ sơ, nhóm và tài khoản của cộng tác viên.'} actions={canEdit && <><Button variant="contained" startIcon={<Plus size={18} />} onClick={openCreate}>{labels.create}</Button></>} />
+    <CmsPageHeader title={labels.title} description={kind === 'customers' ? 'Quản lý hồ sơ, nguồn khách và lịch sử giao dịch.' : 'Hồ sơ cộng tác viên, người B2C phụ trách và trạng thái tài khoản.'} actions={canEdit && <><Button variant="contained" startIcon={<Plus size={18} />} onClick={openCreate}>{labels.create}</Button></>} />
 
     {query.isError && <ErrorState
       title={`Không tải được hồ sơ ${labels.singular}`}
@@ -102,6 +120,8 @@ export function ContactsPage({
             },
           }}
         />
+        {team && <SearchSelect shrinkLabel label="Người phụ trách" people placeholder="Tất cả" value={managerId} options={team.managerOptions}
+          onChange={(id) => { setManagerId(id); setPage(0); }} />}
         <CmsFilterField select label="Trạng thái" value={statusFilter}
           onChange={(event) => {
             setStatusFilter(event.target.value as '' | 'active' | 'archived');
@@ -117,9 +137,9 @@ export function ContactsPage({
         !query.data ? null :
         !contacts.length ? <EmptyState
           icon={<Users size={36} />}
-          title={search ? 'Không tìm thấy hồ sơ' : statusFilter === 'archived' ? 'Chưa có hồ sơ lưu trữ' : `Chưa có ${labels.singular}`}
-          action={search
-            ? <Button onClick={() => { setSearch(''); setPage(0); }}>Xóa tìm kiếm</Button>
+          title={search || managerId ? 'Không tìm thấy hồ sơ' : statusFilter === 'archived' ? 'Chưa có hồ sơ lưu trữ' : `Chưa có ${labels.singular}`}
+          action={search || managerId
+            ? <Button onClick={() => { setSearch(''); setManagerId(''); setPage(0); }}>Xóa bộ lọc</Button>
             : statusFilter === 'archived' ? <Button onClick={() => { setStatusFilter(''); setPage(0); }}>Xem tất cả hồ sơ</Button>
             : canEdit ? <Button onClick={openCreate}>{labels.create}</Button> : undefined}
         /> : <>
@@ -134,6 +154,7 @@ export function ContactsPage({
                   <TableCell>Giao dịch</TableCell>
                 </> : <>
                   <TableCell>Loại CTV</TableCell>
+                  {team && <TableCell sx={{ width: '28%' }}>Người phụ trách</TableCell>}
                   <TableCell>Tài khoản</TableCell>
                 </>}
                 <CmsActionsCell>Thao tác</CmsActionsCell>
@@ -168,8 +189,10 @@ export function ContactsPage({
                       {collaboratorMeta[contact.id]?.typeName || 'Chưa phân loại'}
                     </Typography>
                   </TableCell>
+                  {team && isCollaborator(contact) && <TableCell {...stop} sx={{ cursor: 'default' }}>{team.renderManager(contact)}</TableCell>}
                   <TableCell>
-                    <Typography variant="body2">{contact.userId ? 'Đã liên kết' : 'Chưa liên kết'}</Typography>
+                    {team && isCollaborator(contact) ? team.renderStatus(contact)
+                      : <Typography variant="body2">{contact.userId ? 'Đã liên kết' : 'Chưa liên kết'}</Typography>}
                   </TableCell>
                 </>}
                 <CmsActionsCell>{renderActions(contact)}</CmsActionsCell>
@@ -195,7 +218,13 @@ export function ContactsPage({
               </Stack>
               {kind === 'customers' && 'sourceType' in contact ? <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                 {sourceLabel(contact)} · {contact.bookingIds.length} lịch xem · {contact.dealIds.length} giao dịch
-              </Typography> : <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+              </Typography> : team && isCollaborator(contact) ? <>
+                <Stack direction="row" useFlexGap spacing={1} sx={{ mt: 0.75, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <Typography variant="body2" color="text.secondary">{collaboratorMeta[contact.id]?.typeName || 'Chưa phân loại CTV'}</Typography>
+                  {team.renderStatus(contact)}
+                </Stack>
+                <Box {...stop} sx={{ mt: 1.5 }}>{team.renderManager(contact)}</Box>
+              </> : <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                 {collaboratorMeta[contact.id]?.typeName || 'Chưa phân loại CTV'} · {contact.userId ? 'Đã liên kết tài khoản' : 'Chưa liên kết tài khoản'}
               </Typography>}
             </Box>)}

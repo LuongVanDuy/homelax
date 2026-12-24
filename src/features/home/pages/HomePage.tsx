@@ -13,13 +13,14 @@ import { HomeAvailableBuildings } from '../components/HomeAvailableBuildings';
 import { HomeImpact } from '../components/HomeImpactAndPartnership';
 import { HomeConnect } from '../components/HomeConsultation';
 import { useHomeBuildingsQuery } from '../api/homeBuildings';
-import { readWebsiteAppearance, websiteAppearanceKey } from '../api/websiteAppearance';
+import { initialBanner } from '../api/pageSettings';
+import { useWebsiteAppearanceQuery } from '../api/websiteAppearance';
 
 // Section tones alternate surface → canvas down the page; the navy footer closes it.
 export default function HomePage() {
   const homeBuildingsQuery = useHomeBuildingsQuery();
-  const banner = useQuery({ queryKey: homeBannerKey, queryFn: readHomeBanner });
-  const appearance = useQuery({ queryKey: websiteAppearanceKey, queryFn: () => readWebsiteAppearance() });
+  const banner = useQuery({ queryKey: homeBannerKey, queryFn: readHomeBanner, ...initialBanner });
+  const appearance = useWebsiteAppearanceQuery();
   const text = appearance.data?.responsiveText;
   useEffect(() => { void loadGoogleTagManager().catch(() => {}); }, []);
 

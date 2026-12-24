@@ -142,6 +142,7 @@ export const websiteAppearanceSchema = z.object({
   siteCss: siteCssSchema,
 }).strict();
 
+export type WebsiteAppearance = z.infer<typeof websiteAppearanceSchema>;
 export type ReviewVideo = z.infer<typeof reviewVideoSchema>;
 export type ResponsiveTextStyle = z.infer<typeof responsiveTextStyleSchema>;
 export type ResponsiveTextSettings = z.infer<typeof responsiveTextSettingsSchema>;

@@ -4,7 +4,7 @@ import {
   collaboratorSummarySchema,
   customerPageSchema,
   customerSummarySchema,
-  type ContactListQuery,
+  type CollaboratorListQuery,
 } from '@tinyhouse/contracts';
 import { ApiClient } from '../../../services/apiClient';
 import { listQueryString } from '../../../lib/api/listQuery';
@@ -23,7 +23,7 @@ export function useContactQuery(kind: ContactKind, id: string | null) {
   });
 }
 
-async function fetchContactsPage(kind: ContactKind, params: Partial<ContactListQuery>) {
+async function fetchContactsPage(kind: ContactKind, params: Partial<CollaboratorListQuery>) {
   const result = await ApiClient.get(`/v2/${kind}${listQueryString(params)}`, { bypassCache: true });
   return kind === 'customers'
     ? customerPageSchema.parse(result)
@@ -32,7 +32,7 @@ async function fetchContactsPage(kind: ContactKind, params: Partial<ContactListQ
 
 export function useContactsPageQuery(
   kind: ContactKind,
-  params: Partial<ContactListQuery>,
+  params: Partial<CollaboratorListQuery>,
   enabled = true,
 ) {
   return useQuery({

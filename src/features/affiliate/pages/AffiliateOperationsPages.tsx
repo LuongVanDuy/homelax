@@ -56,7 +56,7 @@ export function RoomQuotesPage({ currentUser }: { currentUser: AppIdentity }) {
     id: 'fees', label: 'Sửa chi phí', icon: <Pencil />, onClick: () => setEdit({ id: room.id, fees: room.fees! }),
   }]} />;
   return <Stack spacing={2}>
-    <CmsPageHeader title="Mức hoa hồng" description="Số tiền ước tính theo giá niêm yết. Khi có giao dịch, hoa hồng tính theo tiền thuê thực thu."
+    <CmsPageHeader title="Hoa hồng theo phòng" description="Số tiền ước tính theo giá niêm yết. Khi có giao dịch, hoa hồng tính theo tiền thuê thực thu."
       actions={isAdmin && <Button variant="outlined" startIcon={<Settings2 size={18} />} onClick={() => setEditRates(true)}>Tỷ lệ hợp đồng 6 tháng</Button>} />
     <CmsListCard>
       <CmsFilterBar sx={{ borderBottom: 1, borderColor: 'divider' }}>

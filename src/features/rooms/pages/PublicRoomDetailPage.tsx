@@ -1,6 +1,6 @@
 import { SalesImageLink } from '../../affiliate/components/SalesImageLink';
 import { FavoriteButton } from '../../account/components/FavoriteButton';
-import { useId, type ReactNode } from 'react';
+import { useEffect, useId, type ReactNode } from 'react';
 import { Alert, Box, Button, ButtonBase, Chip, Paper, Skeleton, Stack, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
 import { CalendarDays, Check, Circle, DoorOpen, Ruler, Users } from 'lucide-react';
@@ -55,6 +55,8 @@ export default function PublicRoomDetailPage({ roomId, currentUser }: { roomId: 
     roomAmenities, buildingAmenities, bookingFormRef, isSubmitting, isBookingLoading,
     unitCanSchedule, scrollToBooking } = detail;
   const busy = isSubmitting || isBookingLoading;
+  const documentTitle = room && building ? `${room.type || room.roomTypeCatalogName || 'Phòng'} tại tòa ${building.code} - Homelax` : '';
+  useEffect(() => { if (documentTitle) document.title = documentTitle; }, [documentTitle]);
 
   if (loading) return <PublicSurface><PublicContainer><Stack sx={{ py: { xs: 3, md: 5 }, gap: 2 }}>
     <Skeleton width={260} height={28} /><Skeleton width="55%" height={52} /><Skeleton width="75%" height={28} />

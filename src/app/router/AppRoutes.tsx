@@ -1,7 +1,7 @@
 import { PublicFavoritesPage } from '../../features/account/pages/PublicFavoritesPage';
 import { PublicBookingsPage } from '../../features/account/pages/PublicBookingsPage';
 import { PublicRentalsPage } from '../../features/account/pages/PublicRentalsPage';
-import { lazy, Suspense, useCallback, useEffect } from 'react';
+import { lazy, Suspense, useCallback, useLayoutEffect } from 'react';
 import { LoadingState } from '../../components/ui/feedback/LoadingState';
 import {
   Navigate,
@@ -41,13 +41,14 @@ import ContactPage from '../../features/contact/pages/ContactPage';
 import { PublicBlogPage as BlogPage } from '../../features/blog/PublicBlogPage';
 import { PublicLayout } from '../../layouts/public';
 import { AdminLayout } from '../../layouts/admin';
+import { applyPageSeo } from './pageSeo';
 import {
   getDocumentTitle,
   routeAliases,
   routePaths,
 } from './routePaths';
 
-const CMSLayout = lazy(() => import('../../pages/cms/CMSLayout'));
+const CMSLayout = lazy(() => import('../../pages/cms/CMSLayout')); 
 
 function BuildingRoute({ currentUser }: { currentUser: AppIdentity }) {
   const { buildingId = '' } = useParams();
@@ -87,8 +88,10 @@ export function AppRoutes() {
   const navigate = useNavigate();
   const location = useLocation();
   const { currentUser, sessionReady, sessionError, retrySession } = useAuthSession();
-  useEffect(() => {
+  // Runs before page effects, so a page that already has its data can set a more specific title.
+  useLayoutEffect(() => {
     document.title = getDocumentTitle(location.pathname);
+    applyPageSeo(location.pathname);
   }, [location.pathname]);
 
   const handleLogout = useCallback(async () => {

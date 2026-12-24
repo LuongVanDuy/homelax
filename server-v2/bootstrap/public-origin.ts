@@ -4,7 +4,10 @@ import { isIP } from 'node:net';
 /** Cloudflared connects on loopback; Caddy forwards through the explicitly trusted Docker proxy. */
 export function publicOriginMiddleware(origin: string, proxyMode: 'cloudflare' | 'caddy') {
   return (request: Request, response: Response, next: NextFunction) => {
-    response.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    // The Cloudflare tunnel is a preview; on the live domain only API responses stay out of search results.
+    if (proxyMode === 'cloudflare' || /^\/api(?:\/|$)/.test(request.path)) {
+      response.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    }
     if (proxyMode === 'cloudflare') {
       const visitor = request.get('cf-connecting-ip');
       delete request.headers['x-forwarded-for'];

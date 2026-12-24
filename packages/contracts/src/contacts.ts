@@ -9,6 +9,12 @@ export const contactListQuerySchema = listQueryBaseSchema.extend({
   sort: z.enum(['createdAt', 'updatedAt', 'name']).default('createdAt'),
 });
 
+export const UNASSIGNED_MANAGER = 'none';
+export const collaboratorListQuerySchema = contactListQuerySchema.extend({
+  /** B2C person in charge, or UNASSIGNED_MANAGER for accounts nobody looks after yet. */
+  managerId: z.string().trim().max(200).default(''),
+});
+
 const contactSummaryFields = {
   id: z.string().min(1),
   name: z.string(),
@@ -34,7 +40,16 @@ export const customerSummarySchema = z.object({
   sourceRecordedAt: z.string().nullable(),
 });
 
-export const collaboratorSummarySchema = z.object(contactSummaryFields);
+export const collaboratorSummarySchema = z.object({
+  ...contactSummaryFields,
+  account: z.object({
+    status: z.string(),
+    managerId: z.string().nullable(),
+    managerName: z.string().nullable(),
+    /** Only pure CTV roles report to a B2C manager. */
+    managed: z.boolean(),
+  }).nullable(),
+});
 export const customerPageSchema = pagedResponseSchema(customerSummarySchema);
 export const collaboratorPageSchema = pagedResponseSchema(collaboratorSummarySchema);
 
@@ -72,6 +87,7 @@ export const walkInCustomerSchema = z.object({
 export type WalkInCustomer = z.infer<typeof walkInCustomerSchema>;
 
 export type ContactListQuery = z.infer<typeof contactListQuerySchema>;
+export type CollaboratorListQuery = z.infer<typeof collaboratorListQuerySchema>;
 export type ContactArchiveFilter = z.infer<typeof contactArchiveFilterSchema>;
 export type CustomerSummary = z.infer<typeof customerSummarySchema>;
 export type CollaboratorSummary = z.infer<typeof collaboratorSummarySchema>;

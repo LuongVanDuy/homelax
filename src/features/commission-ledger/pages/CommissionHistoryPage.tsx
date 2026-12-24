@@ -596,7 +596,7 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
   };
 
   return <Stack spacing={3}>
-    <CmsPageHeader title="Hoa hồng" description={isCtv
+    <CmsPageHeader title="Lịch sử hoa hồng" description={isCtv
           ? 'Theo dõi các khoản hoa hồng của bạn, yêu cầu rút tiền và trạng thái thanh toán.'
           : isAccountant
             ? 'Đối soát và duyệt các khoản hoa hồng trước khi vào đợt thanh toán ngày 1/15.'
@@ -605,7 +605,7 @@ export function CommissionHistoryPage({ currentUser }: { currentUser: AppIdentit
               : isB2c
                 ? 'Theo dõi các khoản hoa hồng của CTV được phân công cho bạn.'
                 : 'Theo dõi hoa hồng, xử lý dữ liệu, duyệt và xác nhận thanh toán theo đợt 1/15.'}
-      actions={isAdmin && <Button variant="outlined" startIcon={<Settings2 size={18} />} onClick={() => navigate('/cms/commission-config')}>Cách chia hoa hồng</Button>} />
+      actions={isAdmin && <Button variant="outlined" startIcon={<Settings2 size={18} />} onClick={() => navigate('/cms/commission-config')}>Cấu hình hoa hồng</Button>} />
 
     {collaboratorFilter && isAdmin && <Alert
       severity="info"

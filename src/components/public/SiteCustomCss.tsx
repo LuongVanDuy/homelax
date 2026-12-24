@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { buildSiteCss, EMPTY_SITE_CSS, siteCssSchema, type SiteCss } from '@tinyhouse/contracts';
-import { readWebsiteAppearance, websiteAppearanceKey } from '../../features/home/api/websiteAppearance';
+import { useWebsiteAppearanceQuery } from '../../features/home/api/websiteAppearance';
 import { CSS_DRAFT_KEY, isCssPreviewWindow } from './siteCssPreview';
 
 function readDraft(): SiteCss {
@@ -15,7 +14,7 @@ function readDraft(): SiteCss {
 export function SiteCustomCss() {
   const [preview] = useState(isCssPreviewWindow);
   const [draft, setDraft] = useState<SiteCss>(() => preview ? readDraft() : EMPTY_SITE_CSS);
-  const appearance = useQuery({ queryKey: websiteAppearanceKey, queryFn: () => readWebsiteAppearance() });
+  const appearance = useWebsiteAppearanceQuery();
   useEffect(() => {
     if (!preview) return undefined;
     const update = (event: StorageEvent) => { if (event.key === CSS_DRAFT_KEY) setDraft(readDraft()); };

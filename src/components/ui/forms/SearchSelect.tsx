@@ -25,7 +25,7 @@ export function peopleOptions(people: readonly Person[] | undefined): SearchSele
 }
 
 /** Searchable replacement for a plain select whenever the list grows with the data. */
-export function SearchSelect({ label, options, value, onChange, placeholder = 'Gõ để tìm', emptyText = 'Không tìm thấy', people = false, currentLabel, loading, disabled, required, error, helperText, disableClearable = false, sx }: {
+export function SearchSelect({ label, options, value, onChange, placeholder = 'Gõ để tìm', emptyText = 'Không tìm thấy', people = false, currentLabel, loading, disabled, required, error, helperText, disableClearable = false, shrinkLabel = false, sx }: {
   label: string;
   options: readonly SearchSelectOption[];
   value: string;
@@ -41,6 +41,8 @@ export function SearchSelect({ label, options, value, onChange, placeholder = 'G
   error?: boolean;
   helperText?: string;
   disableClearable?: boolean;
+  /** Keeps the label above the field so an empty value shows the placeholder, as in filters and table rows. */
+  shrinkLabel?: boolean;
   sx?: SxProps<Theme>;
 }) {
   const known = options.find((option) => option.id === value);
@@ -75,6 +77,7 @@ export function SearchSelect({ label, options, value, onChange, placeholder = 'G
         {option.hint && <Typography variant="caption" color="text.secondary" noWrap sx={{ display: 'block' }}>{option.hint}</Typography>}
       </Box>
     </Box>}
-    renderInput={(params) => <TextField {...params} label={label} placeholder={selected ? undefined : placeholder} required={required} error={error} helperText={helperText} />}
+    renderInput={(params) => <TextField {...params} label={label} placeholder={selected ? undefined : placeholder} required={required} error={error} helperText={helperText}
+      {...(shrinkLabel && { slotProps: { ...params.slotProps, inputLabel: { ...params.slotProps.inputLabel, shrink: true } } })} />}
   />;
 }

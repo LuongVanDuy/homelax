@@ -1,7 +1,7 @@
 import { SalesImageLink } from '../../affiliate/components/SalesImageLink';
 import { PublicDetailHeader } from '../../../components/public/PublicDetailHeader';
 import { PublicDetailGallery } from '../../../components/public/PublicDetailGallery';
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   Box,
@@ -125,6 +125,8 @@ export default function PublicBuildingDetailPage({
   const { search } = location;
   const query = useBuildingQuery(buildingId);
   const building = query.data;
+  const titleCode = building?.code;
+  useEffect(() => { if (titleCode) document.title = `Chi tiết tòa nhà ${titleCode} - Homelax`; }, [titleCode]);
   const roomsQuery = useRoomsByBuildingQuery(
     building?.listingState === "withdrawn"
       ? undefined

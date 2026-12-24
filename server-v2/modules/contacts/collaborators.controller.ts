@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
-import { collaboratorPageSchema, collaboratorSummarySchema, collaboratorWriteSchema, contactListQuerySchema, type CollaboratorWrite, type ContactListQuery } from '@tinyhouse/contracts';
+import { collaboratorListQuerySchema, collaboratorPageSchema, collaboratorSummarySchema, collaboratorWriteSchema, type CollaboratorListQuery, type CollaboratorWrite } from '@tinyhouse/contracts';
 import { Roles } from '../../common/auth/auth.decorators.js';
 import { CurrentUser } from '../../common/auth/current-user.decorator.js';
 import type { AppIdentity } from '../../common/auth/auth.types.js';
@@ -20,7 +20,8 @@ export class CollaboratorsController {
   @ApiZodOk(collaboratorPageSchema, 'Paged collaborator profiles')
   @ApiQuery({ name: 'search', required: false, type: String })
   @ApiQuery({ name: 'archived', required: false, enum: ['active', 'archived', 'all'] })
-  list(@Query(new ZodValidationPipe(contactListQuerySchema)) query: ContactListQuery) {
+  @ApiQuery({ name: 'managerId', required: false, type: String })
+  list(@Query(new ZodValidationPipe(collaboratorListQuerySchema)) query: CollaboratorListQuery) {
     return this.contacts.listCollaborators(query);
   }
 

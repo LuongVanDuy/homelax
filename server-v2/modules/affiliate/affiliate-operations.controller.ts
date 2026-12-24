@@ -1,7 +1,7 @@
 import { Body, Controller, ForbiddenException, Get, NotFoundException, Param, Patch, Put, Query } from '@nestjs/common';
 import {
   AFFILIATE_ONLY_ROLE_CODES, AFFILIATE_ROLE_CODES, B2C_MANAGEMENT_ROLE_CODES, ROLE_SYSTEM_CODES,
-  ROOM_QUOTE_GROUPS, b2cTeamPageSchema, b2cTeamQuerySchema, b2cTeamWriteSchema, homeBannerSchema, roomFeesSchema, roomQuotePageSchema,
+  ROOM_QUOTE_GROUPS, b2cManagersSchema, b2cTeamPageSchema, b2cTeamQuerySchema, b2cTeamWriteSchema, homeBannerSchema, roomFeesSchema, roomQuotePageSchema,
   AFFILIATE_SIX_MONTH_SETTING, affiliateRentRate, affiliateSixMonthRatesSchema, commissionFromReceivedRent,
   parseAffiliateSixMonthRates, roomTypeQuotesQuerySchema, roomTypeQuotesSchema, type AffiliateSixMonthRates,
 } from '@tinyhouse/contracts';
@@ -150,10 +150,14 @@ export class AffiliateOperationsController {
   }
 
   @Get('b2c/managers')
-  @ApiZodOk(z.array(z.object({ id: z.string(), name: z.string() })))
+  @ApiZodOk(b2cManagersSchema)
   @Roles(...ROLE_SYSTEM_CODES, 'b2c_lead')
   async managers() {
-    const { rows } = await this.db.query("SELECT id, name FROM users WHERE role_code='b2c_admin' AND lower(trim(status)) IN ('hoạt động','active','approved','enabled') ORDER BY name,id");
+    const { rows } = await this.db.query(`SELECT manager.id, manager.name, (
+        SELECT COUNT(*)::int FROM collaborators c JOIN users u ON u.id=c.user_id
+        WHERE u.b2c_manager_id=manager.id AND c.archived_at IS NULL) AS "collaboratorCount"
+      FROM users manager WHERE manager.role_code='b2c_admin' AND lower(trim(manager.status)) IN ('hoạt động','active','approved','enabled')
+      ORDER BY manager.name, manager.id`);
     return rows;
   }
 

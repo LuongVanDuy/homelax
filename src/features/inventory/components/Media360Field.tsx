@@ -193,7 +193,7 @@ export function Media360Field({
             disabled={disabled}
           >
             <MenuItem value="panorama_image">Ảnh toàn cảnh 360°</MenuItem>
-            <MenuItem value="tour_url">liên kết tour 360°</MenuItem>
+            <MenuItem value="tour_url">Liên kết tour 360°</MenuItem>
           </TextField>
           <TextField
             label="Tên hiển thị"

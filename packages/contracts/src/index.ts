@@ -28,6 +28,8 @@ export * from './self-account.js';
 export * from './intake.js';
 
 export * from './blog.js';
+
+export * from './seo.js';
 export * from './room-audiences.js';
 export * from './location-search.js';
 

@@ -114,6 +114,9 @@ Giữ dump và ảnh ở nơi riêng, không đưa lên GitHub. Khôi phục và
 
 ## Change Log
 
+- 2026-12-24 (bản `20261224-1`): Thêm thẻ canonical và meta robots cho từng trang công khai, `/sitemap.xml` tự sinh và `/robots.txt`. Tên miền chính bỏ `noindex` để Google lập chỉ mục; CMS, đăng nhập, tài khoản, API và bản xem thử vẫn không được lập chỉ mục.
+- 2026-12-24 (bản `20261224-1`): Sửa tiêu đề Trang chủ nhảy cỡ khi vào lần đầu trên điện thoại. Trang chờ phông Inter tối đa 1,5 giây trước khi hiện, còn chữ, CSS và banner chỉnh trong CMS được máy chủ gửi sẵn trong trang.
+- 2026-12-24 (bản `20261224-1`): Sắp lại menu CMS theo danh sách khách gửi: Tình trạng phòng, Blog Tin tức, Sale phòng, Tư vấn/Hợp tác, Gian hàng, CTV & Hoa hồng, Hệ thống. Trang **Người phụ trách** gộp vào **Đội ngũ CTV**: xem, lọc, phân người B2C phụ trách và khóa tài khoản ngay trong danh sách CTV.
 - 2026-12-23 (bản `20261223-1`): Đồng bộ giao diện CMS. Mọi popup quản trị dùng chung một khung và mở chồng lên nhau, đóng popup sau thì về popup trước. Danh sách người, vai trò, căn có ô gõ để tìm. Trang chi tiết tài khoản, soạn bài viết, sản phẩm, cài đặt gian hàng, sao lưu, Khách của tôi và Ảnh bán phòng dùng cùng khung thẻ, tab và thanh lưu.
 - 2026-12-23 (bản `20261223-1`): Menu CMS chia thành sáu nhóm. **Giao diện & CSS** thêm tab **CSS toàn website** cho từng thiết bị, có xem trước. **Mã quảng cáo** hiện trạng thái đang chạy và báo mã dán có nhận ra hay không.
 - 2026-12-23 (bản `20261223-1`): Sale tự đánh dấu đã xem và dời lịch của mình; Admin B2C tra cứu và tạo khách; B2C Lead xem mọi lịch và giao dịch, không sửa (migration 58).
