@@ -1,8 +1,10 @@
 export const publicHeaderLinks = [
   { label: 'Trang chủ', to: '/' },
   { label: 'Tìm phòng', to: '/tim-phong' },
-  { label: 'Gian hàng', to: '/gian-hang' },
 ] as const;
+
+/** Client order: Hợp tác, Gian hàng, Tin tức. */
+export const publicShopLink = { label: 'Gian hàng', to: '/gian-hang' } as const;
 
 export const publicHeaderGroups = [
   { id: 'cooperate', label: 'Hợp tác', links: [

@@ -114,6 +114,7 @@ Giữ dump và ảnh ở nơi riêng, không đưa lên GitHub. Khôi phục và
 
 ## Change Log
 
+- 2026-12-24 (bản `20261224-2`): Menu ngoài website chuyển **Gian hàng** ra sau **Hợp tác**, áp dụng cho cả máy tính và điện thoại.
 - 2026-12-24 (bản `20261224-1`): Thêm thẻ canonical và meta robots cho từng trang công khai, `/sitemap.xml` tự sinh và `/robots.txt`. Tên miền chính bỏ `noindex` để Google lập chỉ mục; CMS, đăng nhập, tài khoản, API và bản xem thử vẫn không được lập chỉ mục.
 - 2026-12-24 (bản `20261224-1`): Sửa tiêu đề Trang chủ nhảy cỡ khi vào lần đầu trên điện thoại. Trang chờ phông Inter tối đa 1,5 giây trước khi hiện, còn chữ, CSS và banner chỉnh trong CMS được máy chủ gửi sẵn trong trang.
 - 2026-12-24 (bản `20261224-1`): Sắp lại menu CMS theo danh sách khách gửi: Tình trạng phòng, Blog Tin tức, Sale phòng, Tư vấn/Hợp tác, Gian hàng, CTV & Hoa hồng, Hệ thống. Trang **Người phụ trách** gộp vào **Đội ngũ CTV**: xem, lọc, phân người B2C phụ trách và khóa tài khoản ngay trong danh sách CTV.

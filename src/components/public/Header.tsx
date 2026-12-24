@@ -1,7 +1,7 @@
 import { useBlogCategories } from '../../features/blog/blog.api';
 import { publicHref } from '../../app/router/publicNavigation';
 import { publicBrand } from '../../app/theme/publicBrand';
-import { useId, useState, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useId, useState, type MouseEvent, type ReactNode } from 'react';
 import { Box, Button, Divider, Drawer, IconButton, Menu, MenuItem, Skeleton, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { Calendar, Heart, House, ImagePlus, ChevronDown, KeyRound, LayoutDashboard, LogOut, Menu as MenuIcon, UserRound, X } from 'lucide-react';
 import { useLocation } from 'react-router';
@@ -12,7 +12,7 @@ import { canUseCtvTools, ctvToolPaths } from '../../features/affiliate/ctvTools'
 import { getPublicLoginUrl } from '../../features/auth/publicAccess';
 import type { AppIdentity } from '../../features/auth/identityStore';
 import { designTokens as tokens } from '../../app/theme/tokens';
-import { isPublicHeaderLinkActive, publicHeaderGroupsWithCategories, publicHeaderLinks } from './headerNavigation';
+import { isPublicHeaderLinkActive, publicHeaderGroupsWithCategories, publicHeaderLinks, publicShopLink } from './headerNavigation';
 import Logo from '../brand/Logo';
 
 const focusStyles = {
@@ -98,12 +98,14 @@ export default function Header({ currentUser, onLogout, sessionReady = true, ses
         <PublicLink to="/" aria-label="Homelax - Trang chủ" onClick={closeNavigation} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, justifySelf: 'start' }}><Logo size={44} /></PublicLink>
         <Stack component="nav" aria-label="Điều hướng chính" direction="row" sx={{ display: { xs: 'none', xl: 'flex' }, alignItems: 'center', gap: 3 }}>
           {publicHeaderLinks.map(link => <Button key={link.to} component={PublicLink} to={link.to} aria-current={active(link.to) ? 'page' : undefined} sx={navStyle}>{link.label}</Button>)}
-          {headerGroups.map(item => <Button key={item.id} id={`${id}-${item.id}-trigger`} aria-haspopup="menu"
+          {headerGroups.map(item => <Fragment key={item.id}><Button id={`${id}-${item.id}-trigger`} aria-haspopup="menu"
             aria-controls={dropdown?.id === item.id ? `${id}-dropdown` : undefined} aria-expanded={dropdown?.id === item.id}
             data-active={item.links.some(link => active(link.to)) || (item.id === 'news' && location.pathname.startsWith('/tin-tuc/'))}
             onClick={(event: MouseEvent<HTMLButtonElement>) => openMenu(item.id, event.currentTarget)}
             onKeyDown={event => { if (event.key === 'ArrowDown') { event.preventDefault(); openMenu(item.id, event.currentTarget); } }}
-            endIcon={<ChevronDown size={16} aria-hidden="true" />} sx={navStyle}>{item.label}</Button>)}
+            endIcon={<ChevronDown size={16} aria-hidden="true" />} sx={navStyle}>{item.label}</Button>
+            {item.id === 'cooperate' && <Button component={PublicLink} to={publicShopLink.to} aria-current={active(publicShopLink.to) ? 'page' : undefined} sx={navStyle}>{publicShopLink.label}</Button>}
+          </Fragment>)}
         </Stack>
         <Stack direction="row" sx={{ gap: 1, alignItems: 'center', minWidth: 0, justifySelf: 'end' }}>
           <Box sx={{ display: { xs: 'none', xl: 'block' } }}>
@@ -145,6 +147,9 @@ export default function Header({ currentUser, onLogout, sessionReady = true, ses
           <Typography component="h3" variant="body2" sx={{ px: 1.5, pt: 2, pb: 0.5, fontWeight: 700, color: 'text.secondary' }}>{item.label}</Typography>
           {item.links.map(link => <Button key={link.to} component={PublicLink} to={link.to} fullWidth aria-current={active(link.to) ? 'page' : undefined}
             onClick={closeNavigation} sx={{ ...navStyle, justifyContent: 'flex-start', whiteSpace: 'normal', textAlign: 'left' }}>{link.label}</Button>)}
+          {item.id === 'cooperate' && <><Divider sx={{ my: 1 }} />
+            <Button component={PublicLink} to={publicShopLink.to} fullWidth aria-current={active(publicShopLink.to) ? 'page' : undefined}
+              onClick={closeNavigation} sx={{ ...navStyle, justifyContent: 'flex-start' }}>{publicShopLink.label}</Button><Divider sx={{ mt: 1 }} /></>}
         </Box>)}
       </Stack>
       <Divider sx={{ my: 2 }} />
