@@ -1,5 +1,5 @@
 import { regionalSearchLinks } from '../../app/router/publicDestinations';
-import { TINY_HOUSES_PUBLIC_CONTACT } from '@tinyhouse/contracts';
+import { SHOP_PUBLIC_NAME, TINY_HOUSES_PUBLIC_CONTACT } from '@tinyhouse/contracts';
 import { routePaths } from '../../app/router/routePaths';
 
 /** Public brand/contact copy from F023/E24. Phone and Zalo share the inventory contact. */
@@ -29,7 +29,7 @@ export const footerLinkGroups = [
     id: 'company', title: 'Homelax', links: [
       { label: 'Chủ nhà hợp tác', to: '/chu-nha' },
       { label: 'CTV hợp tác', to: '/cong-tac-vien' },
-      { label: 'Gian hàng', to: '/gian-hang' },
+      { label: SHOP_PUBLIC_NAME, to: '/gian-hang' },
       { label: 'Tin tức', to: '/tin-tuc' },
       { label: 'Liên hệ', to: routePaths.contact },
     ],

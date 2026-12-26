@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Alert, Box, Button, ButtonBase, Dialog, DialogContent, IconButton, Pagination, Paper, Stack, Typography } from '@mui/material';
 import { ArrowRight, PackageOpen, X } from 'lucide-react';
-import type { ShopProductCard, ShopSettings } from '@tinyhouse/contracts';
+import { SHOP_PUBLIC_NAME, type ShopProductCard, type ShopSettings } from '@tinyhouse/contracts';
 import { PublicContainer, PublicSurface } from '../../components/public';
 import { LoadingState } from '../../components/ui/feedback/LoadingState';
 import { PublicLink } from '../../app/router/PublicLink';
@@ -52,15 +52,15 @@ function CategoryChips({ value, items, onChange }: { value: string; items: { id:
   </Box>;
 }
 
-function BulkOrderBand({ settings }: { settings: ShopSettings | undefined }) {
+function ZaloGroupBand({ settings }: { settings: ShopSettings | undefined }) {
   return <Box sx={{ position: 'relative', overflow: 'hidden', borderRadius: 4, p: { xs: 3, md: 5 }, color: 'common.white', background: `linear-gradient(120deg, ${designTokens.colors.navy[900]} 0%, #3b1d0e 100%)` }}>
     <Box aria-hidden="true" sx={{ position: 'absolute', right: -60, top: -60, width: 240, height: 240, borderRadius: '50%', bgcolor: brand[500], opacity: .18 }} />
     <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} sx={{ position: 'relative', alignItems: { md: 'center' }, justifyContent: 'space-between' }}>
       <Box sx={{ maxWidth: 620 }}>
-        <Typography component="h2" sx={{ fontSize: { xs: 22, md: 28 }, fontWeight: 800, lineHeight: 1.25 }}>Cần quà số lượng lớn cho doanh nghiệp?</Typography>
-        <Typography sx={{ mt: 1.25, opacity: .85, lineHeight: 1.7 }}>Gửi ngân sách và số lượng qua Zalo, nhân viên sẽ đề xuất mẫu quà và báo giá phù hợp.</Typography>
+        <Typography component="h2" sx={{ fontSize: { xs: 22, md: 28 }, fontWeight: 800, lineHeight: 1.25, textWrap: 'balance' }}>{'Cần hỗ trợ mua hàng và dịch\u00a0vụ tại Tiện\u00a0ích Homelax?'}</Typography>
+        <Typography sx={{ mt: 1.25, opacity: .85, lineHeight: 1.7 }}>Tham gia ngay nhóm Zalo để được nhận ưu đãi và thông tin sản phẩm mới nhất của chúng tôi!</Typography>
       </Box>
-      <ShopZaloButton settings={settings} label="Nhận báo giá qua Zalo" hint="" sx={{ flexShrink: 0, px: 3 }} />
+      <ShopZaloButton settings={settings} href={settings?.zaloGroupUrl} label={settings?.zaloGroupUrl ? 'Tham gia nhóm Zalo' : 'Nhắn Zalo để vào nhóm'} hint="" sx={{ flexShrink: 0, px: 3 }} />
     </Stack>
   </Box>;
 }
@@ -90,7 +90,7 @@ export function PublicShopPage() {
   const products = usePublicShopProducts({ category, page, pageSize: PAGE_SIZE }, !!category);
   const [quickView, setQuickView] = useState<ShopProductCard | null>(null);
   const mode = settings.data?.displayMode || 'page';
-  const title = settings.data?.pageTitle || 'Gian hàng';
+  const title = settings.data?.pageTitle || SHOP_PUBLIC_NAME;
   const selected = categories.data?.find(item => item.slug === category);
   // A removed or renamed category (old link, bookmark): fall back to the whole shop instead of an empty page.
   const staleCategory = !!category && !!categories.data && !selected;
@@ -99,7 +99,7 @@ export function PublicShopPage() {
     const next = new URLSearchParams(params); next.delete(CATEGORY_PARAM); next.delete('page');
     setParams(next, { replace: true });
   }, [staleCategory, params, setParams]);
-  useEffect(() => { document.title = `${selected ? `${selected.name} - ` : ''}${title} - Homelax`; }, [selected, title]);
+  useEffect(() => { document.title = `${selected ? `${selected.name} - ` : ''}${title}${/homelax/i.test(title) ? '' : ' - Homelax'}`; }, [selected, title]);
 
   const update = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -130,7 +130,7 @@ export function PublicShopPage() {
 
     {!category ? (storefront.isPending ? <LoadingState /> : storefront.isError
       ? <Alert severity="error" action={<Button onClick={() => void storefront.refetch()}>Thử lại</Button>}>Không tải được sản phẩm. Vui lòng thử lại.</Alert>
-      : !storefront.data.length ? empty('Gian hàng đang cập nhật sản phẩm')
+      : !storefront.data.length ? empty(`${SHOP_PUBLIC_NAME} đang cập nhật sản phẩm`)
       : <Stack spacing={{ xs: 5, md: 7 }}>{storefront.data.map(section => <Box component="section" key={section.id} aria-labelledby={`shop-${section.id}`}>
           <Stack direction="row" sx={{ alignItems: 'flex-end', justifyContent: 'space-between', gap: 2, mb: { xs: 2, md: 3 } }}>
             <Box>
@@ -149,7 +149,7 @@ export function PublicShopPage() {
             <ShopProductGrid>{products.data.items.map(card)}</ShopProductGrid>
             {products.data.pagination.totalPages > 1 && <Pagination count={products.data.pagination.totalPages} page={page} onChange={(_, value) => update('page', String(value))} color="primary" sx={{ alignSelf: 'center' }} />}
           </Stack>)}
-    {(storefront.data?.length || products.data?.items.length) ? <BulkOrderBand settings={settings.data} /> : null}
+    {(storefront.data?.length || products.data?.items.length) ? <ZaloGroupBand settings={settings.data} /> : null}
     <QuickView product={quickView} onClose={() => setQuickView(null)} />
   </Stack></PublicContainer></PublicSurface>;
 }

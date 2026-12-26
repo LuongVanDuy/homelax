@@ -48,6 +48,8 @@ function SettingsForm({ settings }: { settings: ShopSettings }) {
         <TextField {...register('contactPhone')} label="Số Zalo / Hotline gian hàng" fullWidth error={!!errors.contactPhone} disabled={busy}
           helperText={errors.contactPhone?.message || `Để trống sẽ dùng số Homelax ${publicSite.phone}.`} />
       </Stack>
+      <TextField {...register('zaloGroupUrl')} label="Link nhóm Zalo" placeholder="https://zalo.me/g/…" error={!!errors.zaloGroupUrl} disabled={busy}
+        helperText={errors.zaloGroupUrl?.message || 'Dùng cho nút tham gia nhóm ở cuối trang. Để trống thì nút mở Zalo để khách nhắn tin.'} />
       <TextField {...register('pageIntro')} label="Mô tả ngắn dưới tiêu đề" multiline minRows={2} error={!!errors.pageIntro} helperText={errors.pageIntro?.message} disabled={busy} />
       </Stack></CmsPanel>
 

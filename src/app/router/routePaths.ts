@@ -1,5 +1,6 @@
 import { policyPages } from './publicDestinations';
 import { generatePath } from 'react-router';
+import { SHOP_PUBLIC_NAME } from '@tinyhouse/contracts';
 
 export type LegacyTab =
   | 'not-found'
@@ -97,8 +98,8 @@ export function getDocumentTitle(pathname: string) {
     contact: 'Liên hệ - Homelax',
     blog: 'Tin tức & Cẩm nang - Homelax',
     'blog-detail': 'Tin tức & Cẩm nang - Homelax',
-    shop: 'Gian hàng - Homelax',
-    'shop-detail': 'Gian hàng - Homelax',
+    shop: SHOP_PUBLIC_NAME,
+    'shop-detail': SHOP_PUBLIC_NAME,
     cms: 'Hệ thống Quản trị - Homelax',
   };
   return titles[tab];

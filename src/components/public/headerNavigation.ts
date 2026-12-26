@@ -1,10 +1,12 @@
+import { SHOP_PUBLIC_NAME } from '@tinyhouse/contracts';
+
 export const publicHeaderLinks = [
   { label: 'Trang chủ', to: '/' },
   { label: 'Tìm phòng', to: '/tim-phong' },
 ] as const;
 
-/** Client order: Hợp tác, Gian hàng, Tin tức. */
-export const publicShopLink = { label: 'Gian hàng', to: '/gian-hang' } as const;
+/** Client order: Hợp tác, Tiện ích Homelax, Tin tức. */
+export const publicShopLink = { label: SHOP_PUBLIC_NAME, to: '/gian-hang' } as const;
 
 export const publicHeaderGroups = [
   { id: 'cooperate', label: 'Hợp tác', links: [

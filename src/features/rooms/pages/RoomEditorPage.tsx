@@ -4,6 +4,7 @@ import { ArrowLeft, Save } from 'lucide-react';
 import { inventorySlugSchema, media360ListSchema, roomTypeWriteSchema, roomUnitWriteSchema, type RoomType } from '@tinyhouse/contracts';
 import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
+import { routeHref } from '../../../app/router/routePaths';
 import { Controller, useForm, z, zodResolver } from '../../../app/forms';
 import { AdvancedFields } from '../../../components/ui/forms/AdvancedFields';
 import { ErrorState } from '../../../components/ui/feedback/ErrorState';
@@ -113,6 +114,7 @@ function RoomEditorForm({ room }: { room?: RoomType }) {
 
   const images = watch('images') || [];
   const media360 = watch('media360') || [];
+  const slug = watch('slug') || '';
   const selectedBuildingId = watch('buildingId') || '';
   const busy =
     isSubmitting ||
@@ -296,6 +298,13 @@ function RoomEditorForm({ room }: { room?: RoomType }) {
               helperText={errors.price?.message}
               slotProps={{ htmlInput: { min: 0, step: 100000 } }}
             />
+            <TextField {...register('slug')} label="Đường dẫn trên website (URL)" placeholder="vi-du-phong-studio" fullWidth disabled={busy}
+              error={Boolean(errors.slug)} helperText={errors.slug?.message || <>
+                Để trống thì hệ thống tự đặt.
+                {(slug || room) && <Box component="span" sx={{ display: 'block', overflowWrap: 'anywhere' }}>
+                  Link trang: {`homelax.vn${routeHref.room(slug || room?.id || '')}`}
+                </Box>}
+              </>} />
             <Controller name="audienceGroups" control={control} render={({ field }) => <Autocomplete multiple
               options={ROOM_AUDIENCES.map(item => item.value)} value={field.value} disabled={busy}
               getOptionLabel={value => ROOM_AUDIENCES.find(item => item.value === value)?.label || value}
@@ -350,17 +359,13 @@ function RoomEditorForm({ room }: { room?: RoomType }) {
         />} />
       </SectionCard>
 
-      <AdvancedFields title="Thiết lập thêm" description="Ảnh 360° và đường dẫn trên website. Có thể bỏ qua." defaultExpanded={Boolean(errors.slug)}>
-        <Stack spacing={2}>
-          <Media360Field
-            label="Ảnh hoặc tour 360°"
-            value={media360}
-            disabled={busy}
-            onChange={(nextMedia) => setValue('media360', nextMedia, { shouldDirty: true, shouldValidate: true })}
-          />
-          <TextField {...register('slug')} label="Đường dẫn trên website" placeholder="vi-du-phong-studio" fullWidth disabled={busy}
-            error={Boolean(errors.slug)} helperText={errors.slug?.message || 'Phần cuối của địa chỉ trang. Để trống thì hệ thống tự đặt.'} />
-        </Stack>
+      <AdvancedFields title="Thiết lập thêm" description="Ảnh hoặc tour 360°. Có thể bỏ qua.">
+        <Media360Field
+          label="Ảnh hoặc tour 360°"
+          value={media360}
+          disabled={busy}
+          onChange={(nextMedia) => setValue('media360', nextMedia, { shouldDirty: true, shouldValidate: true })}
+        />
       </AdvancedFields>
 
       <CmsActionBar raised>

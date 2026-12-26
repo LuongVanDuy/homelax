@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Box, Button, Chip, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { ExternalLink } from 'lucide-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { MAX_SITE_CSS_LENGTH, siteCssDevices, siteCssProblem, siteCssSchema, type SiteCss, type SiteCssDevice } from '@tinyhouse/contracts';
+import { MAX_SITE_CSS_LENGTH, SHOP_PUBLIC_NAME, siteCssDevices, siteCssProblem, siteCssSchema, type SiteCss, type SiteCssDevice } from '@tinyhouse/contracts';
 import { CmsPanel, CmsQueueTabs, CmsSaveBar } from '../../../../components/cms';
 import { openCssPreview, publishCssDraft } from '../../../../components/public/siteCssPreview';
 import { toast } from '../../../../lib/toast';
@@ -16,7 +16,7 @@ const DEVICES: Record<SiteCssDevice, { label: string; hint: string }> = {
 };
 
 const PAGES = [
-  ['/', 'Trang chủ', 'trang-chu'], ['/tim-phong', 'Tìm phòng', 'tim-phong'], ['/gian-hang', 'Gian hàng', 'gian-hang'],
+  ['/', 'Trang chủ', 'trang-chu'], ['/tim-phong', 'Tìm phòng', 'tim-phong'], ['/gian-hang', SHOP_PUBLIC_NAME, 'gian-hang'],
   ['/chu-nha', 'Chủ nhà', 'chu-nha'], ['/cong-tac-vien', 'Cộng tác viên', 'cong-tac-vien'], ['/tin-tuc', 'Tin tức', 'tin-tuc'],
   ['/ve-chung-toi', 'Về chúng tôi', 've-chung-toi'], ['/lien-he', 'Liên hệ', 'lien-he'],
 ] as const;

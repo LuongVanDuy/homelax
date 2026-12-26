@@ -56,7 +56,7 @@ export function ShopAdminPage({ canManage }: { canManage: boolean }) {
   ]} />;
 
   return <Stack spacing={2}>
-    <CmsPageHeader title="Gian hàng" description="Đăng sản phẩm theo danh mục. Khách bấm Đặt hàng sẽ được chuyển sang Zalo, website không bán hàng trực tiếp."
+    <CmsPageHeader title="Gian hàng" description="Đăng sản phẩm lên trang Tiện ích Homelax theo danh mục. Khách bấm Đặt hàng sẽ được chuyển sang Zalo, website không bán hàng trực tiếp."
       actions={tab === 'settings' ? undefined : <Button variant="contained" startIcon={<Plus size={18} />}
         disabled={tab === 'products' && (!categories.data?.length || categories.isError)}
         onClick={() => tab === 'products' ? navigate('/cms/shop/new') : setCategoryEditor('new')}>{tab === 'products' ? 'Thêm sản phẩm' : 'Thêm danh mục'}</Button>} />

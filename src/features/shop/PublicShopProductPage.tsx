@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { Alert, Box, Breadcrumbs, Button, Paper, Stack, Tab, Tabs, Typography } from '@mui/material';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { SHOP_PUBLIC_NAME } from '@tinyhouse/contracts';
 import { PublicContainer, PublicSurface } from '../../components/public';
 import { PublicShareButton } from '../../components/public/PublicShareButton';
 import { LoadingState } from '../../components/ui/feedback/LoadingState';
@@ -36,16 +37,16 @@ export function PublicShopProductPage() {
   ].filter(item => item.html.trim());
   const activeTab = tabs.find(item => item.id === tab) || tabs[0];
   const banner = settings.data?.bannerImage;
-  const bannerImage = banner && <Box component="img" src={banner} alt="Ưu đãi gian hàng" sx={{ display: 'block', width: '100%', borderRadius: 2 }} />;
+  const bannerImage = banner && <Box component="img" src={banner} alt="Ưu đãi Tiện ích Homelax" sx={{ display: 'block', width: '100%', borderRadius: 2 }} />;
   const otherProducts = (related.data?.items || []).filter(item => item.id !== product?.id).slice(0, 4);
 
   return <PublicSurface><PublicContainer><Box sx={{ py: { xs: 3, md: 5 }, pb: { xs: 14, lg: 8 } }}>
     {query.isPending ? <LoadingState /> : query.isError ? <Stack spacing={2}>
-      <Button component={PublicLink} to={shopPaths.home} startIcon={<ArrowLeft size={18} />} color="secondary" sx={{ alignSelf: 'flex-start' }}>Về gian hàng</Button>
+      <Button component={PublicLink} to={shopPaths.home} startIcon={<ArrowLeft size={18} />} color="secondary" sx={{ alignSelf: 'flex-start' }}>Về Tiện ích Homelax</Button>
       <Alert severity="warning" action={<Button onClick={() => void query.refetch()}>Tải lại</Button>}>{(query.error as { status?: number }).status === 404 ? 'Sản phẩm không tồn tại hoặc đã ngừng hiển thị.' : 'Không thể tải sản phẩm. Vui lòng thử lại.'}</Alert>
     </Stack> : product && <>
       <Breadcrumbs sx={{ mb: 3, fontSize: 14, '& a': { textDecoration: 'none', '&:hover': { color: 'primary.main' } } }}>
-        <Box component={PublicLink} to={shopPaths.home} sx={{ color: 'text.secondary' }}>{settings.data?.pageTitle || 'Gian hàng'}</Box>
+        <Box component={PublicLink} to={shopPaths.home} sx={{ color: 'text.secondary' }}>{settings.data?.pageTitle || SHOP_PUBLIC_NAME}</Box>
         <Box component={PublicLink} to={`${shopPaths.home}?danh-muc=${product.category.slug}`} sx={{ color: 'text.secondary' }}>{product.category.name}</Box>
         <Typography sx={{ fontSize: 'inherit', color: 'text.primary', maxWidth: { xs: 180, sm: 'none' }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{product.name}</Typography>
       </Breadcrumbs>

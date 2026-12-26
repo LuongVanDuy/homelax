@@ -1,5 +1,8 @@
+import { useEffect, useState } from "react";
 import {
   Box,
+  ButtonBase,
+  Collapse,
   IconButton,
   List,
   ListItemButton,
@@ -7,7 +10,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { ChevronDown, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { Link } from "react-router";
 import { designTokens } from "../../app/theme/tokens";
 import { cmsMenu } from "../../features/cms/navigation";
@@ -26,6 +29,32 @@ type CmsSidebarProps = {
 
 const { colors, layout } = designTokens;
 
+const OPEN_GROUPS_KEY = "homelax:cms-menu-open";
+
+function storedOpenGroups(): string[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(OPEN_GROUPS_KEY) || "[]");
+    return Array.isArray(value) ? value.filter((group) => typeof group === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Groups start closed; the one being used opens by itself and every choice is kept on this device. */
+function useOpenGroups(activeSection: string, activeGroup: string | undefined) {
+  const [open, setOpen] = useState(storedOpenGroups);
+  const [openedFor, setOpenedFor] = useState("");
+  if (activeGroup && openedFor !== activeSection) {
+    setOpenedFor(activeSection);
+    if (!open.includes(activeGroup)) setOpen([...open, activeGroup]);
+  }
+  useEffect(() => {
+    try { localStorage.setItem(OPEN_GROUPS_KEY, JSON.stringify(open)); } catch { /* The menu still works without storage. */ }
+  }, [open]);
+  const toggle = (group: string) => setOpen((current) => current.includes(group) ? current.filter((name) => name !== group) : [...current, group]);
+  return { open, toggle };
+}
+
 export function CmsSidebar({
   navigation,
   activeSection,
@@ -37,6 +66,8 @@ export function CmsSidebar({
   onToggleCollapse,
 }: CmsSidebarProps) {
   const menu = cmsMenu(navigation);
+  const activeGroup = menu.find(({ entries }) => entries.some(({ pages }) => pages.some((page) => page.code === activeSection)))?.group;
+  const { open, toggle } = useOpenGroups(activeSection, activeGroup);
 
   const renderNavigationItem = (item: CmsNavigationItem, pages: readonly CmsNavigationItem[]) => {
     const active = pages.some((page) => page.code === activeSection);
@@ -216,15 +247,26 @@ export function CmsSidebar({
         {menu.map(({ group, entries }, index) => {
           // A group holding only the page it is named after is a top-level link.
           const nested = !collapsed && !(entries.length === 1 && entries[0].item.label === group);
-          return <Box key={group} sx={{ mt: index === 0 ? 0 : nested ? 1.75 : 0.5 }}>
+          const expanded = !nested || open.includes(group);
+          const listId = `${navigationId}-group-${index}`;
+          return <Box key={group} sx={{ mt: index === 0 ? 0 : 0.5 }}>
             {nested && (
-              <Typography component="p" sx={{ px: 1.5, mb: 0.5, color: colors.neutral[0], fontSize: 14, fontWeight: 700 }}>
-                {group}
-              </Typography>
+              <ButtonBase onClick={() => toggle(group)} aria-expanded={expanded} aria-controls={listId}
+                sx={{
+                  width: "100%", minHeight: 42, px: 1.5, borderRadius: 1.5, justifyContent: "space-between", gap: 1, textAlign: "left",
+                  // A closed group still shows that the current page is inside it.
+                  color: !expanded && group === activeGroup ? colors.brand[200] : colors.neutral[0],
+                  "&:hover": { bgcolor: colors.navy[800] },
+                }}>
+                <Typography component="span" sx={{ fontSize: 14, fontWeight: 700, lineHeight: 1.45 }}>{group}</Typography>
+                <ChevronDown size={18} aria-hidden="true" style={{ flexShrink: 0, transition: "transform 150ms ease", transform: expanded ? "none" : "rotate(-90deg)" }} />
+              </ButtonBase>
             )}
-            <List component="div" disablePadding sx={{ display: "grid", gap: 0.25, ...(nested && { ml: 1.5, pl: 1, borderLeft: `1px solid ${colors.navy[700]}` }) }}>
+            <Collapse in={expanded} timeout={150} id={listId}>
+            <List component="div" disablePadding sx={{ display: "grid", gap: 0.25, ...(nested && { mt: 0.5, mb: 1, ml: 1.5, pl: 1, borderLeft: `1px solid ${colors.navy[700]}` }) }}>
               {entries.map(({ item, pages }) => renderNavigationItem(item, pages))}
             </List>
+            </Collapse>
           </Box>;
         })}
       </Box>

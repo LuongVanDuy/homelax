@@ -55,7 +55,7 @@ export function ShopProductGrid({ children }: { children: React.ReactNode }) {
 /** Shop owner's selling points from the CMS; renders nothing when the list is empty. */
 export function ShopHighlights({ items, compact = false }: { items: ShopSettings['highlights'] | undefined; compact?: boolean }) {
   if (!items?.length) return null;
-  return <Box component="ul" aria-label="Cam kết của gian hàng" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: compact ? 1.25 : { xs: 1.5, md: 2 },
+  return <Box component="ul" aria-label="Cam kết của Homelax" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: compact ? 1.25 : { xs: 1.5, md: 2 },
     gridTemplateColumns: compact ? 'repeat(auto-fit, minmax(190px, 1fr))' : { xs: 'repeat(2, minmax(0, 1fr))', md: `repeat(${Math.min(items.length, 4)}, minmax(0, 1fr))` } }}>
     {items.map(item => <Box component="li" key={item.title} sx={{ display: 'flex', gap: 1.25, alignItems: 'flex-start', minWidth: 0 }}>
       <Box sx={{ flexShrink: 0, width: compact ? 32 : 40, height: compact ? 32 : 40, borderRadius: '50%', display: 'grid', placeItems: 'center', bgcolor: brand[50], color: brand[700] }}>
@@ -88,10 +88,10 @@ export function ShopProductGallery({ images, name, compact = false }: { images: 
   </Stack>;
 }
 
-export function ShopZaloButton({ settings, label = 'Đặt hàng qua Zalo', hint = 'Nhân viên tư vấn và chốt đơn', sx }: { settings: ShopSettings | undefined; label?: string; hint?: string; sx?: object }) {
+export function ShopZaloButton({ settings, href, label = 'Đặt hàng qua Zalo', hint = 'Nhân viên tư vấn và chốt đơn', sx }: { settings: ShopSettings | undefined; /** Replaces the chat link, e.g. a group invite. */ href?: string; label?: string; hint?: string; sx?: object }) {
   const contact = shopContact(settings);
-  return <Button component="a" href={contact.zaloUrl} target="_blank" rel="noopener noreferrer" variant="contained" size="large"
-    onClick={contact.isDefault ? handleZaloClick : undefined}
+  return <Button component="a" href={href || contact.zaloUrl} target="_blank" rel="noopener noreferrer" variant="contained" size="large"
+    onClick={!href && contact.isDefault ? handleZaloClick : undefined}
     startIcon={<Box component="img" src="/brands/zalo-app.svg" alt="" aria-hidden="true" sx={{ width: 24, height: 24, borderRadius: '6px', bgcolor: 'common.white' }} />}
     sx={{ minHeight: 56, fontWeight: 800, borderRadius: 2.5, boxShadow: `0 10px 24px -10px ${brand[500]}`, ...sx }}>
     <Stack sx={{ alignItems: 'flex-start', lineHeight: 1.2 }}><span>{label}</span>{hint && <Box component="span" sx={{ fontSize: 12, fontWeight: 500, opacity: .9 }}>{hint}</Box>}</Stack>

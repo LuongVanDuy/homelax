@@ -1,6 +1,9 @@
 import { z } from 'zod';
 import { listQueryBaseSchema, pagedResponseSchema } from './list.js';
 
+/** Name of the public shop page (client, 2026-12-26). The CMS keeps calling its own screen "Gian hàng". */
+export const SHOP_PUBLIC_NAME = 'Tiện ích Homelax';
+
 /** Gian hàng (2026-12-18): product showcase only. Orders go to Zalo; the website has no cart or checkout. */
 export const SHOP_STOREFRONT_ITEMS_PER_CATEGORY = 8;
 export const SHOP_MAX_PRODUCT_IMAGES = 10;
@@ -76,12 +79,17 @@ export const shopStorefrontSchema = z.array(shopCategoryRefSchema.extend({
   products: z.array(shopProductCardSchema),
 }));
 
+/** Invite link of the shop's Zalo group; empty sends customers to the Zalo chat instead. */
+const zaloGroupUrlSchema = z.string().trim().max(500)
+  .refine(value => !value || /^https:\/\/(?:[a-z0-9-]+\.)?zalo\.me\/\S+$/i.test(value), 'Dán link nhóm Zalo, ví dụ https://zalo.me/g/abc123.');
+
 /** Shop-wide copy and contact, kept in website_settings so backups carry it. */
 export const shopSettingsSchema = z.object({
   displayMode: shopDisplayModeSchema,
   pageTitle: z.string().trim().min(1).max(120),
   pageIntro: z.string().trim().max(600),
   contactPhone: z.string().trim().max(15).refine(value => !value || /^0\d{9,10}$/.test(value), 'Số điện thoại gồm 10–11 chữ số, bắt đầu bằng 0.'),
+  zaloGroupUrl: zaloGroupUrlSchema,
   bannerImage: optionalImageSchema,
   bannerLink: optionalLinkSchema,
   shippingPolicy: z.string().trim().max(50000),
@@ -95,7 +103,7 @@ export const shopSettingsSchema = z.object({
   }).strict()).max(SHOP_MAX_HIGHLIGHTS),
 }).strict();
 export const SHOP_DEFAULT_SETTINGS: ShopSettings = {
-  displayMode: 'page', pageTitle: 'Gian hàng', pageIntro: '', contactPhone: '',
+  displayMode: 'page', pageTitle: SHOP_PUBLIC_NAME, pageIntro: '', contactPhone: '', zaloGroupUrl: '',
   bannerImage: '', bannerLink: '', shippingPolicy: '', businessSupport: '',
   heroImage: '', highlights: [],
 };

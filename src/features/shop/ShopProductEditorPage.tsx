@@ -39,7 +39,7 @@ function ProductForm({ product, categories, onClose }: { product?: ShopAdminProd
   });
 
   return <Box component="form" onSubmit={submit}><Stack spacing={2}>
-    <CmsPageHeader title={product ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm'} description="Sản phẩm hiện ở Gian hàng sau khi chuyển sang Đang hiển thị."
+    <CmsPageHeader title={product ? 'Chỉnh sửa sản phẩm' : 'Thêm sản phẩm'} description="Sản phẩm hiện ở trang Tiện ích Homelax sau khi chuyển sang Đang hiển thị."
       navigation={<Button size="small" onClick={onClose} disabled={busy} startIcon={<ArrowLeft size={17} />} color="secondary" sx={{ ml: -1 }}>Danh sách sản phẩm</Button>} />
     <CmsDialogColumns main={<>
       <CmsPanel title="Thông tin chính"><Stack spacing={2} sx={{ pt: 0.75 }}>

@@ -1,5 +1,5 @@
 import { Box, Button, ButtonBase, Paper, Skeleton, Stack, Typography } from '@mui/material';
-import { Phone } from 'lucide-react';
+import { CalendarCheck, Phone } from 'lucide-react';
 import { Link as RouterLink } from 'react-router';
 import { CmsBadge } from '../../../components/cms';
 import { useBookingsPageQuery } from '../../bookings/api';
@@ -13,11 +13,17 @@ export function TodayBookings() {
   return <Paper variant="outlined" sx={{ borderRadius: '12px', overflow: 'hidden' }}>
     <Stack direction="row" sx={{ px: 2.5, py: 1.5, alignItems: 'center', justifyContent: 'space-between' }}>
       <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 700 }}>Lịch xem hôm nay</Typography>
-      <Button component={RouterLink} to="/cms/bookings?group=upcoming">Xem lịch sắp tới</Button>
+      <Button component={RouterLink} to="/cms/bookings?group=upcoming" sx={{ mr: -1.5, whiteSpace: 'nowrap !important' }}>Lịch sắp tới</Button>
     </Stack>
     {query.isPending ? <Box sx={{ px: 2.5, pb: 2 }}><Skeleton height={48} /></Box>
-      : query.isError ? <Typography variant="body2" color="error" sx={{ px: 2.5, pb: 2 }}>Chưa tải được lịch hôm nay.</Typography>
-      : !bookings.length ? <Typography variant="body2" color="text.secondary" sx={{ px: 2.5, pb: 2 }}>Hôm nay chưa có lịch xem nào đang mở.</Typography>
+      : query.isError ? <Stack direction="row" sx={{ px: 2.5, pb: 2, gap: 1, alignItems: 'center', justifyContent: 'space-between' }}>
+        <Typography variant="body2" color="error">Chưa tải được lịch hôm nay.</Typography>
+        <Button size="small" onClick={() => void query.refetch()} disabled={query.isFetching}>Tải lại</Button>
+      </Stack>
+      : !bookings.length ? <Stack sx={{ px: 2.5, pt: 2, pb: 4, gap: 1, alignItems: 'center', textAlign: 'center', color: 'text.secondary' }}>
+        <CalendarCheck size={32} strokeWidth={1.5} aria-hidden="true" />
+        <Typography variant="body2">Hôm nay chưa có lịch xem nào đang mở.</Typography>
+      </Stack>
       : bookings.map((booking) => <Stack key={booking.id} direction="row" sx={{ alignItems: 'center', gap: 2, px: 2.5, py: 1, borderTop: 1, borderColor: 'divider' }}>
         <Typography sx={{ fontWeight: 800, width: 52, flexShrink: 0 }}>{booking.appointmentTime}</Typography>
         <ButtonBase onClick={() => records.open({ type: 'booking', id: booking.id })}

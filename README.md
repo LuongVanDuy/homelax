@@ -91,6 +91,7 @@ Số lượng chi tiết nằm trong `database/manifest.json`. Đây là dữ li
 
 Chỉnh `.env` trên máy chạy, không commit file này:
 
+- Mail thông báo lịch xem và form chỉ gửi khi `NODE_ENV=production` (server thật); máy phát triển và test chỉ ghi log.
 - Cấu hình SMTP dùng `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASS` và `EMAIL_FROM`. Mã nguồn định tuyến thông báo đăng ký và tư vấn CTV đến `B2c@homelax.vn`. Thông báo tư vấn Trang chủ, Liên hệ, Chủ nhà và đặt lịch xem đi đến `mkt@homelax.vn`. Chức năng quên mật khẩu và xác thực email cần SMTP thật và `PUBLIC_APP_URL` đúng.
 - Tìm địa chỉ dùng Nominatim: người dùng bấm tìm mới gửi; ứng dụng cache và giới hạn tổng khoảng một lượt/giây qua DB. Đặt `GEOCODING_USER_AGENT` có thông tin liên hệ của bản triển khai, hoặc `GEOCODING_SEARCH_URL` khi dùng máy chủ khác.
 - `WEB_PORT` đổi cổng website; `POSTGRES_PORT` đổi cổng DB trên host. Nếu đổi thông tin DB, sửa đồng bộ `DATABASE_URL` cho Node chạy ngoài Docker. Mật khẩu do setup sinh chỉ có ký tự hex, an toàn khi ghép URL.
@@ -114,6 +115,10 @@ Giữ dump và ảnh ở nơi riêng, không đưa lên GitHub. Khôi phục và
 
 ## Change Log
 
+- 2026-12-26 (bản `20261226-1`): Test và máy phát triển không còn gửi được mail thông báo tới hộp thư Homelax. Trước đó test API dùng cấu hình SMTP thật trong `.env` nên mỗi lần chạy lại gửi mail lịch xem giả (mã tòa `E2E…`).
+- 2026-12-26 (bản `20261226-1`): Trang bán hàng ngoài website đổi tên thành **Tiện ích Homelax**; khung cuối trang mời vào nhóm Zalo, link nhóm nhập ở **Cài đặt gian hàng**. Trong CMS mục này vẫn tên **Gian hàng**.
+- 2026-12-26 (bản `20261226-1`): Làm lại màn **Tổng quan** CMS: số liệu chính nằm một hàng trên cùng, **Việc cần làm** thành các ô hai cột có màu theo mức gấp, **Lịch xem hôm nay** nằm bên cạnh và có nút Tải lại khi lỗi. Số liệu và quyền xem không đổi.
+- 2026-12-26 (bản `20261226-1`): Các nhóm trong menu CMS bấm để ẩn/hiện mục con. Ô **Đường dẫn trên website (URL)** của tòa và phòng trở lại phần thông tin chính, có hiện link trang.
 - 2026-12-24 (bản `20261224-2`): Menu ngoài website chuyển **Gian hàng** ra sau **Hợp tác**, áp dụng cho cả máy tính và điện thoại.
 - 2026-12-24 (bản `20261224-1`): Thêm thẻ canonical và meta robots cho từng trang công khai, `/sitemap.xml` tự sinh và `/robots.txt`. Tên miền chính bỏ `noindex` để Google lập chỉ mục; CMS, đăng nhập, tài khoản, API và bản xem thử vẫn không được lập chỉ mục.
 - 2026-12-24 (bản `20261224-1`): Sửa tiêu đề Trang chủ nhảy cỡ khi vào lần đầu trên điện thoại. Trang chờ phông Inter tối đa 1,5 giây trước khi hiện, còn chữ, CSS và banner chỉnh trong CMS được máy chủ gửi sẵn trong trang.

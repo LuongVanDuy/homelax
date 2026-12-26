@@ -79,6 +79,16 @@ export class EmailService {
           : undefined,
     });
 
+  /**
+   * Booking and form notifications land in the client's own mailboxes, so only the live server sends
+   * them. A developer machine or a test run with real SMTP settings must never reach those addresses.
+   */
+  private simulatesNotification(subject: string) {
+    if (process.env.NODE_ENV === 'production') return false;
+    console.log(`[EmailService] Not production; notification not sent: ${subject}`);
+    return true;
+  }
+
   assertRecoveryEmailConfigured() {
     if (!this.smtpUser || !this.smtpPass) {
       throw new ServiceUnavailableException({
@@ -110,8 +120,9 @@ export class EmailService {
   }
 
   async sendIntakeToAdmin({ receiptId, kind, name, phone, need }: IntakeNotification) {
-    if (!this.smtpUser || !this.smtpPass) throw new Error('SMTP_NOT_CONFIGURED');
     const form = INTAKE_FORM_LABELS[kind];
+    if (this.simulatesNotification(form)) return;
+    if (!this.smtpUser || !this.smtpPass) throw new Error('SMTP_NOT_CONFIGURED');
     const info = await this.transporter.sendMail({
       from: { name: 'Homelax', address: this.smtpUser },
       to: intakeNotificationRecipient(kind),
@@ -185,6 +196,8 @@ export class EmailService {
         </p>
       </div>
     `;
+
+    if (this.simulatesNotification(`booking ${booking.id || ''}`)) return { success: true, simulated: true };
 
     if (!this.smtpPass) {
       console.log(
