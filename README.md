@@ -39,6 +39,35 @@ docker compose up -d
 
 `postgres_data` lưu dữ liệu DB; `uploads` lưu ảnh mới tải lên. Chúng được giữ khi cập nhật/rebuild hoặc chạy `docker compose down`. **Không dùng `down -v` với dữ liệu cần giữ** vì nó xóa volume.
 
+## Nạp dữ liệu bàn giao
+
+Kho mã này không chứa dữ liệu vận hành. Database và ảnh nằm ở thư mục bàn giao riêng, gồm `database.dump`, `uploads.tar` và `SHA256SUMS`. Để ba tệp trong cùng một thư mục rồi chạy:
+
+```sh
+node scripts/restore-data.mjs <đường dẫn thư mục dữ liệu>
+```
+
+Lệnh kiểm tra tệp tải về, nạp database và ảnh, rồi mở website. Sau đó đăng nhập bằng tài khoản đang dùng trên homelax.vn, **không chạy** `create-admin.mjs`. Nếu database đã có tài khoản, lệnh dừng lại; chỉ thêm `--replace` khi chắc chắn muốn thay toàn bộ dữ liệu.
+
+## Đưa lên máy chủ thật
+
+Cần máy chủ Linux có Docker, Node.js 24, mở cổng 80 và 443. Trỏ bản ghi DNS của tên miền và `www` về máy chủ trước. Sau `node scripts/setup-local.mjs`, thêm vào `.env`:
+
+```sh
+COMPOSE_FILE=docker-compose.production.yml
+SITE_DOMAIN=homelax.vn
+```
+
+Điền thêm phần `EMAIL_SMTP_*`, rồi chạy lệnh nạp dữ liệu ở trên. Cấu hình này dùng Caddy tự cấp HTTPS, chuyển `www` về tên miền chính và phục vụ cả sitemap, robots, canonical. Bản `docker-compose.yml` mặc định chỉ để chạy trên máy cá nhân.
+
+Sao lưu hằng ngày bằng cron, giữ 7 bản gần nhất trong `backups/`. Nên chép thêm ra nơi khác:
+
+```sh
+0 3 * * * cd /duong-dan/homelax && sh scripts/backup.sh >> backups/backup.log 2>&1
+```
+
+Mỗi bản sao lưu dùng lại được với `scripts/restore-data.mjs`.
+
 ## Kết nối database
 
 Thông số trong `.env`: `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`. Dùng các giá trị này trong DBeaver/pgAdmin; host `127.0.0.1`, mặc định port `5433`. PostgreSQL chỉ mở trên localhost. API trong Docker tự dùng hostname `postgres`, còn `DATABASE_URL` trong `.env` dùng cho Node chạy trực tiếp trên máy.
@@ -95,7 +124,7 @@ Chỉnh `.env` trên máy chạy, không commit file này:
 - Cấu hình SMTP dùng `EMAIL_SMTP_HOST`, `EMAIL_SMTP_PORT`, `EMAIL_SMTP_USER`, `EMAIL_SMTP_PASS` và `EMAIL_FROM`. Mã nguồn định tuyến thông báo đăng ký và tư vấn CTV đến `B2c@homelax.vn`. Thông báo tư vấn Trang chủ, Liên hệ, Chủ nhà và đặt lịch xem đi đến `mkt@homelax.vn`. Chức năng quên mật khẩu và xác thực email cần SMTP thật và `PUBLIC_APP_URL` đúng.
 - Tìm địa chỉ dùng Nominatim: người dùng bấm tìm mới gửi; ứng dụng cache và giới hạn tổng khoảng một lượt/giây qua DB. Đặt `GEOCODING_USER_AGENT` có thông tin liên hệ của bản triển khai, hoặc `GEOCODING_SEARCH_URL` khi dùng máy chủ khác.
 - `WEB_PORT` đổi cổng website; `POSTGRES_PORT` đổi cổng DB trên host. Nếu đổi thông tin DB, sửa đồng bộ `DATABASE_URL` cho Node chạy ngoài Docker. Mật khẩu do setup sinh chỉ có ký tự hex, an toàn khi ghép URL.
-- Trên VPS: đặt reverse proxy HTTPS phía trước `127.0.0.1:8080`, đổi `PUBLIC_APP_URL=https://ten-mien-cua-ban`, đặt `AUTH_COOKIE_SECURE=true` rồi recreate API. Không mở thẳng PostgreSQL ra Internet. Mặc định `AUTH_COOKIE_SECURE=false` dành cho thử localhost HTTP.
+- Trên máy chủ thật dùng `docker-compose.production.yml` như mục **Đưa lên máy chủ thật**. Không mở thẳng PostgreSQL ra Internet. Mặc định `AUTH_COOKIE_SECURE=false` chỉ dành cho localhost HTTP.
 - Nếu cần lấy IP thật qua proxy, chỉ khai báo IP/CIDR proxy được tin trong `TRUSTED_PROXY_CIDRS`; không dùng wildcard. Chưa cấu hình thì API dùng IP kết nối trực tiếp.
 
 ## Cập nhật, sao lưu và khôi phục
@@ -115,6 +144,7 @@ Giữ dump và ảnh ở nơi riêng, không đưa lên GitHub. Khôi phục và
 
 ## Change Log
 
+- 2026-12-27: Thêm bộ bàn giao: `scripts/restore-data.mjs` nạp database và ảnh vào bản cài mới, `docker-compose.production.yml` chạy máy chủ thật với HTTPS tự cấp, `scripts/backup.sh` sao lưu hằng ngày. Không đổi chức năng website.
 - 2026-12-26 (bản `20261226-1`): Test và máy phát triển không còn gửi được mail thông báo tới hộp thư Homelax. Trước đó test API dùng cấu hình SMTP thật trong `.env` nên mỗi lần chạy lại gửi mail lịch xem giả (mã tòa `E2E…`).
 - 2026-12-26 (bản `20261226-1`): Trang bán hàng ngoài website đổi tên thành **Tiện ích Homelax**; khung cuối trang mời vào nhóm Zalo, link nhóm nhập ở **Cài đặt gian hàng**. Trong CMS mục này vẫn tên **Gian hàng**.
 - 2026-12-26 (bản `20261226-1`): Làm lại màn **Tổng quan** CMS: số liệu chính nằm một hàng trên cùng, **Việc cần làm** thành các ô hai cột có màu theo mức gấp, **Lịch xem hôm nay** nằm bên cạnh và có nút Tải lại khi lỗi. Số liệu và quyền xem không đổi.

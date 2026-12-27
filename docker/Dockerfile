@@ -20,6 +20,12 @@ USER node
 EXPOSE 5001
 CMD ["node", "dist-server-v2/main.js"]
 
+# Máy chủ thật: một tiến trình phục vụ website, API, sitemap và canonical phía sau Caddy.
+FROM api AS site
+COPY --from=build --chown=node:node /app/dist ./dist
+EXPOSE 5180
+CMD ["node", "dist-server-v2/tunnel-preview.js"]
+
 FROM nginx:stable-alpine AS web
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
