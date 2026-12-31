@@ -7,7 +7,6 @@ import Header from '../../components/public/Header';
 import Footer from '../../components/public/Footer';
 import { PublicQuickContact } from '../../components/public/PublicQuickContact';
 import { SiteCustomCss } from '../../components/public/SiteCustomCss';
-import { ZaloChooser } from '../../components/public/ZaloChooser';
 import { installNewTabLinks } from '../../app/router/openInNewTab';
 
 type PublicLayoutProps = {
@@ -57,7 +56,6 @@ export function PublicLayout({
       </Box>
       <Footer flush={pathname === '/'} />
       <PublicQuickContact />
-      <ZaloChooser />
       <SiteCustomCss />
     </Box>
   );

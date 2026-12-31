@@ -86,7 +86,7 @@ export function PublicShopProductPage() {
           <Typography noWrap sx={{ fontSize: 13, color: 'text.secondary' }}>{product.name}</Typography>
           <Typography sx={{ fontWeight: 800, fontSize: 18, color: shopPriceColor, lineHeight: 1.3 }}>{formatVnd(product.priceVnd)}</Typography>
         </Box>
-        <ShopZaloButton settings={settings.data} label="Đặt qua Zalo" hint="" sx={{ minHeight: 48, flexShrink: 0, px: 2.5 }} />
+        <ShopZaloButton label="Đặt qua Zalo" hint="" sx={{ minHeight: 48, flexShrink: 0, px: 2.5 }} />
       </Box>
     </>}
   </Box></PublicContainer></PublicSurface>;

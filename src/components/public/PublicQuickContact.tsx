@@ -3,7 +3,6 @@ import { Phone } from 'lucide-react';
 import { useLocation } from 'react-router';
 import { publicBrand } from '../../app/theme/publicBrand';
 import { publicSite } from './publicSite';
-import { handleZaloClick } from './ZaloChooser';
 
 const ease = 'cubic-bezier(.2,.7,.2,1)';
 
@@ -66,7 +65,7 @@ export function PublicQuickContact() {
       <Box component="span" className="contact-icon"><Phone size={22} strokeWidth={2.2} aria-hidden="true" /></Box>
       <Box component="span" className="contact-label" aria-hidden="true">Hotline <small>{publicSite.phone}</small></Box>
     </ButtonBase>
-    <ButtonBase component="a" className="contact-link contact-zalo" href={publicSite.zaloUrl} target="_blank" rel="noopener noreferrer" aria-label="Tư vấn qua Zalo" onClick={handleZaloClick}>
+    <ButtonBase component="a" className="contact-link contact-zalo" href={publicSite.zaloUrl} target="_blank" rel="noopener noreferrer" aria-label="Tư vấn qua Zalo">
       <Box component="span" className="contact-icon"><Box component="img" src="/brands/zalo-app.svg" alt="" aria-hidden="true" sx={{ width: '100%', height: '100%', borderRadius: '50%' }} /></Box>
       <Box component="span" className="contact-label" aria-hidden="true">Chat Zalo <small>tư vấn nhanh</small></Box>
     </ButtonBase>

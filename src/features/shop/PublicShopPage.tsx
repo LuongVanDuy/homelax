@@ -6,6 +6,7 @@ import { SHOP_PUBLIC_NAME, type ShopProductCard, type ShopSettings } from '@tiny
 import { PublicContainer, PublicSurface } from '../../components/public';
 import { LoadingState } from '../../components/ui/feedback/LoadingState';
 import { PublicLink } from '../../app/router/PublicLink';
+import { publicSite } from '../../components/public/publicSite';
 import { usePublicShopCategories, usePublicShopProducts, usePublicShopSettings, useShopStorefront } from './shop.api';
 import { designTokens } from '../../app/theme/tokens';
 import { ShopHighlights, ShopProductCardView, ShopProductGallery, ShopProductGrid, ShopProductSummary, ShopZaloButton } from './components/ShopProductParts';
@@ -31,7 +32,7 @@ function ShopHero({ title, settings }: { title: string; settings: ShopSettings |
         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mt: 3.5 }}>
           <Button variant="contained" size="large" endIcon={<ArrowRight size={18} />} sx={{ minHeight: 52, px: 3, fontWeight: 800, borderRadius: 2.5 }}
             onClick={() => document.getElementById(PRODUCTS_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>Xem sản phẩm</Button>
-          <ShopZaloButton settings={settings} label="Tư vấn qua Zalo" hint="" sx={{ minHeight: 52, bgcolor: 'common.white', color: `${designTokens.colors.navy[900]} !important`, boxShadow: 'none', '&:hover': { bgcolor: 'grey.100' } }} />
+          <ShopZaloButton label="Tư vấn qua Zalo" hint="" sx={{ minHeight: 52, bgcolor: 'common.white', color: `${designTokens.colors.navy[900]} !important`, boxShadow: 'none', '&:hover': { bgcolor: 'grey.100' } }} />
         </Stack>
       </Box>
     </PublicContainer>
@@ -53,14 +54,18 @@ function CategoryChips({ value, items, onChange }: { value: string; items: { id:
 }
 
 function ZaloGroupBand({ settings }: { settings: ShopSettings | undefined }) {
+  const href = settings?.zaloGroupUrl || publicSite.zaloUrl;
+  const opensGroup = href !== publicSite.zaloUrl;
   return <Box sx={{ position: 'relative', overflow: 'hidden', borderRadius: 4, p: { xs: 3, md: 5 }, color: 'common.white', background: `linear-gradient(120deg, ${designTokens.colors.navy[900]} 0%, #3b1d0e 100%)` }}>
     <Box aria-hidden="true" sx={{ position: 'absolute', right: -60, top: -60, width: 240, height: 240, borderRadius: '50%', bgcolor: brand[500], opacity: .18 }} />
     <Stack direction={{ xs: 'column', md: 'row' }} spacing={3} sx={{ position: 'relative', alignItems: { md: 'center' }, justifyContent: 'space-between' }}>
       <Box sx={{ maxWidth: 620 }}>
         <Typography component="h2" sx={{ fontSize: { xs: 22, md: 28 }, fontWeight: 800, lineHeight: 1.25, textWrap: 'balance' }}>{'Cần hỗ trợ mua hàng và dịch\u00a0vụ tại Tiện\u00a0ích Homelax?'}</Typography>
-        <Typography sx={{ mt: 1.25, opacity: .85, lineHeight: 1.7 }}>Tham gia ngay nhóm Zalo để được nhận ưu đãi và thông tin sản phẩm mới nhất của chúng tôi!</Typography>
+        <Typography sx={{ mt: 1.25, opacity: .85, lineHeight: 1.7 }}>
+          {opensGroup ? 'Tham gia nhóm Zalo để nhận ưu đãi và thông tin sản phẩm mới.' : 'Nhắn Zalo để được tư vấn và cập nhật ưu đãi.'}
+        </Typography>
       </Box>
-      <ShopZaloButton settings={settings} href={settings?.zaloGroupUrl} label={settings?.zaloGroupUrl ? 'Tham gia nhóm Zalo' : 'Nhắn Zalo để vào nhóm'} hint="" sx={{ flexShrink: 0, px: 3 }} />
+      <ShopZaloButton href={href} label={opensGroup ? 'Tham gia nhóm Zalo' : 'Nhắn Zalo với Homelax'} hint="" sx={{ flexShrink: 0, px: 3 }} />
     </Stack>
   </Box>;
 }

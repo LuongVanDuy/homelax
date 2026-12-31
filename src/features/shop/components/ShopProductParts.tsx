@@ -3,11 +3,11 @@ import { Box, Button, ButtonBase, Chip, Stack, Typography } from '@mui/material'
 import { BadgeCheck, Gift, Phone } from 'lucide-react';
 import type { ShopProductCard, ShopSettings } from '@tinyhouse/contracts';
 import { PublicImage } from '../../../components/public/PublicImage';
-import { handleZaloClick } from '../../../components/public/ZaloChooser';
+import { publicSite } from '../../../components/public/publicSite';
 import ImageLightboxModal from '../../../components/ui/media/ImageLightboxModal';
 import { PublicLink } from '../../../app/router/PublicLink';
 import { designTokens } from '../../../app/theme/tokens';
-import { discountPercent, formatVnd, promoLines, shopContact, shopPaths, stockLabel } from '../shopPresentation';
+import { discountPercent, formatVnd, promoLines, shopPaths, stockLabel } from '../shopPresentation';
 
 export const shopPriceColor = '#c62828';
 const brand = designTokens.colors.brand;
@@ -88,10 +88,8 @@ export function ShopProductGallery({ images, name, compact = false }: { images: 
   </Stack>;
 }
 
-export function ShopZaloButton({ settings, href, label = 'Đặt hàng qua Zalo', hint = 'Nhân viên tư vấn và chốt đơn', sx }: { settings: ShopSettings | undefined; /** Replaces the chat link, e.g. a group invite. */ href?: string; label?: string; hint?: string; sx?: object }) {
-  const contact = shopContact(settings);
-  return <Button component="a" href={href || contact.zaloUrl} target="_blank" rel="noopener noreferrer" variant="contained" size="large"
-    onClick={!href && contact.isDefault ? handleZaloClick : undefined}
+export function ShopZaloButton({ href = publicSite.zaloUrl, label = 'Đặt hàng qua Zalo', hint = 'Nhân viên tư vấn và chốt đơn', sx }: { href?: string; label?: string; hint?: string; sx?: object }) {
+  return <Button component="a" href={href} target="_blank" rel="noopener noreferrer" variant="contained" size="large"
     startIcon={<Box component="img" src="/brands/zalo-app.svg" alt="" aria-hidden="true" sx={{ width: 24, height: 24, borderRadius: '6px', bgcolor: 'common.white' }} />}
     sx={{ minHeight: 56, fontWeight: 800, borderRadius: 2.5, boxShadow: `0 10px 24px -10px ${brand[500]}`, ...sx }}>
     <Stack sx={{ alignItems: 'flex-start', lineHeight: 1.2 }}><span>{label}</span>{hint && <Box component="span" sx={{ fontSize: 12, fontWeight: 500, opacity: .9 }}>{hint}</Box>}</Stack>
@@ -100,7 +98,7 @@ export function ShopZaloButton({ settings, href, label = 'Đặt hàng qua Zalo'
 
 /** Price box, promo, the Zalo / hotline actions and highlights. Shared by the popup and the detail page. */
 export function ShopProductSummary({ product, settings, headingLevel = 'h1' }: { product: ShopProductCard; settings: ShopSettings | undefined; headingLevel?: 'h1' | 'h2' }) {
-  const contact = shopContact(settings);
+  const phone = settings?.contactPhone || publicSite.phone;
   const lines = promoLines(product.promoText);
   const discount = discountPercent(product);
   const soldOut = product.stockStatus === 'out_of_stock';
@@ -134,8 +132,8 @@ export function ShopProductSummary({ product, settings, headingLevel = 'h1' }: {
     </Box>}
 
     <Stack direction="row" sx={{ flexWrap: 'wrap', gap: 1.5 }}>
-      <ShopZaloButton settings={settings} hint={soldOut ? 'Hỏi lịch có hàng hoặc đặt trước' : undefined} sx={{ flex: '1 1 240px' }} />
-      <Button component="a" href={contact.telUrl} variant="outlined" size="large" startIcon={<Phone size={18} />} sx={{ minHeight: 56, flex: '1 1 160px', fontWeight: 800, borderRadius: 2.5, borderWidth: 1.5 }}>Gọi {contact.phone}</Button>
+      <ShopZaloButton hint={soldOut ? 'Hỏi lịch có hàng hoặc đặt trước' : undefined} sx={{ flex: '1 1 240px' }} />
+      <Button component="a" href={`tel:${phone}`} variant="outlined" size="large" startIcon={<Phone size={18} />} sx={{ minHeight: 56, flex: '1 1 160px', fontWeight: 800, borderRadius: 2.5, borderWidth: 1.5 }}>Gọi {phone}</Button>
     </Stack>
 
     {(settings?.highlights.length || 0) > 0 && <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}><ShopHighlights items={settings?.highlights} compact /></Box>}

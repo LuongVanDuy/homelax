@@ -44,7 +44,6 @@ import { useBuildingMapQuery } from "../../discovery/api";
 import { SearchResultMap } from "../../discovery/components/SearchResultMap";
 import { useRoomsByBuildingQuery } from "../../rooms/api";
 import { useBuildingQuery, useBuildingsPageQuery } from "../api";
-import { handleZaloClick } from "../../../components/public/ZaloChooser";
 
 type Props = {
   buildingId: string;
@@ -617,7 +616,6 @@ export default function PublicBuildingDetailPage({
                     <Button
                       component="a"
                       href={TINY_HOUSES_PUBLIC_CONTACT.zaloUrl}
-                      onClick={handleZaloClick}
                       target="_blank"
                       rel="noopener noreferrer"
                       variant="outlined"

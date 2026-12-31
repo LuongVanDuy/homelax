@@ -1,5 +1,4 @@
-import { publicSite } from '../../components/public/publicSite';
-import type { ShopProductCard, ShopSettings } from '@tinyhouse/contracts';
+import type { ShopProductCard } from '@tinyhouse/contracts';
 
 export const shopPaths = { home: '/gian-hang', product: (slug: string) => `/gian-hang/${encodeURIComponent(slug)}` };
 
@@ -14,12 +13,6 @@ export function shopSlugFromName(value: string) {
 }
 
 export const stockLabel = (status: ShopProductCard['stockStatus']) => status === 'in_stock' ? 'Còn hàng' : 'Hết hàng';
-
-/** Shop contact: the CMS number when set, otherwise the Homelax Zalo/hotline. */
-export function shopContact(settings: Pick<ShopSettings, 'contactPhone'> | undefined) {
-  const phone = settings?.contactPhone || publicSite.phone;
-  return { phone, zaloUrl: `https://zalo.me/${phone}`, telUrl: `tel:${phone}`, isDefault: phone === publicSite.phone };
-}
 
 export const promoLines = (value: string) => value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
 

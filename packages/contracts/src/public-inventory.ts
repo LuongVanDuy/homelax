@@ -19,7 +19,7 @@ export function publicBuildingPriceFallback(building: { vacantRoomsCount?: numbe
 export const TINY_HOUSES_PUBLIC_CONTACT = {
   name: 'Homelax',
   phone: '0965066598',
-  zaloUrl: 'https://zalo.me/0965066598',
+  zaloUrl: 'https://zalo.me/2067172761142104194',
 } as const;
 
 export const publicApproximateMapPointSchema = z.object({

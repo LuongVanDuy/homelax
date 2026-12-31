@@ -45,11 +45,11 @@ function SettingsForm({ settings }: { settings: ShopSettings }) {
       </TextField>} />
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
         <TextField {...register('pageTitle')} label="Tiêu đề trang" required fullWidth error={!!errors.pageTitle} helperText={errors.pageTitle?.message} disabled={busy} />
-        <TextField {...register('contactPhone')} label="Số Zalo / Hotline gian hàng" fullWidth error={!!errors.contactPhone} disabled={busy}
+        <TextField {...register('contactPhone')} label="Hotline gian hàng" fullWidth error={!!errors.contactPhone} disabled={busy}
           helperText={errors.contactPhone?.message || `Để trống sẽ dùng số Homelax ${publicSite.phone}.`} />
       </Stack>
       <TextField {...register('zaloGroupUrl')} label="Link nhóm Zalo" placeholder="https://zalo.me/g/…" error={!!errors.zaloGroupUrl} disabled={busy}
-        helperText={errors.zaloGroupUrl?.message || 'Dùng cho nút tham gia nhóm ở cuối trang. Để trống thì nút mở Zalo để khách nhắn tin.'} />
+        helperText={errors.zaloGroupUrl?.message || 'Dùng cho nút Zalo ở cuối trang. Để trống để mở Zalo Homelax.'} />
       <TextField {...register('pageIntro')} label="Mô tả ngắn dưới tiêu đề" multiline minRows={2} error={!!errors.pageIntro} helperText={errors.pageIntro?.message} disabled={busy} />
       </Stack></CmsPanel>
 
